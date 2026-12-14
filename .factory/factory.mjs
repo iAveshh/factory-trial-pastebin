@@ -30755,6 +30755,9 @@ async function costRecord(argv) {
 
 // src/deploy/command.ts
 import { spawn as spawn2 } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir as tmpdir2 } from "node:os";
+import { join as join5 } from "node:path";
 
 // src/evidence/capture.ts
 import { StringDecoder } from "node:string_decoder";
@@ -30796,6 +30799,17 @@ function joinStreams(out, err, max) {
 // src/deploy/command.ts
 var MAX_OUTPUT = 64 * 1024;
 var WORK_BUF = 128 * 1024;
+function deployEnv(environment) {
+  const env = { ...process.env, FACTORY_ENVIRONMENT: environment };
+  delete env["GIT_DIR"];
+  delete env["GIT_COMMON_DIR"];
+  delete env["GIT_WORK_TREE"];
+  if (env["XDG_CONFIG_HOME"] !== "/nonexistent") return { env, cleanup: () => {
+  } };
+  const dir = mkdtempSync(join5(tmpdir2(), "factory-deploy-config-"));
+  env["XDG_CONFIG_HOME"] = dir;
+  return { env, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+}
 var CommandDeployAdapter = class {
   constructor(cfg) {
     this.cfg = cfg;
@@ -30804,7 +30818,7 @@ var CommandDeployAdapter = class {
   name = "command";
   deploy(ctx) {
     const startedAt = (/* @__PURE__ */ new Date()).toISOString();
-    const env = { ...process.env, FACTORY_ENVIRONMENT: ctx.environment };
+    const { env, cleanup } = deployEnv(ctx.environment);
     const secrets = [...secretValuesFrom(env), ...(this.cfg.secrets ?? []).map((n) => env[n] ?? "").filter((x) => x.length >= 4)];
     const command = scrubSecrets(this.cfg.command, secrets);
     return new Promise((resolve7) => {
@@ -30817,6 +30831,7 @@ var CommandDeployAdapter = class {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
+        cleanup();
         const last = scrubSecrets(extra, secrets);
         const output2 = joinStreams(out.end(secrets).text, err.end(secrets).text, MAX_OUTPUT - last.length).text + last;
         resolve7({
@@ -30862,7 +30877,7 @@ killed by ${signal}` : ""));
 
 // src/cli/deploy.ts
 import { existsSync as existsSync7, readFileSync as readFileSync9 } from "node:fs";
-import { join as join5 } from "node:path";
+import { join as join6 } from "node:path";
 async function deployCmd(argv) {
   const v = parse4(argv, {
     ...COMMON_OPTS,
@@ -30899,7 +30914,7 @@ async function deployCmd(argv) {
 }
 function deployChecks(folder, cfg) {
   const tier2 = tierFromMeta(folder);
-  const prior = join5(folder.root, "deploy.json");
+  const prior = join6(folder.root, "deploy.json");
   if (existsSync7(prior)) {
     let ok = false;
     try {
@@ -30967,7 +30982,7 @@ import {
   unlinkSync,
   writeFileSync as writeFileSync2
 } from "node:fs";
-import { dirname as dirname2, isAbsolute as isAbsolute3, join as join6, resolve as resolve4 } from "node:path";
+import { dirname as dirname2, isAbsolute as isAbsolute3, join as join7, resolve as resolve4 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // src/ci/workflow.ts
@@ -32973,7 +32988,7 @@ var LICENCE_WARNING = "one person's licence pays for every run on this repositor
 function factoryRoot() {
   const here = dirname2(fileURLToPath(import.meta.url));
   for (const c of [resolve4(here, "..", ".."), resolve4(here, "..")]) {
-    if (existsSync8(join6(c, "core", "AGENTS.md")) && existsSync8(join6(c, "third-party.json"))) return c;
+    if (existsSync8(join7(c, "core", "AGENTS.md")) && existsSync8(join7(c, "third-party.json"))) return c;
   }
   throw new Error("cannot locate the factory repo root (core/ and third-party.json); pass --core, --registry and --cli");
 }
@@ -32992,7 +33007,7 @@ function safePath(realRoot, rel) {
   let cur = realRoot;
   const parts = rel.split("/");
   for (const [i, part] of parts.entries()) {
-    cur = join6(cur, part);
+    cur = join7(cur, part);
     let st;
     try {
       st = lstatSync2(cur);
@@ -33003,7 +33018,7 @@ function safePath(realRoot, rel) {
     if (st.isSymbolicLink()) throw new Error(`refusing to write through a symlink: ${rel} (at ${cur})`);
     if (i < parts.length - 1 && !st.isDirectory()) throw new Error(`cannot install ${rel}: ${cur} exists and is not a directory`);
   }
-  return join6(realRoot, rel);
+  return join7(realRoot, rel);
 }
 function readExisting(abs, rel) {
   let st;
@@ -33022,12 +33037,12 @@ function atomicWrite(abs, content, mode) {
   for (const f of readdirSync2(dirname2(abs))) {
     if (f.startsWith(`.${name}.factory-tmp-`)) {
       try {
-        unlinkSync(join6(dirname2(abs), f));
+        unlinkSync(join7(dirname2(abs), f));
       } catch {
       }
     }
   }
-  const tmp = join6(dirname2(abs), `.${name}.factory-tmp-${process.pid}`);
+  const tmp = join7(dirname2(abs), `.${name}.factory-tmp-${process.pid}`);
   try {
     writeFileSync2(tmp, content, { flag: "wx", mode });
     chmodSync(tmp, mode);
@@ -33220,7 +33235,7 @@ function installFactory(opts) {
     result.warnings.push("target is not a git work tree; run git init (or point --target at a checkout) before committing");
   }
   const adapter = getAdapter(opts.harness);
-  const registryPath = opts.registryPath ?? join6(factoryRoot(), "third-party.json");
+  const registryPath = opts.registryPath ?? join7(factoryRoot(), "third-party.json");
   const registry2 = loadRegistry(registryPath);
   const check2 = checkRegistry(registry2, now);
   if (!check2.ok) throw new Error(`third-party registry check failed, refusing to install:
@@ -33230,10 +33245,10 @@ ${check2.problems.map((p) => `  - ${p}`).join("\n")}`);
     if (!e) throw new Error(`registry ${registryPath} has no entry for shipped component "${name}"`);
     return e;
   });
-  const cliPath = opts.cliPath ?? join6(factoryRoot(), "dist", "factory.mjs");
+  const cliPath = opts.cliPath ?? join7(factoryRoot(), "dist", "factory.mjs");
   if (!existsSync8(cliPath)) throw new Error(`factory CLI bundle not found at ${cliPath}: run \`npm run bundle\` first`);
   const cli = readFileSync10(cliPath);
-  const coreDir = opts.coreDir ?? join6(factoryRoot(), "core");
+  const coreDir = opts.coreDir ?? join7(factoryRoot(), "core");
   const core = loadCoreBundle(coreDir);
   const ops = [];
   const cfgAbs = safePath(root, "factory.yaml");
@@ -33475,9 +33490,9 @@ async function installCmd(argv) {
 }
 
 // src/cli/hook.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync12, rmSync, writeFileSync as writeFileSync3 } from "node:fs";
-import { tmpdir as tmpdir2 } from "node:os";
-import { join as join7, resolve as resolve5 } from "node:path";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync12, rmSync as rmSync2, writeFileSync as writeFileSync3 } from "node:fs";
+import { tmpdir as tmpdir3 } from "node:os";
+import { join as join8, resolve as resolve5 } from "node:path";
 var ALLOW = 0;
 var BLOCK = 2;
 var MAX_BLOCKS = 2;
@@ -33543,14 +33558,14 @@ async function hookStop(_argv) {
     const before = STAGE_BEFORE[stage];
     const required5 = requiredCheckpointsBefore(before, tierFromMeta(folder));
     const missing = missingCheckpoints(folder, required5).map((id) => `checkpoint:${id}`);
-    const counter = join7(process.env["FACTORY_STATE_DIR"] || tmpdir2(), "factory-stop-blocks", folder.changeId, stage);
+    const counter = join8(process.env["FACTORY_STATE_DIR"] || tmpdir3(), "factory-stop-blocks", folder.changeId, stage);
     if (missing.length === 0) {
-      rmSync(counter, { force: true });
+      rmSync2(counter, { force: true });
       return [];
     }
     const blocks = readCounter(counter);
     if (blocks >= MAX_BLOCKS) return [];
-    mkdirSync3(join7(counter, ".."), { recursive: true });
+    mkdirSync3(join8(counter, ".."), { recursive: true });
     writeFileSync3(counter, String(blocks + 1));
     return [`cannot stop at stage ${stage}: missing checkpoints (record them with checkpoint record):`, ...missing];
   });
@@ -33669,9 +33684,9 @@ async function evidenceRaiseTier(argv) {
 
 // src/cli/run-tests.ts
 import { spawn as spawn3 } from "node:child_process";
-import { closeSync, fstatSync, mkdtempSync, readFileSync as readFileSync14, rmSync as rmSync2 } from "node:fs";
-import { tmpdir as tmpdir3 } from "node:os";
-import { join as join8 } from "node:path";
+import { closeSync, fstatSync, mkdtempSync as mkdtempSync2, readFileSync as readFileSync14, rmSync as rmSync3 } from "node:fs";
+import { tmpdir as tmpdir4 } from "node:os";
+import { join as join9 } from "node:path";
 var MAX_OUTPUT2 = 256 * 1024;
 var TIMEOUT_MS = 20 * 60 * 1e3;
 function minimalEnv(home, parent = process.env) {
@@ -33754,7 +33769,7 @@ async function runTestsCmd(argv) {
   const timeoutMs = typeof v["timeout-ms"] === "string" && /^[1-9][0-9]*$/.test(v["timeout-ms"]) ? Number(v["timeout-ms"]) : TIMEOUT_MS;
   const secrets = [...removed, ...secretValuesFrom(), ...cfg.deploy.secrets.map((n) => process.env[n] ?? "")];
   const commands = [cfg.stack.testCommand, ...cfg.stack.buildCommand ? [cfg.stack.buildCommand] : []];
-  const home = mkdtempSync(join8(tmpdir3(), "factory-tests-"));
+  const home = mkdtempSync2(join9(tmpdir4(), "factory-tests-"));
   const started = Date.now();
   let output2 = "";
   let exitCode = 0;
@@ -33771,7 +33786,7 @@ ${r.cut ? "[output truncated]\n" : ""}${r.output}
       if (exitCode !== 0) break;
     }
   } finally {
-    rmSync2(home, { recursive: true, force: true });
+    rmSync3(home, { recursive: true, force: true });
   }
   let text = scrubSecrets(output2, secrets);
   if (text.length > MAX_OUTPUT2) text = "[output truncated]\n" + text.slice(-MAX_OUTPUT2);
