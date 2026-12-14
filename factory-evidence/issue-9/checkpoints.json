@@ -24,5 +24,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer verdict CONCERNS. Routing and test location match spec. Concerns: criterion 8 fmt not runnable here (reported); criterion 4 /health?x=1 ambiguity (plan keeps pathname rule, flagged for spec owner); criterion 6 non-GET test too weak. Changed: non-GET tests now assert status codes captured from the pre-change baseline. Criterion 5 remains verified by code reading, as the spec allows.",
     "at": "2026-12-14T15:22:25.841Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not blocking. Code change is correct and in scope (worker/index.ts, worker/test/health.spec.ts only). Acceptance criteria 1-7 are covered by tests and code reading. Open item: pnpm fmt was not run in this stage, so criterion 8 formatting must be confirmed by CI or a human before merge. security.md wording was corrected; no security findings.",
+    "at": "2026-12-14T16:52:17.737Z"
   }
 ]
