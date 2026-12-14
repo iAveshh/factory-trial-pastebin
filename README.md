@@ -185,3 +185,5 @@ $ pnpm fmt
 $ pnpm lint
 $ pnpm typecheck
 ```
+
+Trial copy for testing; see the upstream project for the real one.
