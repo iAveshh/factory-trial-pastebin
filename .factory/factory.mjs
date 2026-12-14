@@ -31158,6 +31158,8 @@ if ! git show "origin/$DEFAULT_BRANCH:.factory/factory.mjs" > "$RUNNER_TEMP/fact
   exit 1
 fi
 ${CLI} validate-config --config "$RUNNER_TEMP/factory.yaml"
+# Before anything installs or runs: the workflow must have been rendered with these stack commands.
+${CLI} sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="\${FACTORY_COMMANDS:-}"
 `;
 var RESOLVE_SCRIPT = `set -euo pipefail
 ${TRUSTED_TOOLS}gh auth setup-git
@@ -32671,6 +32673,10 @@ function signInFingerprint(config3) {
   const parts = [a.harness, a.auth, a.model ?? null, a.version ?? null, a.baseUrl ?? null, agentSecretName(a)];
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
+function commandsFingerprint(config3) {
+  const { testCommand, buildCommand, installCommand } = config3.stack;
+  return createHash("sha256").update(JSON.stringify([testCommand, buildCommand ?? null, installCommand ?? null])).digest("hex");
+}
 
 // src/ci/workflow.ts
 var PINNED_ACTIONS = {
@@ -32712,7 +32718,7 @@ function prepSteps(config3, adapter, withStale) {
     {
       id: "config",
       name: "Take factory.yaml from the default branch",
-      env: { DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}", GH_TOKEN: "${{ github.token }}" },
+      env: { DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}", GH_TOKEN: "${{ github.token }}", FACTORY_COMMANDS: commandsFingerprint(config3) },
       run: CONFIG_SCRIPT
     },
     {
@@ -33208,10 +33214,33 @@ thirdParty:
 ${tp}
 `;
 }
+function detectDefaultBranch(target) {
+  const git = (args) => {
+    try {
+      return execFileSync("git", ["-C", target, ...args], { stdio: ["ignore", "pipe", "ignore"], timeout: 15e3 }).toString();
+    } catch {
+      return "";
+    }
+  };
+  const local = /^refs\/remotes\/origin\/(.+)$/.exec(git(["symbolic-ref", "refs/remotes/origin/HEAD"]).trim())?.[1];
+  return local ?? /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(git(["ls-remote", "--symref", "origin", "HEAD"]))?.[1];
+}
+var PRETTIER_CONFIGS = [".prettierignore", ".prettierrc", ".prettierrc.json", ".prettierrc.yaml", ".prettierrc.yml", ".prettierrc.js", ".prettierrc.cjs", ".prettierrc.mjs", ".prettierrc.toml", "prettier.config.js", "prettier.config.cjs", "prettier.config.mjs", "prettier.config.ts"];
+var ESLINT_CONFIGS = ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", ".eslintrc", ".eslintrc.json", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc.yaml", ".eslintrc.yml"];
+function usesPrettier(root) {
+  if (PRETTIER_CONFIGS.some((f) => existsSync8(join7(root, f)))) return true;
+  try {
+    const pkg = JSON.parse(readFileSync10(join7(root, "package.json"), "utf8"));
+    return "prettier" in pkg || ["dependencies", "devDependencies"].some((k) => isObj(pkg[k]) && "prettier" in pkg[k]);
+  } catch {
+    return false;
+  }
+}
 function installFactory(opts) {
   const now = opts.now ?? /* @__PURE__ */ new Date();
   const result = { written: [], unchanged: [], skipped: [], warnings: [], next: [] };
-  const branch = opts.defaultBranch ?? "main";
+  const found = opts.defaultBranch ?? detectDefaultBranch(opts.target);
+  const branch = found ?? "main";
   if (opts.client.length < 1 || opts.client.length > 100 || !opts.client.trim() || /[\x00-\x1f\x7f]/.test(opts.client)) {
     throw new Error("invalid client: 1-100 characters, no control characters or newlines");
   }
@@ -33263,6 +33292,7 @@ ${check2.problems.map((p) => `  - ${p}`).join("\n")}`);
       throw new Error("harness opencode needs a model: pass --model <provider/model> (for anthropic-key, an id such as anthropic/<model>)");
     }
     const text = scaffold(opts.client, opts.harness, auth, opts.model, branch, shipped);
+    if (found === void 0) result.warnings.push("factory.yaml: could not find the default branch, wrote 'main'; check codeHost.defaultBranch or re-run with --default-branch");
     const parsed = (0, import_yaml3.parse)(text);
     if (opts.harness === "copilot") {
       parsed.agents[0]["version"] = UNPINNED_VERSION;
@@ -33349,6 +33379,16 @@ ${checked.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join(
       ops.push({ path: f.path, content: Buffer.from(f.content), managed: true, prevHash: prevFiles[f.path] });
       managedPaths.push(f.path);
     }
+  }
+  if (usesPrettier(root)) {
+    const ignorePath = ".prettierignore";
+    const existing = readExisting(safePath(root, ignorePath), ignorePath);
+    const entries = [".factory/", "factory-evidence/", ...adapter.installFiles(core, config3).map((f) => f.path).filter((x) => x !== "CLAUDE.md")];
+    const content = applyBlock(existing?.toString("utf8"), BEGIN_HASH, END_HASH, entries, ignorePath);
+    ops.push({ path: ignorePath, content: Buffer.from(content), managed: false });
+  }
+  if (ESLINT_CONFIGS.some((f) => existsSync8(join7(root, f)))) {
+    result.warnings.push("ESLint is configured: add '.factory/**' to its ignores (the installer does not edit your lint config), or your lint check fails on the factory bundle");
   }
   const wfPath = ".github/workflows/factory.yml";
   safePath(root, wfPath);
@@ -33800,8 +33840,16 @@ ${r.cut ? "[output truncated]\n" : ""}${r.output}
 
 // src/cli/sign-in-check.ts
 async function signInCheckCmd(argv) {
-  const v = parse4(argv, { fingerprint: { type: "string" } });
+  const v = parse4(argv, { fingerprint: { type: "string" }, commands: { type: "string" } });
   const cfg = config2(v);
+  if (typeof v["commands"] === "string") {
+    if (v["commands"] !== commandsFingerprint(cfg)) {
+      const m = "this workflow was not installed for the stack commands factory.yaml configures now (testCommand, buildCommand or installCommand); re-run the factory install and commit the workflow";
+      throw new Blocked(m, [m]);
+    }
+    process.stdout.write("ok: the workflow was installed for the configured stack commands\n");
+    return 0;
+  }
   if (v["fingerprint"] !== signInFingerprint(cfg)) {
     const m = "this workflow was not installed for the sign-in factory.yaml configures now (agents or harness: harness, auth, model, version, baseUrl or secret name); re-run the factory install and commit the workflow";
     throw new Blocked(m, [m]);

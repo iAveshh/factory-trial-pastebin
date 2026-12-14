@@ -41,6 +41,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
+          FACTORY_COMMANDS: 75d920cc831d676315833fc21d3f241598197701bc170004bcf5c58a204b45bd
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -114,6 +115,7 @@ jobs:
             exit 1
           fi
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
+          node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: harness-setup
         name: Install and check the harness
@@ -1723,6 +1725,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
+          FACTORY_COMMANDS: 75d920cc831d676315833fc21d3f241598197701bc170004bcf5c58a204b45bd
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -1796,6 +1799,7 @@ jobs:
             exit 1
           fi
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
+          node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: harness-setup
         name: Install and check the harness

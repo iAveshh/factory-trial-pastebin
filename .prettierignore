@@ -7,3 +7,17 @@ pnpm-lock.yaml
 .claude/
 factory-evidence/
 AGENTS.md
+
+# BEGIN adaptive-factory
+.factory/
+factory-evidence/
+.claude/skills/factory-build/SKILL.md
+.claude/skills/factory-checkpoint/SKILL.md
+.claude/skills/factory-deploy/SKILL.md
+.claude/skills/factory-intake/SKILL.md
+.claude/skills/factory-plan/SKILL.md
+.claude/skills/factory-verify/SKILL.md
+.claude/agents/reviewer.md
+.claude/settings.json
+AGENTS.md
+# END adaptive-factory
