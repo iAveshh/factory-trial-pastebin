@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer verdict CONCERNS. Changes made: falsy inputs (0, NaN, undefined) now show '0 Bytes' and the spec states why; callers named; MB/GB boundary values listed; test file named; verification uses the run-allowed commands plus pnpm fmt. Spec not re-reviewed by the reviewer after these edits.",
     "at": "2026-12-14T21:27:31.898Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-14T21:31:10.129Z",
+    "advisorError": "advisor is disabled in factory.yaml (advisor.enabled: false); /advisor is unavailable in this run"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer verdict CONCERNS: (1) criterion 6 pnpm fmt cannot run under allowed commands, so the plan now marks the format check UNVERIFIED for CI and the reviewer; (2) test discovery by vitest is unconfirmed, so the plan now requires the build to confirm the four formatSize cases appear in test output. No other changes; the code change and test-first order were judged correct.",
+    "at": "2026-12-14T21:31:22.965Z"
   }
 ]
