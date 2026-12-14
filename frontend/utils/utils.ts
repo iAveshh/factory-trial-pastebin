@@ -22,7 +22,8 @@ export function verifyFileSize(
 }
 
 export function formatSize(size: number): string {
-  if (!size) return "0"
+  if (!size) return "0 Bytes"
+  if (size === 1) return "1 Byte"
   if (size < 1024) {
     return `${size} Bytes`
   } else if (size < 1024 * 1024) {
