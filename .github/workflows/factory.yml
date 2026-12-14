@@ -536,6 +536,8 @@ jobs:
           FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
           FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_CRON: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
@@ -694,7 +696,7 @@ jobs:
           unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
           FR=""
           TDIR=""
-          HARNESS_TIMEOUT=1800
+          HARNESS_TIMEOUT=1200
           PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
           PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
           BASE_SHA="$(tgit rev-parse "origin/$DEFAULT_BRANCH")"
@@ -1464,11 +1466,11 @@ jobs:
             guard_before || return 1
             work_open || return 1
             export FACTORY_STAGE="$stage"
-            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
             rf_snap
             REWIND_PENDING=1
             set +e
-            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *)' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
             pid=$!
             wait "$pid"
             rc=$?
@@ -2175,7 +2177,7 @@ jobs:
           unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
           FR=""
           TDIR=""
-          HARNESS_TIMEOUT=1800
+          HARNESS_TIMEOUT=1200
           PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
           PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
           BASE_SHA="$(tgit rev-parse "origin/$DEFAULT_BRANCH")"
@@ -2945,7 +2947,7 @@ jobs:
             guard_before || return 1
             work_open || return 1
             export FACTORY_STAGE="$stage"
-            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
             rf_snap
             REWIND_PENDING=1
             set +e
@@ -3095,6 +3097,8 @@ jobs:
           FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
           FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_CRON: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
@@ -3253,7 +3257,7 @@ jobs:
           unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
           FR=""
           TDIR=""
-          HARNESS_TIMEOUT=1800
+          HARNESS_TIMEOUT=1200
           PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
           PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
           BASE_SHA="$(tgit rev-parse "origin/$DEFAULT_BRANCH")"
@@ -4023,11 +4027,11 @@ jobs:
             guard_before || return 1
             work_open || return 1
             export FACTORY_STAGE="$stage"
-            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
             rf_snap
             REWIND_PENDING=1
             set +e
-            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *)' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
             pid=$!
             wait "$pid"
             rc=$?
@@ -4310,7 +4314,7 @@ jobs:
           unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
           FR=""
           TDIR=""
-          HARNESS_TIMEOUT=1800
+          HARNESS_TIMEOUT=1200
           PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
           PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
           BASE_SHA="$(tgit rev-parse "origin/$DEFAULT_BRANCH")"
@@ -5080,7 +5084,7 @@ jobs:
             guard_before || return 1
             work_open || return 1
             export FACTORY_STAGE="$stage"
-            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
             rf_snap
             REWIND_PENDING=1
             set +e
@@ -5454,7 +5458,7 @@ jobs:
           unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
           FR=""
           TDIR=""
-          HARNESS_TIMEOUT=1800
+          HARNESS_TIMEOUT=1200
           PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
           PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
           BASE_SHA="$(tgit rev-parse "origin/$DEFAULT_BRANCH")"
@@ -6224,7 +6228,7 @@ jobs:
             guard_before || return 1
             work_open || return 1
             export FACTORY_STAGE="$stage"
-            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
             rf_snap
             REWIND_PENDING=1
             set +e
