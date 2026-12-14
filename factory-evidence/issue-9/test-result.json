@@ -1,6 +1,6 @@
 {
   "command": "npm run test:factory && npm run typecheck",
   "exitCode": 0,
-  "durationMs": 24502,
-  "at": "2026-12-14T16:52:52.154Z"
+  "durationMs": 24065,
+  "at": "2026-12-14T16:56:51.367Z"
 }

@@ -1,0 +1,11 @@
+{
+  "adapter": "command",
+  "command": "npm run build",
+  "startedAt": "2026-12-14T16:56:51.805Z",
+  "finishedAt": "2026-12-14T16:56:52.951Z",
+  "exitCode": 1,
+  "timedOut": false,
+  "output": "\n> pb@1.0.0 build\n> wrangler deploy --dry-run --outdir=dist\n\n\n ⛅️ wrangler 4.149.0\n────────────────────\n\n\n[stderr]\n\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mFailed to write to log file Error: EACCES: permission denied, mkdir '/nonexistent'\u001b[0m\n\n      at async Object.mkdir (node:internal/fs/promises:1571:10)\n      at async ensureDirectoryExists (/home/runner/work/factory-trial-pastebin/factory-trial-pastebin/node_modules/.pnpm/wrangler@4.149.0_@types+node@25.9.9/node_modules/wrangler/wrangler-dist/cli.js:69575:3)\n      at async /home/runner/work/factory-trial-pastebin/factory-trial-pastebin/node_modules/.pnpm/wrangler@4.149.0_@types+node@25.9.9/node_modules/wrangler/wrangler-dist/cli.js:69656:7\n      at async Mutex.runWith (/home/runner/work/factory-trial-pastebin/factory-trial-pastebin/node_modules/.pnpm/miniflare@5.20261006.1-alpha_@types+node@25.9.9/node_modules/miniflare/dist/src/index.js:80693:16)\n      at async appendToDebugLogFile (/home/runner/work/factory-trial-pastebin/factory-trial-pastebin/node_modules/.pnpm/wrangler@4.149.0_@types+node@25.9.9/node_modules/wrangler/wrangler-dist/cli.js:69654:3) {\n    errno: -13,\n    code: 'EACCES',\n    syscall: 'mkdir',\n    path: '/nonexistent'\n  }\n\n\n\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mWould have written: \u001b[0m\n\n  --- 2026-12-14T16:56:52.767Z debug\n  🪵  Writing logs to \"/nonexistent/.wrangler/logs/wrangler-2026-12-14_16-56-52_544.log\"\n  ---\n  \n\n\n\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA permission error occurred while accessing the file system.\u001b[0m\n\n  \n  Affected path: /nonexistent/.wrangler\n  \n  This is typically caused by:\n    - Insufficient file or directory permissions\n    - Files or directories being locked by another process\n    - Antivirus or security software blocking access\n  \n  Please check the file permissions and try again.\n\n\n🪵  Logs were written to \"/nonexistent/.wrangler/logs/wrangler-2026-12-14_16-56-52_544.log\"\n",
+  "success": false,
+  "commit": "d53926309352cb4f8fdabcf664c28689b9dbbdbb"
+}
