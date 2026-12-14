@@ -502,7 +502,7 @@ jobs:
           chmod 000 "$EVH"
           rf_snap
           set +e
-          env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE -u BASH_ENV -u ENV setsid npm ci < /dev/null &
+          env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE -u BASH_ENV -u ENV setsid npx --yes pnpm@10 install --frozen-lockfile < /dev/null &
           pid=$!
           wait "$pid"
           rc=$?
@@ -533,12 +533,13 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: 8ea7be9cd8d836085f90ee385b0fc2676a277fc3cc9a9d3a713c16d9145664f5
+          FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
           FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
-          PROJECT_COMMANDS='"npm test", "npm ci"'
+          PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
           [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
@@ -1467,7 +1468,7 @@ jobs:
             rf_snap
             REWIND_PENDING=1
             set +e
-            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm test *),Bash(npm ci *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *)' --max-turns 60 --max-budget-usd 10 > "$result" &
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *)' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
             pid=$!
             wait "$pid"
             rc=$?
@@ -3091,12 +3092,13 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: 8ea7be9cd8d836085f90ee385b0fc2676a277fc3cc9a9d3a713c16d9145664f5
+          FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
           FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
-          PROJECT_COMMANDS='"npm test", "npm ci"'
+          PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
           [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
@@ -4025,7 +4027,7 @@ jobs:
             rf_snap
             REWIND_PENDING=1
             set +e
-            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm test *),Bash(npm ci *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *)' --max-turns 60 --max-budget-usd 10 > "$result" &
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *)' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
             pid=$!
             wait "$pid"
             rc=$?
@@ -5263,7 +5265,7 @@ jobs:
           chmod 000 "$EVH"
           rf_snap
           set +e
-          env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE -u BASH_ENV -u ENV setsid npm ci < /dev/null &
+          env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE -u BASH_ENV -u ENV setsid npx --yes pnpm@10 install --frozen-lockfile < /dev/null &
           pid=$!
           wait "$pid"
           rc=$?

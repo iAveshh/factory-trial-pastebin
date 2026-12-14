@@ -9,7 +9,7 @@
     ".claude/skills/factory-intake/SKILL.md": "718d63d5520a4a16e2e10bba4665486bdcefd360a41f0836b17b02c81d502847",
     ".claude/skills/factory-plan/SKILL.md": "4ac540807c454b788b2005e9c42f601a17f37db827fa01a855dde790fabfd59e",
     ".claude/skills/factory-verify/SKILL.md": "e7049baafcf7dba1b9cf09e3d14b375d4017f8b0e542bddb9168a3835e9496c0",
-    ".github/workflows/factory.yml": "9dfb8f44b925aae8c8d120816482a3f1be2df7608fe4f68bf0a37fbae01a4a5a"
+    ".github/workflows/factory.yml": "b1a020db039577b0d535cac1e82576195e099569278a5e43f46193686b6bb8d4"
   },
   "harness": "claude-code",
   "thirdParty": [
