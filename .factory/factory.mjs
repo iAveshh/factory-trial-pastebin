@@ -29562,7 +29562,14 @@ var DENIED = [
   "Bash(gh pr merge *)",
   "Bash(gh api *)",
   "Bash(gh secret *)",
-  "Bash(git worktree *)"
+  "Bash(git worktree *)",
+  // Waiting tools need no permission, so `dontAsk` lets them through, and -p then waits for what they scheduled: a
+  // plan agent once re-checked its PR until the run was killed. `Agent` stays: the reviewer is a subagent.
+  "ScheduleWakeup",
+  "CronCreate",
+  "CronDelete",
+  "CronList",
+  "Monitor"
 ];
 function validatePrefix(p) {
   if (p.trim() === "" || /[,()*]/.test(p)) throw new Error(`invalid allowedBashPrefixes entry: ${JSON.stringify(p)}`);
@@ -29608,7 +29615,7 @@ var claudeCodeAdapter = {
       String(opts.maxBudgetUsd ?? 10)
     ];
     if (opts.model) args.push("--model", opts.model);
-    const env = {};
+    const env = { CLAUDE_CODE_DISABLE_CRON: "1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
     if (!opts.advisorEnabled) env["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"] = "1";
     return { command: "claude", args, env };
   },
@@ -31306,7 +31313,7 @@ STAGE=""
 unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
 FR=""
 TDIR=""
-HARNESS_TIMEOUT=1800
+HARNESS_TIMEOUT=1200
 # Paths the agent must never change; nonexistent ones are fine as pathspecs.
 PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
 PROTECTED_RE=$'\\t(\\\\.factory/|\\\\.claude/|\\\\.github/workflows/|\\\\.github/actions/|\\\\.github/(skills|agents|hooks|copilot|instructions)/|\\\\.agents/|\\\\.opencode/|opencode\\\\.jsonc?$|\\\\.github/copilot-instructions\\\\.md$|\\\\.github/mcp\\\\.json$|\\\\.mcp\\\\.json$|AGENTS\\\\.md$|CLAUDE\\\\.md$|factory\\\\.yaml$|CODEOWNERS$|\\\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\\\.github/dependabot\\\\.ya?ml$|\\\\.npmrc$|\\\\.gitattributes$|\\\\.gitmodules$|bunfig\\\\.toml$|\\\\.yarnrc[^/]*$)'
@@ -32244,7 +32251,7 @@ run_harness() {
   guard_before || return 1
   work_open || return 1
   export FACTORY_STAGE="$stage"
-  FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Pull request: \${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+  FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: \${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
   # Own session (setsid) under a timeout, so everything it started can be killed afterwards.
   rf_snap
   # From the launch until the evidence is persisted, any failure rewinds the own branch to its pre-run tip.
