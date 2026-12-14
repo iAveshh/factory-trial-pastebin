@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-14T21:27:10.095Z",
+    "advisorError": "Advisor unavailable: no /advisor command or advisor tool is exposed in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer verdict CONCERNS. Changes made: falsy inputs (0, NaN, undefined) now show '0 Bytes' and the spec states why; callers named; MB/GB boundary values listed; test file named; verification uses the run-allowed commands plus pnpm fmt. Spec not re-reviewed by the reviewer after these edits.",
+    "at": "2026-12-14T21:27:31.898Z"
+  }
+]
