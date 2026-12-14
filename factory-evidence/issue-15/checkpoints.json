@@ -30,5 +30,11 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE. Change is minimal and meets spec goals; new utils spec covers criteria 1-4; tests (283) and typecheck pass; pnpm fmt not run in verify stage, a non-blocking open item for CI.",
     "at": "2026-12-14T21:35:27.341Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence verify reports complete. Change is display-only (formatSize 0 and 1 labels) and reversible by revert; callers only render the string; new spec covers 0, 1, 2, 1023, 1024, 1 MB, 1 GB.",
+    "at": "2026-12-14T21:38:33.800Z"
   }
 ]
