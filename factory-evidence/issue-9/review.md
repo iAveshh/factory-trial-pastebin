@@ -1,35 +1,30 @@
-# Review: issue-9 (Add GET /health liveness endpoint)
+# Review: issue-9 (add GET /health)
 
-Diff reviewed: commit `35d3c81` (the only change on the PR branch on top of main), files `worker/index.ts` and `worker/test/health.spec.ts`.
+Reviewed the PR 11 change: commit `35d3c81` (`worker/index.ts`, `worker/test/health.spec.ts`) against `factory-evidence/issue-9/spec.md`. The local `main` ref is absent in this checkout, so the diff was read from the commit (`git show 35d3c81`) rather than `main...HEAD`. `gh pr diff 11` was denied by the shell policy.
 
-## Spec compliance
+## Acceptance criteria
 
-| Criterion | Result | Evidence |
-|---|---|---|
-| 1. `GET /health` returns 200 | Met | `worker/index.ts` branch returns `status: 200`; test 1 asserts it |
-| 2. Body is exactly `{"status":"ok"}` | Met | body string is `'{"status":"ok"}'`; test 1 asserts strict equality |
-| 3. `Cache-Control: no-store` | Met | header set in the branch; test 1 asserts it |
-| 4. Exact pathname only; `/health/`, `/healthz` unchanged; query ignored | Met | `pathname === "/health"` comparison; test 2 covers `?x=1`, test 3 covers `/health/` and `/healthz` |
-| 5. Branch returns before `handleGet` / storage | Met, with a placement note | branch is the first statement in `handleNormalRequest`, before the POST/GET dispatch, so no storage is reached. The spec assumption said "before `handleNormalRequest`"; the code places it at the top of that function instead. Behaviour is identical; the spec wording is slightly off. |
-| 6. Non-GET methods unchanged | Met | test 4 checks POST 400, PUT 400, DELETE 404 against the baseline recorded in the test comment |
-| 7. Vitest test in `worker/test/` for 1-4 and 6 | Met | `worker/test/health.spec.ts`, 4 tests |
-| 8. `pnpm fmt` clean; tests and typecheck pass | Tests and typecheck: met (see test-result.json, exit 0). `pnpm fmt`: not run in this stage (not an allowed command here); the formatting check is left to CI. |
+1. `GET /health` returns 200: met (`worker/index.ts`, the `/health` branch returns `status: 200`). Test: `GET /health answers 200 with a no-store JSON body`.
+2. Body is exactly `{"status":"ok"}`: met. Test asserts the exact text.
+3. `Cache-Control: no-store`: met. Test asserts the header.
+4. Exact pathname match; `/health/` and `/healthz` unchanged; query string ignored on `/health`: met. `URL.pathname` excludes the query, so `/health?x=1` matches and `/health/`, `/healthz` do not. Tests cover `?x=1`, `/health/`, `/healthz`.
+5. Branch returns before `handleGet` and any storage access: met. The branch is the first statement of `handleNormalRequest`, before the method dispatch to `handlePostOrPut`/`handleGet`. `handleRequest` runs only the live-socket check, OPTIONS handling and the CORS header set before it, and none of those touch storage.
+6. Non-GET methods keep their prior behaviour: met. The branch requires `GET`. The test asserts POST 400, PUT 400 and DELETE 404, the baseline recorded in the test comment.
+7. vitest test in `worker/test/` covering 1 to 4 and 6: met (`worker/test/health.spec.ts`, 4 tests).
+8. `pnpm fmt` leaves no diff, tests and typecheck pass: tests and typecheck pass (see `test-output.txt`, `test-result.json`: exit 0, 279 tests passed, `tsc --noEmit` exit 0). `pnpm fmt` was not run here because it is not on the allowed command list. CI's format check is the authority for this criterion.
 
-## Correctness
+## Deviations and notes
 
-- `new URL(request.url).pathname` is used, so the query string is excluded from the match.
-- The CORS wrapper in `handleRequest` still sets `Access-Control-Allow-Origin` on the 200 response, as the spec assumes.
-- The `Content-Type: application/json` header is an addition by the spec, asserted by test 1.
-- No dead code, no unrelated changes in the diff.
+- The spec's assumption says the check goes "before `handleNormalRequest`". The implementation puts it at the top of `handleNormalRequest`. Criterion 5 (before `handleGet`/storage) is still met, so this is a wording mismatch only. No change requested.
+- `HEAD /health` keeps its current behaviour (only `GET` is intercepted), as the spec assumes. `handleGet` still runs for HEAD, which is unchanged.
+- The response carries `Content-Type: application/json`, an addition the spec allows and a test asserts.
 
-## Test coverage notes
+## Correctness and quality
 
-- Test 3 asserts only that the body is not `{"status":"ok"}`. It would not catch a change that alters the status of `/health/` while keeping the body different. This is acceptable for "keeps current behaviour" but is a weak check.
-- `HEAD /health` is not tested; the spec lists it as an open question and keeps current behaviour.
+- Change is small (one branch and one test file). No dead code, no unrelated changes in the diff.
+- Each requirement has a test. Error paths are unchanged, since the branch cannot throw.
+- Test coverage of the exact-match rule is a loop over `/health/` and `/healthz` asserting the body is not `{"status":"ok"}`. This shows they are not special-cased but does not pin their exact status. Acceptable under the spec, which only says they "keep their current behaviour".
 
-## Findings and resolution
+## Resolution
 
-1. Placement differs from the spec's assumption (inside `handleNormalRequest`, not in `handleRequest`). No functional issue. Resolution: no change; noted here.
-2. Test 3 is a weak negative assertion. Resolution: no change in this stage; acceptable under criterion 4 as written.
-
-No blocking findings. The change is small and meets the acceptance criteria.
+No blocking findings. Nothing was changed by this verify run.
