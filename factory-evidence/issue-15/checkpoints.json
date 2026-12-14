@@ -24,5 +24,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer verdict CONCERNS: (1) criterion 6 pnpm fmt cannot run under allowed commands, so the plan now marks the format check UNVERIFIED for CI and the reviewer; (2) test discovery by vitest is unconfirmed, so the plan now requires the build to confirm the four formatSize cases appear in test output. No other changes; the code change and test-first order were judged correct.",
     "at": "2026-12-14T21:31:22.965Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE. Change is minimal and meets spec goals; new utils spec covers criteria 1-4; tests (283) and typecheck pass; pnpm fmt not run in verify stage, a non-blocking open item for CI.",
+    "at": "2026-12-14T21:35:27.341Z"
   }
 ]
