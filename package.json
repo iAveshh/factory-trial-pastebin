@@ -19,7 +19,8 @@
     "fmt": "prettier --write .",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "test:factory": "vite build frontend --outDir ../dist/frontend --emptyOutDir && vitest run --testTimeout 15000"
   },
   "author": "SharzyL <me@sharzy.in>",
   "license": "MIT",
