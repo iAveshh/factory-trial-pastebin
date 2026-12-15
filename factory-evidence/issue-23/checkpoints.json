@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-15T21:03:35.426Z",
+    "advisorError": "advisor unavailable in this non-interactive local run"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: design meets all acceptance criteria, callers need no edits, risks sound; no spec changes needed.",
+    "at": "2026-12-15T21:03:48.517Z"
+  }
+]
