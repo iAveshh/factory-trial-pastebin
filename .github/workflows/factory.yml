@@ -28,11 +28,11 @@ jobs:
       stage: ${{ steps.harness.outputs.stage }}
       code: ${{ steps.harness.outputs.code }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           package-manager-cache: false
@@ -331,7 +331,7 @@ jobs:
           elif [ -n "$N" ] && text="$(gh issue view "$N" --json title,body,author --jq "$JQ")"; then
             printf '%s\n' "$text" >> "$FACTORY_TICKET"
           elif [ -n "${FACTORY_PR:-}" ]; then
-            gh pr view "$FACTORY_PR" --json title,body,author --jq "$JQ" >> "$FACTORY_TICKET"
+            gh pr view "$FACTORY_PR" --json title,author --jq "$JQ" >> "$FACTORY_TICKET"
           else
             echo "(no ticket text available)" >> "$FACTORY_TICKET"
           fi
@@ -716,7 +716,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -1764,9 +1764,19 @@ jobs:
             exit 1
           fi
           UNSET_FOR_TESTS=""
+          pr_text() {
+            local n
+            fetch_tip || return 1
+            PRT="$(mktemp -d "$RUNNER_TEMP/prt.XXXXXX")" && mkdir "$PRT/$ID" || return 1
+            for n in pr.md spec.md meta.json test-result.json; do fgit cat-file blob "refs/remotes/tip:$EV/$n" > "$PRT/$ID/$n" 2> /dev/null || rm -f "$PRT/$ID/$n"; done
+            fgit fetch -q --no-tags "$ORIGIN_URL" "$BASE_SHA" && fgit diff --numstat "$BASE_SHA...$RTIP" -- . ':(exclude)factory-evidence' > "$PRT/n" 2> /dev/null || rm -f "$PRT/n"
+            tcli pr-body --change "$ID" --evidence-dir "$PRT" --numstat-file "$PRT/n" --title-out "$PRT/t" --body-out "$PRT/b" --config "$FACTORY_CONFIG"
+          }
           open_pr() {
             [ -n "$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" ] || return 0
-            gh pr create --head "factory/$ID" --base "$DEFAULT_BRANCH" --title "Factory change $ID"     --body "Factory change $ID${ISSUE:+ for #$ISSUE}. Tier: $TIER. Evidence: factory-evidence/$ID/." > /dev/null || return 1
+            local t="Factory change $ID" b=(--body "Factory change $ID${ISSUE:+ for #$ISSUE}. Tier: $TIER. Evidence: factory-evidence/$ID/.")
+            if pr_text; then t="$(cat "$PRT/t")" && b=(--body-file "$PRT/b"); fi
+            gh pr create --head "factory/$ID" --base "$DEFAULT_BRANCH" --title "$t" "${b[@]}" > /dev/null || return 1
             PR="$(gh pr list --head "factory/$ID" --state open --json number --jq '.[0].number // empty')"
             comment "Spec drafted (tier $TIER). A human with write access approves it by adding the label factory:spec-approved."
           }
@@ -1895,11 +1905,12 @@ jobs:
             comment "Factory iteration cap reached; re-trigger to continue."
             FAILED=1
           fi
+          [ -z "$PR" ] || { pr_text && gh pr edit "$PR" --title "$(cat "$PRT/t")" --body-file "$PRT/b" > /dev/null; } || echo "::warning::could not update the pull request description"
           exit "$FAILED"
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - name: Upload the evidence artifact
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@v7
         with:
           name: factory-evidence-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/factory-evidence-artifact
@@ -1916,11 +1927,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           package-manager-cache: false
@@ -2219,7 +2230,7 @@ jobs:
           elif [ -n "$N" ] && text="$(gh issue view "$N" --json title,body,author --jq "$JQ")"; then
             printf '%s\n' "$text" >> "$FACTORY_TICKET"
           elif [ -n "${FACTORY_PR:-}" ]; then
-            gh pr view "$FACTORY_PR" --json title,body,author --jq "$JQ" >> "$FACTORY_TICKET"
+            gh pr view "$FACTORY_PR" --json title,author --jq "$JQ" >> "$FACTORY_TICKET"
           else
             echo "(no ticket text available)" >> "$FACTORY_TICKET"
           fi
@@ -2408,7 +2419,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -3496,7 +3507,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -4648,7 +4659,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -5556,7 +5567,7 @@ jobs:
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - name: Upload the evidence artifact
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@v7
         with:
           name: factory-evidence-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/factory-evidence-artifact
@@ -5568,11 +5579,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           package-manager-cache: false

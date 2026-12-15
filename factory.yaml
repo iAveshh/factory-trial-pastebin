@@ -6,7 +6,7 @@ client: "trial-pastebin"
 agents: []
 localHarnesses: [claude-code]
 # Model for local runs (node .factory/factory.mjs run); a small one saves licence usage.
-localModel: claude-haiku-5-5
+localModel: claude-sonnet-5-5
 stack:
   language: typescript
   testCommand: npm run test:factory
