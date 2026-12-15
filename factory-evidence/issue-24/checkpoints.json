@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: scope and acceptance criteria are correct; tests go in frontend/test/utils.spec.ts. No spec changes needed.",
     "at": "2026-12-15T21:04:39.130Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-15T21:08:49.651Z",
+    "advisorError": "advisor not available in this non-interactive run"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Merged the red test commit into one green commit, made no-fmt-command explicit (code follows prettier settings), confirmed import path and Env cast.",
+    "at": "2026-12-15T21:08:51.878Z"
   }
 ]
