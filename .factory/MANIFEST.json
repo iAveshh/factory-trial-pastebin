@@ -1,5 +1,5 @@
 {
-  "cliSha256": "38daf2173be6515144000e78805376112ce7dba90a9435328d85b9d36d33fc61",
+  "cliSha256": "c7c3ffed45deb5777a611797cc6137f22bb341b0fdcbb26c4eb0072bcc37132c",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -9,7 +9,7 @@
     ".claude/skills/factory-intake/SKILL.md": "718d63d5520a4a16e2e10bba4665486bdcefd360a41f0836b17b02c81d502847",
     ".claude/skills/factory-plan/SKILL.md": "4ac540807c454b788b2005e9c42f601a17f37db827fa01a855dde790fabfd59e",
     ".claude/skills/factory-verify/SKILL.md": "e7049baafcf7dba1b9cf09e3d14b375d4017f8b0e542bddb9168a3835e9496c0",
-    ".github/workflows/factory.yml": "ae9ff1d9acfd68d4f7facf5ed38fd8eb3986c08aacd683868bb39102a667eb03"
+    ".github/workflows/factory.yml": "1dc7bf84ebfc8106e3ba022eb42b5342257147f2efb007b46edd9111cc8eb3be"
   },
   "harness": "claude-code",
   "thirdParty": [

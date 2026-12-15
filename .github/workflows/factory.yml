@@ -535,16 +535,16 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
-          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FACTORY_SIGN_IN: 0d65aa34890cbb44c2c112cd82b8f6994a12fd6bfec7cd70095722be0d5bfa7d
+          FACTORY_CREDENTIAL_ENV: CLAUDE_CODE_OAUTH_TOKEN
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
-          [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
+          [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
             exit 1
@@ -1576,7 +1576,7 @@ jobs:
             comment "Factory stopped: the agent was not run. agents (or harness) in factory.yaml on the default branch changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
           fi
-          UNSET_FOR_TESTS="ANTHROPIC_API_KEY"
+          UNSET_FOR_TESTS="CLAUDE_CODE_OAUTH_TOKEN"
           open_pr() {
             [ -n "$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" ] || return 0
             gh pr create --head "factory/$ID" --base "$DEFAULT_BRANCH" --title "Factory change $ID"     --body "Factory change $ID${ISSUE:+ for #$ISSUE}. Tier: $TIER. Evidence: factory-evidence/$ID/." > /dev/null || return 1
@@ -3098,16 +3098,16 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
-          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FACTORY_SIGN_IN: 0d65aa34890cbb44c2c112cd82b8f6994a12fd6bfec7cd70095722be0d5bfa7d
+          FACTORY_CREDENTIAL_ENV: CLAUDE_CODE_OAUTH_TOKEN
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
-          [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
+          [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
             exit 1

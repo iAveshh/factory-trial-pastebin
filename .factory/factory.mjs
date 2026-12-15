@@ -29045,18 +29045,21 @@ function loadConfig(path) {
   } catch (e) {
     throw new ConfigError(`Cannot read config ${path}: ${e.message}`);
   }
+  return parseConfig(raw, path);
+}
+function parseConfig(raw, label) {
   let data;
   try {
     data = (0, import_yaml.parse)(raw);
   } catch (e) {
-    throw new ConfigError(`Invalid YAML in ${path}: ${e.message}`);
+    throw new ConfigError(`Invalid YAML in ${label}: ${e.message}`);
   }
   const result = factoryConfigSchema.safeParse(data);
   if (!result.success) {
     const lines = result.error.issues.map(
       (i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`
     );
-    throw new ConfigError(`Invalid config ${path}:
+    throw new ConfigError(`Invalid config ${label}:
 ${lines.join("\n")}`);
   }
   return result.data;
@@ -30282,17 +30285,7 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
   async labelEvents(pr) {
     const out = await this.gh(["api", `repos/${this.repo}/issues/${pr}/events`, "--paginate", "--slurp"]);
     const pages = JSON.parse(out);
-    const raw = pages.flat();
-    const events = [];
-    for (const e of raw) {
-      if ((e.event === "labeled" || e.event === "unlabeled") && e.label?.name) {
-        const ev = { label: e.label.name, actor: e.actor?.login ?? "", action: e.event };
-        if (e.created_at) ev.createdAt = e.created_at;
-        if (typeof e.id === "number") ev.id = e.id;
-        events.push(ev);
-      }
-    }
-    return events;
+    return labelEventsFromRest(pages.flat());
   }
   async changedPaths(pr) {
     const out = await this.gh(["pr", "diff", String(pr), "--repo", this.repo, "--name-only"]);
@@ -30320,13 +30313,7 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
   }
   async reviews(pr) {
     const out = await this.gh(["api", `repos/${this.repo}/pulls/${pr}/reviews`, "--paginate", "--slurp"]);
-    const raw = JSON.parse(out).flat();
-    return raw.map((r) => {
-      const v = { login: r.user?.login ?? "", state: String(r.state ?? "") };
-      if (r.submitted_at) v.submittedAt = r.submitted_at;
-      if (typeof r.commit_id === "string" && /^[0-9a-f]{40}$/.test(r.commit_id)) v.commitId = r.commit_id;
-      return v;
-    });
+    return reviewsFromRest(JSON.parse(out).flat());
   }
   async comment(pr, body) {
     await this.gh(["pr", "comment", String(pr), "--repo", this.repo, "--body", body]);
@@ -30350,6 +30337,26 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
     );
   }
 };
+function labelEventsFromRest(raw) {
+  const events = [];
+  for (const e of raw) {
+    if ((e.event === "labeled" || e.event === "unlabeled") && e.label?.name) {
+      const ev = { label: e.label.name, actor: e.actor?.login ?? "", action: e.event };
+      if (e.created_at) ev.createdAt = e.created_at;
+      if (typeof e.id === "number") ev.id = e.id;
+      events.push(ev);
+    }
+  }
+  return events;
+}
+function reviewsFromRest(raw) {
+  return raw.map((r) => {
+    const v = { login: r.user?.login ?? "", state: String(r.state ?? "") };
+    if (r.submitted_at) v.submittedAt = r.submitted_at;
+    if (typeof r.commit_id === "string" && /^[0-9a-f]{40}$/.test(r.commit_id)) v.commitId = r.commit_id;
+    return v;
+  });
+}
 var GATE_LABELS = {
   "factory:spec-approved": "spec",
   "factory:plan-approved": "plan",
