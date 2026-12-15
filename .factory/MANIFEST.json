@@ -1,15 +1,16 @@
 {
-  "cliSha256": "b2fda00b43f573c06b318f0cc60f054b4f6e6d96bb612722ae33eb0dc07eea92",
+  "cliSha256": "96299a3ebb624560d619b5c76577a7782f7f4717a54e678f0932ddd1c4723ab9",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
-    ".claude/skills/factory-build/SKILL.md": "4adcddb20c50b5f69c4f3992d0131be50b683b90ccd21006eac8c56396fe79aa",
+    ".claude/skills/factory-build/SKILL.md": "25eb4018e7f984cbd859022a8b65b44a5e0637d77377ebd44f7772b24789e9d5",
     ".claude/skills/factory-checkpoint/SKILL.md": "78dd605154d5be713a75618f8870e9744467d66a05b36bfacaafe9e500fbd43a",
     ".claude/skills/factory-deploy/SKILL.md": "7040d887f1cfb7969a30ba820bfed838f84c01f18a8d8699dcd9fed4e6efbd40",
-    ".claude/skills/factory-intake/SKILL.md": "718d63d5520a4a16e2e10bba4665486bdcefd360a41f0836b17b02c81d502847",
+    ".claude/skills/factory-intake/SKILL.md": "22a736aaf506e989bd2b0cde2e712948c622a0de3978074dc96ef6507536a84a",
     ".claude/skills/factory-plan/SKILL.md": "4ac540807c454b788b2005e9c42f601a17f37db827fa01a855dde790fabfd59e",
-    ".claude/skills/factory-verify/SKILL.md": "91ecea449460da8f654aa3ea0630e392691113e1c4bea450eb82ae9a11d56a55",
-    ".github/workflows/factory.yml": "b21adc19c8c43cc498e699e3b1c5a92a6ccefe436f096753ae78aee3dd2f2a42"
+    ".claude/skills/factory-verify/SKILL.md": "795f66d1c4f27f04af40d73ef7693267c5b43eb7665850c8a4dc5fdc225f3f46",
+    ".github/ISSUE_TEMPLATE/factory-change.yml": "ca1f020f2e92b6fb6f80a0fe7d79731255ad8457a05644939dc599272f2539d9",
+    ".github/workflows/factory.yml": "94871f08283c5bb44f89c08ed68a619911f059a132c8fa2291e57f3718687a62"
   },
   "harness": "claude-code",
   "thirdParty": [
