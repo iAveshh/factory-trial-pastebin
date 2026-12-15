@@ -2,10 +2,9 @@
 # This file is protected: the workflow always reads it from the default branch, never from a PR.
 client: "trial-pastebin"
 # The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
-agents:
-  - harness: claude-code
-    auth: anthropic-key
-    model: claude-haiku-5-5
+# No AI credential in GitHub: every agent stage runs on a member's machine (node .factory/factory.mjs run <id>).
+agents: []
+localHarnesses: [claude-code]
 stack:
   language: typescript
   testCommand: npm run test:factory
