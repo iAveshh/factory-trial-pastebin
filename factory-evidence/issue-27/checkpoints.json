@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-15T21:29:04.618Z",
+    "advisorError": "advisor unavailable in this non-interactive harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE; applied optional suggestion to state the exact 1024 TB value for 1024**5 - 1.",
+    "at": "2026-12-15T21:29:16.267Z"
+  }
+]
