@@ -28885,11 +28885,12 @@ var EXACT_SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[
 var exactVersion = external_exports.string().regex(EXACT_SEMVER, "must be an exact semver version such as 1.2.3 (no ranges, no v prefix)");
 var secretName = (example) => external_exports.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/, `must be an environment variable name such as ${example}`);
 var RESERVED_SECRET = /^(?:(?:GITHUB_|GH_|ACTIONS_|RUNNER_|LD_)|(?:PATH|HOME|SHELL|BASH_ENV|ENV|NODE_OPTIONS)$)/;
+var modelId = external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/, "must be a model id of letters, digits and . _ : / - starting with a letter or digit (128 at most)");
 var agentEntry = external_exports.strictObject({
   harness,
   auth: external_exports.enum(["anthropic-key", "openrouter-key", "openai-compatible", "claude-licence", "copilot-org", "copilot-licence"]),
   /** `model` and `baseUrl` are interpolated into the workflow, so their characters are restricted. */
-  model: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/, "must be a model id of letters, digits and . _ : / - starting with a letter or digit (128 at most)").optional(),
+  model: modelId.optional(),
   version: exactVersion.optional(),
   baseUrl: external_exports.string().regex(/^https:\/\/[A-Za-z0-9._:/-]+$/, "must be an https URL of letters, digits and . _ : / -").optional(),
   /** Name of the secret that holds the endpoint's key (openai-compatible only). */
@@ -28928,6 +28929,8 @@ var factoryConfigSchema = external_exports.strictObject({
   agents: external_exports.array(agentEntry).optional(),
   /** Harnesses members may run locally (`factory run`); the install writes their files too. */
   localHarnesses: external_exports.array(external_exports.enum(LOCAL_HARNESS_IDS, { error: "must be an implemented harness: claude-code, copilot or opencode" })).default([]),
+  /** The model local runs use (`factory run --model` overrides it); default: the harness's own default. */
+  localModel: modelId.optional(),
   stack: external_exports.strictObject({
     language: external_exports.string().min(1),
     testCommand: external_exports.string().min(1),
@@ -33779,6 +33782,7 @@ ${checked.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join(
     }
     ops.push({ path: "factory.yaml", content: cfgExisting, managed: false });
   }
+  if (config3.localHarnesses.length > 0) result.next.push("create the label for local runs: gh label create factory:local --repo <owner>/<repo>");
   if (!hasCiAgent(config3)) {
     result.next.push(`no secret to set: no CI agent (agents: []), so members run the agent stages locally with node .factory/factory.mjs run <id> (localHarnesses: ${config3.localHarnesses.join(", ")})`);
   } else {
@@ -34716,7 +34720,7 @@ var spawnStreaming = (cmd, args, o) => new Promise((resolve9) => {
   child.on("error", (e) => done({ exitCode: 127, stdout: `spawn failed: ${e.message}` }));
   child.on("close", (code) => done({ exitCode: code ?? 1, stdout }));
 });
-async function openPr(gh, branch, base, id, issueNumber) {
+async function openPr(gh, branch, base, id, issueNumber, repo) {
   let n;
   try {
     n = await gh.openPr({
@@ -34731,7 +34735,7 @@ async function openPr(gh, branch, base, id, issueNumber) {
   try {
     await gh.addLabel(n, "factory:local");
   } catch (e) {
-    throw new Stop(`could not add the label factory:local to #${n}: ${firstLine(e)}`);
+    throw new Stop(`could not add the label factory:local to #${n}: ${firstLine(e)}. Create it once with: gh label create factory:local --repo ${repo}`);
   }
   return n;
 }
@@ -34861,7 +34865,7 @@ async function runLocal(o, d) {
     const issueNumber = issue2 ? Number(issue2[1]) : null;
     let pr = await d.gh.prForBranch(branch);
     if (pr === null && startRemote !== null && (await wt(["ls-tree", "--name-only", start, "--", `factory-evidence/${id}/spec.md`])).trim() !== "") {
-      pr = await openPr(d.gh, branch, defaultBranch, id, issueNumber);
+      pr = await openPr(d.gh, branch, defaultBranch, id, issueNumber, o.repo);
     }
     let st;
     try {
@@ -34880,14 +34884,14 @@ async function runLocal(o, d) {
       try {
         await d.gh.addLabel(n, "factory:local");
       } catch (e) {
-        throw new Stop(`could not add the label factory:local to #${n}: ${firstLine(e)}`);
+        throw new Stop(`could not add the label factory:local to #${n}: ${firstLine(e)}. Create it once with: gh label create factory:local --repo ${o.repo}`);
       }
     }
     const evidence = prepareEvidence(path, id, config3, st.tier);
     const ticket = issueNumber === null ? null : await d.gh.issueText(issueNumber);
     await writeWorkFiles(wt, path, baseSha, ticket);
     const before = await protectedSig(wt, path, "HEAD");
-    const model = config3.agents.find((a) => a.harness === adapter.id)?.model;
+    const model = o.model ?? config3.localModel ?? config3.agents.find((a) => a.harness === adapter.id)?.model;
     const prefixes = stackCommandPrefixes(config3);
     const prompt = stagePrompt({ skill, changeId: id, stage: st.stage, pr, tier: st.tier, facts: st.facts, projectCommands: projectCommandsText(prefixes), local: true });
     const h = adapter.headless(prompt, {
@@ -34974,7 +34978,7 @@ async function runLocal(o, d) {
     keepWorktree = o.keep;
     if (pr === null && (await hw(["ls-tree", "--name-only", "HEAD", "--", `factory-evidence/${id}/spec.md`])).trim() !== "") {
       try {
-        await openPr(d.gh, branch, defaultBranch, id, issueNumber);
+        await openPr(d.gh, branch, defaultBranch, id, issueNumber, o.repo);
       } catch (e) {
         throw new Stop(`Pushed ${st.stage} for ${id}, but ${firstLine(e)}. Run again to open it.`);
       }
@@ -35025,18 +35029,20 @@ async function runCmd(argv) {
   const { values: v, positional } = parseWithPositional(argv, {
     issue: { type: "string" },
     harness: { type: "string" },
+    model: { type: "string" },
     keep: { type: "boolean" },
     repo: { type: "string" },
     timeout: { type: "string" }
   });
   const timeoutMinutes = parseTimeout(v["timeout"]);
+  if (typeof v["model"] === "string" && !modelId.safeParse(v["model"]).success) throw new UsageError("--model must be a model id of letters, digits and . _ : / - starting with a letter or digit (128 at most)");
   let changeId;
   if (typeof v["issue"] === "string") {
     if (positional !== void 0) throw new UsageError("give either a change id or --issue, not both");
     if (!/^[1-9][0-9]*$/.test(v["issue"])) throw new UsageError("--issue must be a positive integer");
     changeId = `issue-${v["issue"]}`;
   } else {
-    if (positional === void 0) throw new UsageError("usage: factory run <change-id> | --issue <n> [--harness <id>] [--keep] [--timeout <minutes>] [--repo <owner/name>]");
+    if (positional === void 0) throw new UsageError("usage: factory run <change-id> | --issue <n> [--harness <id>] [--model <id>] [--keep] [--timeout <minutes>] [--repo <owner/name>]");
     changeId = positional;
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(changeId) || changeId.endsWith(".lock") || changeId.includes("..")) throw new UsageError(`invalid change id "${changeId}"`);
@@ -35055,7 +35061,8 @@ async function runCmd(argv) {
       keep: v["keep"] === true,
       timeoutMinutes,
       selfPath: selfPath(),
-      ...typeof v["harness"] === "string" ? { harness: v["harness"] } : {}
+      ...typeof v["harness"] === "string" ? { harness: v["harness"] } : {},
+      ...typeof v["model"] === "string" ? { model: v["model"] } : {}
     },
     { gh }
   );
