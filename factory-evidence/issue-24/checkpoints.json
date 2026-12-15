@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-15T21:04:24.692Z",
+    "advisorError": "advisor not available in this non-interactive harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: scope and acceptance criteria are correct; tests go in frontend/test/utils.spec.ts. No spec changes needed.",
+    "at": "2026-12-15T21:04:39.130Z"
+  }
+]
