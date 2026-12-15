@@ -20,4 +20,16 @@ describe("formatSize", () => {
     expect(formatSize(1048576)).toBe("1.00 MB")
     expect(formatSize(1073741824)).toBe("1.00 GB")
   })
+
+  it("keeps sizes under 1 TB in GB", () => {
+    expect(formatSize(1073741824)).toBe("1.00 GB")
+    expect(formatSize(1098974756864)).toBe("1023.50 GB")
+  })
+
+  it("formats sizes of 1 TB and more in TB", () => {
+    expect(formatSize(1099511627776)).toBe("1.00 TB")
+    expect(formatSize(1649267441664)).toBe("1.50 TB")
+    expect(formatSize(2199023255552)).toBe("2.00 TB")
+    expect(formatSize(1125899906842624)).toBe("1024.00 TB")
+  })
 })
