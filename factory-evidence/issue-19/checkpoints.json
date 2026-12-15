@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-15T13:33:49.377Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer verdict APPROVE; arithmetic and scope confirmed. Applied minor suggestions: criterion 3 uses literal 1098974756864; added fractional 1.50 TB and 1024^5 -> 1024.00 TB checks; clarified why npm-invoked commands are used (run prompt allow-list) despite AGENTS.md pnpm preference.",
+    "at": "2026-12-15T13:34:20.269Z"
+  }
+]
