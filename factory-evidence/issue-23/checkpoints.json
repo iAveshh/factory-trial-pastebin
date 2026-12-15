@@ -17,5 +17,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS. Merged the red and green tasks into one so the tree stays green, removed the conditional pnpm fmt step, added the formatSize(500) case. All acceptance criteria map to Task 1.",
     "at": "2026-12-15T21:08:27.152Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches spec, all acceptance cases tested, tests and typecheck pass, no security findings",
+    "at": "2026-12-15T21:17:07.450Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: small display-only change, tests and typecheck pass, no security findings, easy rollback by revert",
+    "at": "2026-12-15T21:17:20.820Z"
   }
 ]
