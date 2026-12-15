@@ -20,4 +20,9 @@ describe("formatSize", () => {
     expect(formatSize(1048576)).toBe("1.00 MB")
     expect(formatSize(1073741824)).toBe("1.00 GB")
   })
+
+  it("keeps sizes under 1 TB in GB", () => {
+    expect(formatSize(1073741824)).toBe("1.00 GB")
+    expect(formatSize(1098974756864)).toBe("1023.50 GB")
+  })
 })
