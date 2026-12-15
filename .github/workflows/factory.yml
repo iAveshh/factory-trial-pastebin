@@ -5595,3 +5595,4 @@ jobs:
           git show "origin/$DEFAULT_BRANCH:.factory/factory.mjs" > "$RUNNER_TEMP/factory-trusted.mjs"
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config factory.yaml
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+# L6 acceptance: manual protected-path push
