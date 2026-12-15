@@ -45,9 +45,9 @@ export function verifyManageUrl(url: string, config: Env): [boolean, string] {
   try {
     const url_parsed = new URL(url)
     if (url_parsed.origin !== config.DEPLOY_URL) {
-      return [false, `URL should starts with ${config.DEPLOY_URL}`]
+      return [false, `URL should start with ${config.DEPLOY_URL}`]
     } else if (!url_parsed.pathname.includes(PASSWD_SEP)) {
-      return [false, `URL should contain a colon`]
+      return [false, `URL should contain a colon after the paste name`]
     } else {
       return [true, ""]
     }

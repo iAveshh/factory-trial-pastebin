@@ -1,5 +1,27 @@
 import { describe, it, expect } from "vitest"
-import { formatSize } from "../utils/utils.js"
+import { formatSize, verifyManageUrl } from "../utils/utils.js"
+
+describe("verifyManageUrl", () => {
+  const config = { DEPLOY_URL: "https://pb.example.com" } as Env
+
+  it("reports a foreign origin with correct grammar", () => {
+    expect(verifyManageUrl("https://evil.example.org/abc:secret", config)).toEqual([
+      false,
+      "URL should start with https://pb.example.com",
+    ])
+  })
+
+  it("reports a missing colon", () => {
+    expect(verifyManageUrl("https://pb.example.com/abc", config)).toEqual([
+      false,
+      "URL should contain a colon after the paste name",
+    ])
+  })
+
+  it("accepts a valid manage URL", () => {
+    expect(verifyManageUrl("https://pb.example.com/abc:secret", config)).toEqual([true, ""])
+  })
+})
 
 describe("formatSize", () => {
   it("formats zero as 0 Bytes", () => {
