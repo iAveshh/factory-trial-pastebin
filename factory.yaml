@@ -3,7 +3,10 @@
 client: "trial-pastebin"
 # The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
 # No AI credential in GitHub: every agent stage runs on a member's machine (node .factory/factory.mjs run <id>).
-agents: []
+agents:
+  - harness: claude-code
+    auth: anthropic-key
+    model: claude-haiku-5-5
 localHarnesses: [claude-code]
 # Model for local runs (node .factory/factory.mjs run); a small one saves licence usage.
 localModel: claude-sonnet-5-5

@@ -117,6 +117,18 @@ jobs:
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
           node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: harness-setup
+        name: Install and check the harness
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        env:
+          NPM_CONFIG_USERCONFIG: /dev/null
+          NPM_CONFIG_GLOBALCONFIG: /nonexistent/factory-npmrc
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install -g @anthropic-ai/claude-code@2.1.319
+          node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
         env:
@@ -533,7 +545,7 @@ jobs:
           exit "$rc"
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: harness
-        name: Run the factory harness (no CI agent)
+        name: Run the factory harness
         if: env.FACTORY_SKIP != '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -541,11 +553,16 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: 5acef923ee71bc5e25db9887343298cd16c035a802923db872c03dbf8a417caf
-          FACTORY_CREDENTIAL_ENV: ""
+          FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
+          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
+          ANTHROPIC_API_KEY: ${{ env.FACTORY_LOCAL != '1' && secrets.ANTHROPIC_API_KEY || '' }}
+          CLAUDE_CODE_DISABLE_CRON: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
+          [ "${FACTORY_LOCAL:-0}" = 1 ] || [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
             exit 1
@@ -1481,7 +1498,7 @@ jobs:
             rf_snap
             REWIND_PENDING=1
             set +e
-            setsid timeout -k 30 "$HARNESS_TIMEOUT" false > "$result" &
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
             pid=$!
             wait "$pid"
             rc=$?
@@ -1581,7 +1598,12 @@ jobs:
             fi
           }
 
-          LOCAL_MODE=1
+          LOCAL_MODE=""
+          if [ "${FACTORY_LOCAL:-0}" = 1 ]; then LOCAL_MODE=1; fi
+          if [ -n "$LOCAL_MODE" ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+            echo "::error::the agent credential reached the step of a locally run change; refusing"
+            exit 1
+          fi
           LOCAL_MARK='<!-- factory:local-ready -->'
           local_ready() {
             local tip n text jq
@@ -1763,7 +1785,7 @@ jobs:
             comment "Factory stopped: the agent was not run. agents (or harness) in factory.yaml on the default branch changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
           fi
-          UNSET_FOR_TESTS=""
+          UNSET_FOR_TESTS="ANTHROPIC_API_KEY"
           pr_text() {
             local n
             fetch_tip || return 1
@@ -2015,6 +2037,18 @@ jobs:
           fi
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
           node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: harness-setup
+        name: Install and check the harness
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        env:
+          NPM_CONFIG_USERCONFIG: /dev/null
+          NPM_CONFIG_GLOBALCONFIG: /nonexistent/factory-npmrc
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install -g @anthropic-ai/claude-code@2.1.319
+          node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
@@ -3284,7 +3318,7 @@ jobs:
             fi
           }
 
-          NO_CI_AGENT=1
+          NO_CI_AGENT=""
           if ! tcli deploy-gate --repo "$GITHUB_REPOSITORY" --config "$FACTORY_CONFIG" --environment="${FACTORY_JOB_ENVIRONMENT:-}"; then
             comment "Factory stopped: nothing was deployed (see the workflow logs). Either the deploy environment has no required reviewers or its protection rules could not be read: add required reviewers to it, or set deploy.approval: label in factory.yaml on the default branch. Or deploy.environment changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
@@ -3321,6 +3355,1076 @@ jobs:
             exit 1
           else
             echo "need_agent=1" >> "$GITHUB_OUTPUT"
+          fi
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: harness
+        name: Run the factory harness
+        if: env.FACTORY_SKIP != '1' && steps.predeploy.outputs.need_agent == '1' && env.FACTORY_LOCAL != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
+          FACTORY_STATE_DIR: ${{ runner.temp }}
+          FACTORY_TICKET: ${{ runner.temp }}/ticket.md
+          FACTORY_SIGN_IN: 1d1fe36cb834f778cc4485709cce87c0390669e6560f279bcec9fa3c46ef7b4f
+          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_CRON: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
+        run: |
+          set -euo pipefail
+          PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
+          [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
+          if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
+            echo "::error::trusted tool paths are missing (the config step resolves them)"
+            exit 1
+          fi
+          export PATH="$FACTORY_TRUSTED_PATH"
+          if [ "$(sha256sum -- "$FACTORY_GH" "$FACTORY_GIT" "$FACTORY_NODE" | cut -d' ' -f1 | tr '\n' ' ')" != "${FACTORY_TOOL_SUMS:-}" ]; then
+            echo "::error::a trusted tool binary (gh, git or node) changed since the config step; refusing"
+            exit 1
+          fi
+          DIRTY_GH=""
+          DIRTY_GIT=""
+          DIRTY_NODE=""
+          tools_dirty() {
+            DIRTY_GH=1
+            DIRTY_GIT=1
+            DIRTY_NODE=1
+          }
+          tool_ok() {
+            local v="DIRTY_$1" p i
+            [ -n "${!v:-}" ] || return 0
+            case "$1" in GH) p="$FACTORY_GH" i=1 ;; GIT) p="$FACTORY_GIT" i=2 ;; *) p="$FACTORY_NODE" i=3 ;; esac
+            if [ "$(sha256sum -- "$p" | cut -d' ' -f1)" != "$(printf '%s' "$FACTORY_TOOL_SUMS" | cut -d' ' -f"$i")" ]; then
+              echo "::error::a trusted tool binary (gh, git or node) changed during this step; refusing"
+              exit 1
+            fi
+            printf -v "$v" '%s' ""
+          }
+          gh() {
+            tool_ok GH
+            "$FACTORY_GH" "$@"
+          }
+          git() {
+            tool_ok GIT
+            tool_ok GH
+            "$FACTORY_GIT" "$@"
+          }
+          node() {
+            tool_ok NODE
+            tool_ok GIT
+            tool_ok GH
+            "$FACTORY_NODE" "$@"
+          }
+          export GH_CONFIG_DIR="$(mktemp -d "$RUNNER_TEMP/gh.XXXXXX")"
+          export GH_REPO="$GITHUB_REPOSITORY"
+          gh auth setup-git
+          ID="$FACTORY_CHANGE_ID"
+          PR="${FACTORY_PR:-}"
+          COMMENTED=""
+          LOCKED=""
+          REWIND_PENDING=""
+          on_exit() {
+            local rc=$?
+            trap - EXIT
+            if [ -n "${LOCKED:-}" ]; then chmod_protected u+w > /dev/null 2>&1 || true; fi
+            if [ -n "${EV_HOLD:-}" ]; then ( unhide_evidence ) > /dev/null 2>&1 || true; fi
+            if [ -n "${REWIND_PENDING:-}" ] && [ "$rc" -ne 0 ]; then
+              REWIND_PENDING=""
+              if ( rewind ) > /dev/null 2>&1; then
+                echo "::error::the run failed before its evidence was persisted; the branch was rewound"
+              else
+                echo "::error::REWIND FAILED"
+                ( revoke_approvals; revoke_comment "the run failed before its evidence was persisted and the automatic rewind FAILED (nothing was forced)" ) > /dev/null 2>&1 || true
+              fi
+            fi
+            if [ "$rc" -ne 0 ] && [ -z "$COMMENTED" ] && [ -n "${PR:-}" ]; then
+              gh pr comment "$PR" --body "Factory run failed; see workflow logs." > /dev/null 2>&1 || true
+            fi
+            exit "$rc"
+          }
+          trap on_exit EXIT
+          RF_VARS=(GITHUB_ENV GITHUB_PATH GITHUB_OUTPUT GITHUB_STEP_SUMMARY)
+          declare -A RF_SNAP=()
+          rf_snap() {
+            local v p
+            for v in "${RF_VARS[@]}"; do
+              p="${!v:-}"
+              if [ -n "$p" ] && [ -f "$p" ] && [ ! -L "$p" ]; then RF_SNAP[$v]="$(cat -- "$p"; echo x)"; else RF_SNAP[$v]="x"; fi
+            done
+          }
+          rf_restore() {
+            local v p was changed=0
+            for v in "${RF_VARS[@]}"; do
+              p="${!v:-}"
+              [ -n "$p" ] || continue
+              was="${RF_SNAP[$v]-x}"
+              if [ -L "$p" ] || { [ -e "$p" ] && [ ! -f "$p" ]; }; then changed=1
+              elif [ "$v" != GITHUB_STEP_SUMMARY ] && [ "$(cat -- "$p" 2> /dev/null; echo x)" != "$was" ]; then changed=1; fi
+              rm -f -- "$p"
+              printf '%s' "${was%x}" > "$p"
+            done
+            if [ "$changed" -ne 0 ]; then echo "::warning::untrusted code wrote to the runner command files; they were restored"; fi
+            return "$changed"
+          }
+          GITDIR="$(git rev-parse --absolute-git-dir)"
+          GITDIR="$(cd "$GITDIR" && pwd -P)"
+          WORKTREE="$(pwd -P)"
+          tgit() {
+            GIT_DIR="$GITDIR" GIT_COMMON_DIR="$GITDIR" GIT_WORK_TREE="$WORKTREE" XDG_CONFIG_HOME=/nonexistent \
+              GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_NO_REPLACE_OBJECTS=1 \
+              git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.sshCommand=false -c core.pager=cat \
+              -c core.editor=true -c core.fileMode=true -c core.symlinks=true -c core.attributesFile=/dev/null -c diff.external= \
+              -c credential.helper= -c 'credential.helper=!"$FACTORY_GH" auth git-credential' -c protocol.ext.allow=never "$@"
+          }
+          fgit() {
+            GIT_DIR="$FR" GIT_COMMON_DIR="$FR" XDG_CONFIG_HOME=/nonexistent \
+              GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_NO_REPLACE_OBJECTS=1 \
+              git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.sshCommand=false -c core.pager=cat \
+              -c core.editor=true -c core.attributesFile=/dev/null -c diff.external= \
+              -c credential.helper= -c 'credential.helper=!"$FACTORY_GH" auth git-credential' -c protocol.ext.allow=never "$@"
+          }
+          tcli() {
+            GIT_DIR="$GITDIR" GIT_COMMON_DIR="$GITDIR" GIT_WORK_TREE="$WORKTREE" XDG_CONFIG_HOME=/nonexistent \
+              GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_NO_REPLACE_OBJECTS=1 \
+              GIT_CONFIG_COUNT=7 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false \
+              GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
+              GIT_CONFIG_KEY_2=core.attributesFile GIT_CONFIG_VALUE_2=/dev/null \
+              GIT_CONFIG_KEY_3=core.sshCommand GIT_CONFIG_VALUE_3=false \
+              GIT_CONFIG_KEY_4=core.pager GIT_CONFIG_VALUE_4=cat \
+              GIT_CONFIG_KEY_5=diff.external GIT_CONFIG_VALUE_5= \
+              GIT_CONFIG_KEY_6=protocol.ext.allow GIT_CONFIG_VALUE_6=never \
+              node "$TDIR/factory-trusted.mjs" "$@"
+          }
+          EV="factory-evidence/$ID"
+          RUNS="$RUNNER_TEMP/factory-runs"
+          mkdir -p "$RUNS"
+          ITER=0
+          TIER=""
+          FACTS=""
+          PRE_HEAD=""
+          PRE_REMOTE_TIP=""
+          SPEC_AT=""
+          PLAN_AT=""
+          PERSISTED=""
+          PERSIST_CREATED=""
+          PERSIST_LEASE_FAIL=""
+          REWIND_DROPPED=""
+          REVOKE_TEXT=""
+          TESTS_RAN=""
+          TESTED_SIG=""
+          TESTS_FAILED=""
+          LINKS_BAD=""
+          SYNC_FAILED=""
+          DISCARDED=""
+          PERSIST_VCODE=""
+          PERSIST_FORGED=""
+          VERIFIED_AT=""
+          TIP_CODE=""
+          CODE_OK=no
+          REVIEW_COMMITS=""
+          STAGE=""
+          unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+          FR=""
+          TDIR=""
+          HARNESS_TIMEOUT=1200
+          PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
+          PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
+          BASE_SHA="$(tgit rev-parse "origin/$DEFAULT_BRANCH")"
+          ORIGIN_URL="$(git config --get remote.origin.url)"
+          SNAP_CFG="$(cat "$GITDIR/config"; echo x)"
+          fresh_repo() {
+            if [ -n "$FR" ]; then rm -rf "${FR:?}"; fi
+            FR="$(mktemp -d "$RUNNER_TEMP/fresh.XXXXXX")"
+            fgit init -q --bare "$FR"
+          }
+          fetch_base() {
+            fgit fetch -q --no-tags --depth=1 "$ORIGIN_URL" "$BASE_SHA"
+          }
+          prot_sig() {
+            fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
+          }
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md'
+          code_sig() {
+            local idre="${ID//./\\.}"
+            fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
+            fgit ls-tree -r -z "$1" | { grep -z -v -E "^100644 blob [0-9a-f]+"$'\t'"factory-evidence/$idre/($RECORD_NAMES)\$" || true; } | sha256sum | cut -c1-64
+          }
+          ev_links() {
+            local meta path mode type blob
+            if ! fgit cat-file -e "$1^{commit}" 2> /dev/null; then
+              echo "(commit-unreadable)"
+              return 0
+            fi
+            while IFS=$'\t' read -r -d '' meta path; do
+              read -r mode type blob <<< "$meta"
+              [ "$mode" = 120000 ] || continue
+              printf '%s\0%s\0' "$path" "$(fgit cat-file blob "$blob")"
+            done < <(fgit ls-tree -r -z "$1") | node -e 'const b=require("fs").readFileSync(0,"utf8").split("\0");const L=new Map();for(let i=0;i+1<b.length;i+=2)L.set(b[i],b[i+1]);const E="factory-evidence";const into=(p,t)=>{if(t.startsWith("/"))return t.split("/").includes(E);let todo=t.split("/"),cur=p.split("/").slice(0,-1),hops=0;while(todo.length){const c=todo.shift();if(c===""||c===".")continue;if(c===".."){if(cur.length===0)return todo.includes(E);cur.pop();continue}cur.push(c);if(cur[0]===E)return true;const k=cur.join("/");if(L.has(k)){if(++hops>40)return true;const t2=L.get(k);cur.pop();if(t2.startsWith("/"))return t2.split("/").includes(E);todo=t2.split("/").concat(todo)}}return false};const bad=[];for(const [p,t] of L)if(p===E||p.startsWith(E+"/")||into(p,t))bad.push(p.replace(/[^A-Za-z0-9._\/-]/g,"?"));process.stdout.write(bad.slice(0,10).join(" "))'
+          }
+          verified_trailer() {
+            local v
+            v="$({ fgit log --topo-order -1 --format=%B --grep='^Factory-Verified-Code: ' "$1" 2> /dev/null || true; } | sed -n -E 's/^Factory-Verified-Code: ([0-9a-f]{64}|none)$/\1/p' | tail -1)"
+            printf '%s' "${v:-none}"
+          }
+          verified_since() {
+            { fgit log --topo-order -z --format='%ct%n%B' refs/remotes/tip 2> /dev/null || true; } | node -e 'const s=process.argv[1];const rs=require("fs").readFileSync(0,"utf8").split("\0");let o=false,mx=0,bad=false;for(const r of rs){if(r.trim()==="")continue;const i=r.indexOf("\n");const ct=Number(i<0?r:r.slice(0,i));if(!Number.isFinite(ct)||ct<=0){bad=true;break}const ls=(i<0?"":r.slice(i+1)).split("\n");let t=null;if(ls.some((l)=>l.startsWith("Factory-Verified-Code: "))){const v=ls.map((l)=>/^Factory-Verified-Code: ([0-9a-f]{64}|none)$/.exec(l)).filter(Boolean);t=v.length?v[v.length-1][1]:"none"}if(t===null){if(o)mx=Math.max(mx,ct);continue}if(t!==s){if(o)mx=Math.max(mx,ct);break}o=true;mx=ct}if(o&&!bad&&/^[0-9a-f]{64}$/.test(s))process.stdout.write(new Date(mx*1000).toISOString().replace(/\.\d{3}Z$/,"Z"))' "$1"
+          }
+          fresh_repo
+          fetch_base
+          BASE_LS="$(prot_sig "$BASE_SHA")"
+          extract_trusted() {
+            fresh_repo
+            fetch_base
+            TDIR="$(mktemp -d "$RUNNER_TEMP/factory-trusted.XXXXXX")"
+            fgit cat-file blob "$BASE_SHA:.factory/factory.mjs" > "$TDIR/factory-trusted.mjs"
+            fgit cat-file blob "$BASE_SHA:factory.yaml" > "$TDIR/factory.yaml"
+            chmod 0444 "$TDIR/factory-trusted.mjs" "$TDIR/factory.yaml"
+            chmod 0555 "$TDIR"
+            export FACTORY_CONFIG="$TDIR/factory.yaml"
+          }
+          extract_trusted
+          meta_tier() {
+            node -e 'let t;try{t=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).tier}catch{}process.stdout.write(["low","medium","high"].includes(t)?t:"low")' "$EV/meta.json"
+          }
+          ISSUE=""
+          if [[ "$ID" =~ ^issue-([0-9]+)$ ]]; then ISSUE="${BASH_REMATCH[1]}"; fi
+          effective_tier() {
+            local m args=()
+            m="$(meta_tier)"
+            if [ -n "$PR" ]; then args+=(--pr "$PR"); fi
+            if [ -n "$ISSUE" ]; then args+=(--issue "$ISSUE"); fi
+            TIER="$(tcli classify "${args[@]}" --repo "$GITHUB_REPOSITORY" --floor "$m" --config "$FACTORY_CONFIG")" || return 1
+            if [ "$TIER" != "$m" ] || [ ! -f "$EV/meta.json" ]; then
+              if [ -f "$EV/meta.json" ]; then
+                tcli evidence raise-tier --change "$ID" --tier "$TIER" --config "$FACTORY_CONFIG" > /dev/null || return 1
+              else
+                tcli evidence init --change "$ID" --tier "$TIER" --config "$FACTORY_CONFIG" > /dev/null || return 1
+              fi
+            fi
+          }
+          path_time() {
+            local t
+            t="$({ fgit log --format=%ct refs/remotes/tip -- "$EV/$1"; fgit log -E --format=%ct --grep="^Factory-Evidence-Changed:.* $1( |$)" refs/remotes/tip; } | sort -n | tail -1)"
+            if [ -n "$t" ]; then date -u -d "@$t" +%Y-%m-%dT%H:%M:%SZ; fi
+          }
+          spec_plan_ok() {
+            local n meta mode type blob
+            for n in spec.md plan.md; do
+              meta="$(fgit ls-tree refs/remotes/tip -- "$EV/$n")" || return 1
+              [ -n "$meta" ] || continue
+              read -r mode type blob <<< "${meta%%$'	'*}"
+              if [ "$type" != blob ] || { [ "$mode" != 100644 ] && [ "$mode" != 100755 ]; }; then
+                echo "::error::$n on the remote branch is not a regular file"
+                return 1
+              fi
+              if [ "$(fgit cat-file -s "$blob")" -gt 5242880 ]; then
+                echo "::error::$n on the remote branch is larger than 5 MiB"
+                return 1
+              fi
+            done
+          }
+          evidence_times() {
+            SPEC_AT=""
+            PLAN_AT=""
+            TIP_CODE=""
+            CODE_OK=no
+            VERIFIED_AT=""
+            fresh_repo
+            if [ -n "$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" ]; then
+              fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" || return 1
+              spec_plan_ok || { comment "Factory stopped: spec.md or plan.md on the branch is a symlink, not a regular file, or larger than 5 MiB."; return 1; }
+              SPEC_AT="$(path_time spec.md)"
+              PLAN_AT="$(path_time plan.md)"
+              TIP_CODE="$(code_sig refs/remotes/tip)" || return 1
+              if [ "$(verified_trailer refs/remotes/tip)" = "$TIP_CODE" ]; then
+                CODE_OK=yes
+                VERIFIED_AT="$(verified_since "$TIP_CODE")"
+              fi
+              review_commits
+            fi
+          }
+          review_commits() {
+            local json c s
+            REVIEW_COMMITS=""
+            [ -n "$PR" ] || return 0
+            if ! json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate --slurp)"; then
+              echo "::warning::could not read the pull request reviews; no review approval counts"
+              return 0
+            fi
+            while IFS= read -r c; do
+              [[ "$c" =~ ^[0-9a-f]{40}$ ]] || continue
+              if ! fgit cat-file -e "$c^{commit}" 2> /dev/null; then
+                fgit fetch -q --no-tags "$ORIGIN_URL" "$c" 2> /dev/null || continue
+              fi
+              s="$(code_sig "$c")" || continue
+              if [ "$s" = "$TIP_CODE" ]; then REVIEW_COMMITS="$REVIEW_COMMITS,$c"; fi
+            done < <(printf '%s' "$json" | node -e 'let p;try{p=JSON.parse(require("fs").readFileSync(0,"utf8"))}catch{p=[]}const s=new Set();for(const r of [p].flat(2))if(r&&typeof r.commit_id==="string")s.add(r.commit_id);process.stdout.write([...s].join("\n")+"\n")')
+            REVIEW_COMMITS="${REVIEW_COMMITS#,}"
+          }
+          compute_facts() {
+            local args=(--change "$ID" --tier "$TIER" --config "$FACTORY_CONFIG" --code-verified "$CODE_OK")
+            if [ -n "$PR" ]; then args+=(--pr "$PR" --repo "$GITHUB_REPOSITORY" --review-commits "$REVIEW_COMMITS"); fi
+            if [ -n "$SPEC_AT" ]; then args+=(--spec-updated-at "$SPEC_AT"); fi
+            if [ -n "$PLAN_AT" ]; then args+=(--plan-updated-at "$PLAN_AT"); fi
+            if [ -n "${VERIFIED_AT:-}" ]; then args+=(--code-verified-at "$VERIFIED_AT"); fi
+            FACTS="$(tcli facts "${args[@]}")"
+          }
+          FLAT_RE='^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$'
+          persist_evidence() {
+            local stage="$1" ref="$2" tip base idx tree commit f name blob old changed="" art msg n bsig vcode
+            if [ -L factory-evidence ] || [ -L "$EV" ]; then
+              echo "::error::the evidence folder is a symlink"
+              return 1
+            fi
+            PERSIST_CREATED=""
+            PERSIST_LEASE_FAIL=""
+            if [ ! -d "$EV" ]; then
+              echo "::error::the evidence folder is missing"
+              return 1
+            fi
+            fresh_repo
+            tip="$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" || return 1
+            if [ -n "$tip" ]; then
+              fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" || return 1
+              [ "$(fgit rev-parse refs/remotes/tip)" = "$tip" ] || return 1
+              base="$tip"
+            else
+              fetch_base || return 1
+              base="$BASE_SHA"
+            fi
+            local lost=""
+            if [ -z "$ref" ]; then ref="$base"; fi
+            fgit cat-file -e "$ref^{commit}" 2> /dev/null || fgit fetch -q --no-tags "$ORIGIN_URL" "$ref" 2> /dev/null || { ref="$base"; lost=1; }
+            bsig="$(code_sig "$base")" || return 1
+            case "$stage" in
+              verify)
+                vcode=none
+                if [ -n "$TESTED_SIG" ] && [ "$TESTED_SIG" = "$bsig" ]; then vcode="$bsig"; fi
+                ;;
+              build) vcode=none ;;
+              *)
+                vcode="$(verified_trailer "$ref")"
+                [ "$vcode" = "$bsig" ] || vcode=none
+                ;;
+            esac
+            PERSIST_FORGED=""
+            if [ -n "$lost" ]; then
+              PERSIST_FORGED=1
+              vcode=none
+            elif [ "$ref" != "$base" ]; then
+              if ! n="$(fgit log --format=%B "$ref..$base")" || grep -q '^Factory-Verified-Code' <<< "$n"; then
+                PERSIST_FORGED=1
+                vcode=none
+              fi
+            fi
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index"
+            art="$RUNNER_TEMP/factory-evidence-artifact/$ID"
+            mkdir -p "$art"
+            GIT_INDEX_FILE="$idx" fgit read-tree "$base" || return 1
+            for f in "$EV"/*; do
+              name="${f##*/}"
+              if [ ! -e "$f" ] && [ ! -L "$f" ]; then continue; fi
+              if ! [[ "$name" =~ $FLAT_RE ]] || [[ "$name" == *. ]] || [[ "$name" == *..* ]]; then
+                echo "::warning::evidence file skipped (invalid name)"
+                continue
+              fi
+              if [ "$name" = spec.md ] || [ "$name" = plan.md ]; then
+                if [ -L "$f" ]; then echo "::error::evidence $name is a symlink"; return 1; fi
+                if [ ! -f "$f" ]; then echo "::error::evidence $name is not a regular file"; return 1; fi
+                if [ "$(stat -c %s -- "$f")" -gt 5242880 ]; then echo "::error::evidence $name is larger than 5 MiB"; return 1; fi
+              fi
+              if [ -L "$f" ] || [ ! -f "$f" ]; then
+                echo "::warning::evidence $name skipped (not a regular file)"
+                continue
+              fi
+              if { [ "$name" = test-output.txt ] || [ "$name" = test-result.json ]; } && [ -z "$TESTS_RAN" ]; then
+                echo "::notice::evidence $name not persisted (only a trusted test run's result is)"
+                continue
+              fi
+              if [ "$(stat -c %s -- "$f")" -gt 5242880 ]; then
+                echo "::warning::evidence $name skipped (larger than 5 MiB)"
+                continue
+              fi
+              blob="$(fgit hash-object -w --no-filters --stdin < "$f")" || return 1
+              GIT_INDEX_FILE="$idx" fgit update-index --add --cacheinfo "100644,$blob,$EV/$name" || return 1
+              cp -- "$f" "$art/$name" || true
+              old="$(fgit rev-parse -q --verify "$ref:$EV/$name" 2> /dev/null || true)"
+              if [ "$old" != "$blob" ]; then changed="$changed $name"; fi
+            done
+            while IFS= read -r n; do
+              n="${n#"$EV/"}"
+              [ -n "$n" ] || continue
+              case " $changed " in *" $n "*) ;; *) changed="$changed $n" ;; esac
+            done < <(fgit diff --name-only "$ref" "$base" -- "$EV/" | { grep -E "^$EV/[^/]+$" || true; })
+            if [ -n "$lost" ]; then
+              for n in spec.md plan.md; do
+                case " $changed " in *" $n "*) ;; *) changed="$changed $n" ;; esac
+              done
+            fi
+            tree="$(GIT_INDEX_FILE="$idx" fgit write-tree)" || return 1
+            PERSIST_VCODE="$vcode"
+            if [ "$tree" = "$(fgit rev-parse "$base^{tree}")" ] && [ -z "$changed" ] && [ "$base" = "$ref" ] && [ "$(verified_trailer "$base")" = "$vcode" ]; then
+              PERSISTED="$base"
+              return 0
+            fi
+            msg="factory: evidence for $ID ($stage)"$'\n'
+            if [ -n "$changed" ]; then msg="$msg"$'\n'"Factory-Evidence-Changed:$changed"; fi
+            msg="$msg"$'\n'"Factory-Verified-Code: $vcode"
+            PERSIST_VCODE="$vcode"
+            commit="$(printf '%s
+          ' "$msg" | GIT_AUTHOR_NAME=factory-bot GIT_AUTHOR_EMAIL=factory-bot@users.noreply.github.com     GIT_COMMITTER_NAME=factory-bot GIT_COMMITTER_EMAIL=factory-bot@users.noreply.github.com fgit commit-tree "$tree" -p "$base")" || return 1
+            if ! fgit push -q --force-with-lease="refs/heads/factory/$ID:$tip" "$ORIGIN_URL" "$commit:refs/heads/factory/$ID"; then
+              if [ "$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" != "$tip" ]; then PERSIST_LEASE_FAIL=1; fi
+              return 1
+            fi
+            PERSISTED="$commit"
+            PERSIST_CREATED="$commit"
+            tgit fetch -q --no-tags "$FR" "$commit" || return 1
+            tgit update-ref "refs/remotes/origin/factory/$ID" "$commit" || return 1
+            tgit reset -q --mixed "$commit" || return 1
+          }
+          worktree_code_is() {
+            local idx
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index"
+            GIT_INDEX_FILE="$idx" fgit read-tree "$1" || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit update-index -q --refresh > /dev/null || true
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit diff-files --quiet -- . ':(exclude)factory-evidence' || return 1
+            [ -z "$(GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit ls-files --others --exclude-standard -- . ':(exclude)factory-evidence')" ]
+          }
+          sync_to_pushed() {
+            local idx list
+            DISCARDED=""
+            fetch_tip || return 1
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index"
+            GIT_INDEX_FILE="$idx" fgit read-tree "$RTIP" || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit update-index -q --refresh > /dev/null || true
+            list="$({ GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit diff-files --name-only -- . ':(exclude)factory-evidence'     && GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit ls-files --others --exclude-standard --directory -- . ':(exclude)factory-evidence'; } | awk 'NR <= 20' | tr '\n' ' ')" || return 1
+            [ -n "$list" ] || return 0
+            DISCARDED="${list//[^A-Za-z0-9._/ -]/?}"
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit clean -fdq -- . ':(exclude)factory-evidence' || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit ls-files -z -- . ':(exclude)factory-evidence'     | GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit checkout-index -f -q -z --stdin || return 1
+          }
+          branch_has_code() {
+            local rc=0
+            [ -n "$RTIP" ] || return 1
+            fgit diff --quiet "$BASE_SHA...$RTIP" -- . ':(exclude)factory-evidence' > /dev/null 2>&1 || rc=$?
+            [ "$rc" -eq 1 ]
+          }
+          tested_code() {
+            TESTED_SIG=""
+            LINKS_BAD=""
+            fetch_tip || { echo "::warning::cannot read the remote tip; the verification is not recorded"; return 0; }
+            if ! worktree_code_is "$RTIP"; then
+              echo "::warning::the tested work tree differs from the code on the remote branch (uncommitted, unpushed or unpulled code); the verification is not recorded"
+              return 0
+            fi
+            LINKS_BAD="$(ev_links "$RTIP")"
+            if [ -n "$LINKS_BAD" ]; then
+              echo "::warning::symlinks into or inside factory-evidence/: $LINKS_BAD; the verification is not recorded"
+              return 0
+            fi
+            TESTED_SIG="$(code_sig "$RTIP")" || TESTED_SIG=""
+          }
+          EV_HOLD=""
+          hide_evidence() {
+            local h
+            h="$(mktemp -d "$RUNNER_TEMP/evhold.XXXXXX")" || return 1
+            if [ -e factory-evidence ] || [ -L factory-evidence ]; then
+              if ! mv -T -- factory-evidence "$h/fe"; then
+                rmdir -- "$h" 2> /dev/null || true
+                return 1
+              fi
+            fi
+            EV_HOLD="$h"
+            chmod 000 "$EV_HOLD"
+          }
+          unhide_evidence() {
+            [ -n "$EV_HOLD" ] || return 0
+            chmod 700 "$EV_HOLD" || return 1
+            rm -rf -- factory-evidence 2> /dev/null || true
+            if [ -e factory-evidence ] || [ -L factory-evidence ]; then
+              echo "::error::could not remove the factory-evidence/ that untrusted code created while the evidence folder was hidden; failing closed"
+              return 1
+            fi
+            if [ -e "$EV_HOLD/fe" ] || [ -L "$EV_HOLD/fe" ]; then mv -T -- "$EV_HOLD/fe" factory-evidence || return 1; fi
+            rmdir -- "$EV_HOLD" || true
+            EV_HOLD=""
+          }
+          out_dir() {
+            OUT_DIR="$(mktemp -d "$RUNNER_TEMP/evout.XXXXXX")" || return 1
+            mkdir -- "$OUT_DIR/$ID" || return 1
+            printf '{"tier":"%s"}
+          ' "${TIER:-low}" > "$OUT_DIR/$ID/meta.json"
+          }
+          take_outputs() {
+            local n
+            for n in "$@"; do
+              rm -f -- "$EV/$n"
+              if [ -f "$OUT_DIR/$ID/$n" ] && [ ! -L "$OUT_DIR/$ID/$n" ]; then cp -- "$OUT_DIR/$ID/$n" "$EV/$n" || return 1; fi
+            done
+          }
+          trusted_tests() {
+            local rc=0
+            TESTS_RAN=""
+            if [ -L factory-evidence ] || [ -L "$EV" ] || [ ! -d "$EV" ]; then
+              echo "::error::the evidence folder is missing or a symlink; no trusted test run"
+              return 1
+            fi
+            rm -f -- "$EV/test-output.txt" "$EV/test-result.json"
+            out_dir || return 1
+            if ! hide_evidence; then
+              echo "::error::could not hide the evidence folder; no trusted test run"
+              unhide_evidence || exit 1
+              return 1
+            fi
+            rf_snap
+            for _factory_n in GH_TOKEN GITHUB_TOKEN ${UNSET_FOR_TESTS:-}; do printf '%s\0' "${!_factory_n:-}"; done |
+              ( unset GH_TOKEN GITHUB_TOKEN ${UNSET_FOR_TESTS:-}; tcli run-tests --change "$ID" --evidence-dir "$OUT_DIR" --config "$FACTORY_CONFIG" --redact-fd 3 3<&0 < /dev/null ) || rc=1
+            tools_dirty
+            rf_restore || true
+            unhide_evidence || { echo "::error::could not put the evidence folder back"; exit 1; }
+            take_outputs test-output.txt test-result.json || return 1
+            if [ -L "$EV/test-result.json" ] || [ ! -f "$EV/test-result.json" ] || [ -L "$EV/test-output.txt" ] || [ ! -f "$EV/test-output.txt" ]; then
+              rm -f -- "$EV/test-output.txt" "$EV/test-result.json"
+              printf 'the trusted test run produced no result\n' > "$EV/test-output.txt"
+              printf '{"command":"run-tests","exitCode":-1,"error":"the trusted test run produced no result"}\n' > "$EV/test-result.json"
+              rc=1
+            fi
+            TESTS_RAN=1
+            return "$rc"
+          }
+          fetch_tip() {
+            RTIP=""
+            fresh_repo
+            RTIP="$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" || return 1
+            [ -n "$RTIP" ] || return 1
+            fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" || return 1
+            [ "$(fgit rev-parse refs/remotes/tip)" = "$RTIP" ]
+          }
+          restore_tree() {
+            local idx
+            fetch_tip || return 1
+            rm -f -- "$GITDIR/index"
+            tgit clean -ffdxq || return 1
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index"
+            GIT_INDEX_FILE="$idx" fgit read-tree "$RTIP" || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit checkout-index -a -f -q || return 1
+            tgit fetch -q --no-tags "$FR" "$RTIP" || return 1
+            tgit update-ref "refs/remotes/origin/factory/$ID" "$RTIP" || return 1
+            tgit reset -q --mixed "$RTIP" || return 1
+          }
+          protected_as_default() {
+            fgit cat-file -e "$BASE_SHA^{commit}" 2> /dev/null || fetch_base || return 1
+            fgit diff --quiet "$BASE_SHA" "$1" -- "${PROTECTED[@]}"
+          }
+          MERGE_DEFAULT="Factory stopped: the protected files (.factory, .claude, workflows, factory.yaml, CODEOWNERS, npm/git config, ...) on factory/$ID differ from the default branch, which changed them after this branch was cut. Nothing was deployed. Merge the default branch ($DEFAULT_BRANCH) into factory/$ID; the merged code is verified again before it can deploy."
+          deploy_tree_ok() {
+            local idx outside links others=(--exclude-standard)
+            if [ "${1:-}" = strict ]; then others=(); fi
+            DEPLOY_TIP=""
+            [[ "${FACTORY_VERIFIED_TIP:-}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no verified tip from predeploy"; return 1; }
+            [[ "${FACTORY_VERIFIED_CODE:-}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no verified code signature from the run job"; return 1; }
+            fetch_tip || { echo "::error::cannot read the remote tip"; return 1; }
+            fgit merge-base --is-ancestor "$FACTORY_VERIFIED_TIP" "$RTIP" 2> /dev/null || { echo "::error::the remote tip differs from the verified commit (not a descendant)"; return 1; }
+            outside="$(fgit diff --name-only "$FACTORY_VERIFIED_TIP" "$RTIP" | { grep -v -E "^factory-evidence/$ID/[^/]+\$" || true; })" || return 1
+            if [ -n "$outside" ]; then
+              echo "::error::the remote tip differs from the verified commit outside the evidence folder"
+              return 1
+            fi
+            if ! protected_as_default "$RTIP"; then
+              echo "::error::protected paths on the remote tip differ from the default branch"
+              comment "$MERGE_DEFAULT"
+              return 1
+            fi
+            if [ "$(code_sig "$RTIP")" != "$FACTORY_VERIFIED_CODE" ]; then
+              echo "::error::the code on the remote tip is not the code the run job verified"
+              return 1
+            fi
+            links="$(ev_links "$RTIP")"
+            if [ -n "$links" ]; then
+              echo "::error::the tree to deploy has symlinks into or inside factory-evidence/: $links"
+              comment "Factory stopped: the tree to deploy has a symlink that resolves into factory-evidence/, or a symlink inside it ($links); code must not reach the evidence folder, so nothing was deployed. Remove it and push again (the change is then verified again)."
+              return 1
+            fi
+            [ "$(tgit rev-parse HEAD)" = "$RTIP" ] || { echo "::error::HEAD differs from the verified commit's remote tip"; return 1; }
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index"
+            GIT_INDEX_FILE="$idx" fgit read-tree "$RTIP" || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit update-index -q --refresh > /dev/null || true
+            if ! GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit diff-files --quiet; then
+              echo "::error::the work tree differs from the verified commit (uncommitted changes)"
+              return 1
+            fi
+            if [ -n "$(GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit ls-files --others "${others[@]}")" ]; then
+              echo "::error::the work tree differs from the verified commit (untracked or ignored files)"
+              return 1
+            fi
+            DEPLOY_TIP="$RTIP"
+          }
+          comment() {
+            COMMENTED=1
+            local m="${1//[$'\r\n']/ }"
+            m="${m//::/ }"
+            printf 'factory: %s\n' "${m//##\[/ }"
+            if [ -n "$PR" ]; then gh pr comment "$PR" --body "$1" || echo "::warning::could not post PR comment"; fi
+          }
+          scrub_git() {
+            local found=0 f
+            for f in commondir gitdir config.worktree objects/info/alternates shallow info/grafts info/attributes; do
+              if [ -e "${GITDIR:?}/$f" ] || [ -L "${GITDIR:?}/$f" ]; then
+                found=1
+                rm -rf "${GITDIR:?}/${f:?}"
+              fi
+            done
+            rm -rf "${GITDIR:?}/hooks" "${GITDIR:?}/info"
+            mkdir "$GITDIR/hooks" "$GITDIR/info"
+            return $found
+          }
+          rm_locks() {
+            find "$GITDIR" -name '*.lock' -type f -delete
+          }
+          list_protected_files() {
+            local p
+            {
+              for p in "${PROTECTED[@]}"; do
+                if [ "$p" = '.yarnrc*' ]; then
+                  find -P . -maxdepth 1 -name '.yarnrc*' \( -type f -o -type l \) -print0 | sed -z 's|^\./||'
+                elif [ -e "$p" ] || [ -L "$p" ]; then
+                  find -P "$p" \( -type f -o -type l \) -print0
+                fi
+              done
+            } | tr '\0' '\n'
+          }
+          worktree_clean() {
+            local want have meta mode type blob path h
+            want="$(printf '%s\n' "$BASE_LS" | awk -F'\t' 'NF{print $2}' | LC_ALL=C sort)"
+            have="$(list_protected_files | LC_ALL=C sort)"
+            [ "$want" = "$have" ] || return 1
+            while IFS=$'\t' read -r meta path; do
+              [ -n "$meta" ] || continue
+              read -r mode type blob <<< "$meta"
+              case "$mode" in
+                120000)
+                  [ -L "$path" ] || return 1
+                  h="$(printf '%s' "$(readlink -- "$path")" | fgit hash-object --stdin)"
+                  ;;
+                100644 | 100755)
+                  if [ -L "$path" ] || [ ! -f "$path" ]; then return 1; fi
+                  h="$(fgit hash-object --no-filters -- "$path")"
+                  if [ "$mode" = 100755 ]; then [ -x "$path" ] || return 1; else [ ! -x "$path" ] || return 1; fi
+                  ;;
+                *) return 1 ;;
+              esac
+              [ "$h" = "$blob" ] || return 1
+            done <<< "$BASE_LS"
+          }
+          no_replace_refs() {
+            [ -z "$(tgit for-each-ref refs/replace)" ]
+          }
+          chmod_protected() {
+            local mode="$1" p rc=0
+            for p in "${PROTECTED[@]}"; do
+              if [ "$p" = '.yarnrc*' ]; then
+                find -P . -maxdepth 1 -name '.yarnrc*' -type f -exec chmod "$mode" {} + || rc=1
+              elif [ -e "$p" ] && [ ! -L "$p" ]; then
+                find -P "$p" -type d -exec chmod "$mode" {} + || rc=1
+                find -P "$p" -type f -exec chmod "$mode" {} + || rc=1
+              fi
+            done
+            return "$rc"
+          }
+          kill_session() {
+            local sid="$1" n
+            for n in 1 2 3; do
+              pkill -KILL -s "$sid" 2> /dev/null || true
+              sleep 0.2
+              if ! pgrep -s "$sid" > /dev/null 2>&1; then return 0; fi
+            done
+            echo "::error::processes of the agent session survived"
+            return 1
+          }
+          remote_refs() {
+            fgit ls-remote --heads --tags "$ORIGIN_URL" | grep -v '\^{}$' | LC_ALL=C sort
+          }
+          ref_sha() {
+            printf '%s\n' "$1" | awk -F'\t' -v r="$2" '$2==r{print $1}'
+          }
+          guard_before() {
+            scrub_git || true
+            rm_locks
+            if ! no_replace_refs; then
+              tgit for-each-ref --format='%(refname)' refs/replace | while read -r r; do tgit update-ref -d "$r"; done
+              comment "Factory stopped: unexpected replace refs were found and removed. The agent was not run."
+              return 1
+            fi
+            fresh_repo
+            if ! worktree_clean; then
+              comment "Factory stopped: protected files differ from the default branch. The agent was not run. If the default branch ($DEFAULT_BRANCH) changed them after factory/$ID was cut, merge the default branch into factory/$ID."
+              return 1
+            fi
+            REFS_BEFORE="$(remote_refs)" || return 1
+            PRE_REMOTE_TIP="$(ref_sha "$REFS_BEFORE" "refs/heads/factory/$ID")"
+            PRE_HEAD="$(tgit rev-parse HEAD)" || return 1
+            LOCKED=1
+            if ! chmod_protected a-w; then
+              chmod_protected u+w || true
+              LOCKED=""
+              comment "Factory stopped: could not lock the protected paths read-only. The agent was not run."
+              return 1
+            fi
+          }
+          fetch_obj() {
+            if fgit cat-file -e "$1^{object}" 2> /dev/null; then return 0; fi
+            fgit fetch -q --no-tags --depth=1 "$ORIGIN_URL" "$1" 2> /dev/null && return 0
+            fgit fetch -q --no-tags "$ORIGIN_URL" "$1" 2> /dev/null && return 0
+            fgit fetch -q --no-tags "$ORIGIN_URL" "+$2:refs/chk/x" 2> /dev/null && fgit cat-file -e "$1^{object}" 2> /dev/null
+          }
+          sig_hash() {
+            printf '%s' "$1" | sha1sum | cut -d' ' -f1
+          }
+          build_history() {
+            local c
+            HIST_HASHES=" $(sig_hash "$BASE_LS") "
+            if fgit fetch -q --no-tags --depth=200 "$ORIGIN_URL" "+refs/heads/$DEFAULT_BRANCH:refs/remotes/def"; then
+              while read -r c; do
+                [ -n "$c" ] || continue
+                HIST_HASHES="$HIST_HASHES$(sig_hash "$(prot_sig "$c")") "
+              done < <(fgit log --format=%H -200 refs/remotes/def)
+            else
+              REMOTE_UNREADABLE=1
+            fi
+            HIST_READY=1
+          }
+          in_history() {
+            [ "$HIST_READY" -eq 1 ] || build_history
+            case "$HIST_HASHES" in *" $(sig_hash "$1") "*) return 0 ;; esac
+            return 1
+          }
+          remote_check() {
+            local after tip sha ref old newsig name
+            OWN_BAD=0
+            REF_REPORT=""
+            REMOTE_UNREADABLE=0
+            HIST_READY=0
+            after="$(remote_refs)" || { REMOTE_UNREADABLE=1; return 1; }
+            while IFS=$'\t' read -r sha ref; do
+              [ -n "$ref" ] || continue
+              [ "$ref" = "refs/heads/factory/$ID" ] && continue
+              [ "$ref" = "refs/heads/$DEFAULT_BRANCH" ] && continue
+              old="$(ref_sha "$REFS_BEFORE" "$ref")"
+              [ "$old" = "$sha" ] && continue
+              if ! fetch_obj "$sha" "$ref"; then REMOTE_UNREADABLE=1; continue; fi
+              newsig="$(prot_sig "$sha")"
+              if [ -n "$old" ]; then
+                if ! fetch_obj "$old" "$ref"; then REMOTE_UNREADABLE=1; continue; fi
+                [ "$newsig" = "$(prot_sig "$old")" ] && continue
+              fi
+              if in_history "$newsig"; then continue; fi
+              name="${ref//[^A-Za-z0-9._\/-]/?}"
+              REF_REPORT="$REF_REPORT $name"
+            done <<< "$after"
+            tip="$(ref_sha "$after" "refs/heads/factory/$ID")"
+            if [ -n "$tip" ]; then
+              fetch_base || OWN_BAD=1
+              if fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip"; then
+                fgit diff --quiet "$BASE_SHA" refs/remotes/tip -- "${PROTECTED[@]}" || OWN_BAD=1
+                if [ -n "$PRE_REMOTE_TIP" ] && ! fgit merge-base --is-ancestor "$PRE_REMOTE_TIP" refs/remotes/tip 2> /dev/null; then OWN_BAD=1; fi
+              else
+                OWN_BAD=1
+              fi
+            elif [ -n "$PRE_REMOTE_TIP" ]; then
+              OWN_BAD=1
+            fi
+            [ -z "$REF_REPORT" ] && [ "$OWN_BAD" -eq 0 ] && [ "$REMOTE_UNREADABLE" -eq 0 ]
+          }
+          rewind() {
+            local fail=0 now
+            REWIND_DROPPED=""
+            if [ -n "${LOCAL_MODE:-}" ]; then
+              echo "::error::refusing to rewind factory/$ID: its commits are a person's push (factory:local)"
+              return 1
+            fi
+            rm_locks
+            tgit symbolic-ref HEAD "refs/heads/factory/$ID" || true
+            tgit reset --hard "$PRE_HEAD" || true
+            tgit clean -fd -- "${PROTECTED[@]}" || true
+            fresh_repo
+            now="$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" || fail=1
+            if [ -z "$PRE_REMOTE_TIP" ]; then
+              if [ -n "$now" ]; then
+                fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" || true
+                REWIND_DROPPED="$(dropped_since "$BASE_SHA")"
+                fgit push -q --force-with-lease="refs/heads/factory/$ID:$now" "$ORIGIN_URL" --delete "refs/heads/factory/$ID" || fail=1
+              fi
+            elif [ "$now" != "$PRE_REMOTE_TIP" ]; then
+              fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" || true
+              if ! fgit cat-file -e "$PRE_REMOTE_TIP^{commit}" 2> /dev/null; then
+                fgit fetch -q --no-tags "$ORIGIN_URL" "$PRE_REMOTE_TIP" 2> /dev/null \
+                  || fgit -c uploadpack.allowAnySHA1InWant=true fetch -q --no-tags "$GITDIR" "$PRE_REMOTE_TIP" 2> /dev/null || fail=1
+              fi
+              if ! fgit cat-file -e "$PRE_REMOTE_TIP^{commit}" 2> /dev/null; then fail=1; fi
+              REWIND_DROPPED="$(dropped_since "$PRE_REMOTE_TIP")"
+              fgit push -q --force-with-lease="refs/heads/factory/$ID:$now" "$ORIGIN_URL" "$PRE_REMOTE_TIP:refs/heads/factory/$ID" || fail=1
+            fi
+            now="$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" || fail=1
+            [ "$now" = "$PRE_REMOTE_TIP" ] || fail=1
+            if [ -n "$REWIND_DROPPED" ]; then echo "::warning::rewind dropped commits (restore by hand if they were human work): $REWIND_DROPPED"; fi
+            if [ "$fail" -ne 0 ]; then revoke_approvals; fi
+            return $fail
+          }
+          dropped_since() {
+            { fgit rev-list --max-count=20 refs/remotes/tip --not "$1" 2> /dev/null || true; } | tr '
+          ' ' ' | sed 's/ *$//'
+          }
+          revoke_approvals() {
+            local l labels failed=""
+            if [ -z "${PR:-}" ]; then
+              REVOKE_TEXT="there is no pull request, so no approval label exists"
+              return 0
+            fi
+            for l in factory:spec-approved factory:plan-approved factory:deploy-approved; do
+              gh pr edit "$PR" --remove-label "$l" > /dev/null 2>&1 && continue
+              if [ "$l" = factory:deploy-approved ] && labels="$(gh pr view "$PR" --json labels --jq '.labels[].name')" && ! grep -qxF "$l" <<< "$labels"; then
+                continue
+              fi
+              echo "::warning::could not remove the label $l"
+              failed="$failed $l"
+            done
+            if [ -n "$failed" ]; then
+              REVOKE_TEXT="the approval labels could NOT be removed ($failed ); the revocation marker in this comment makes every earlier approval stale instead"
+              return 1
+            fi
+            REVOKE_TEXT="the approval labels were removed, and the revocation marker in this comment makes every earlier approval stale"
+          }
+          REVOKE_MARK='<!-- factory:revoke-approvals -->'
+          revoke_comment() {
+            COMMENTED=1
+            if [ -z "${PR:-}" ] || ! gh pr comment "$PR" --body "$REVOKE_MARK
+          Factory stopped: $1. Approvals: ${REVOKE_TEXT:-not revoked}. Review the branch and approve again." > /dev/null; then
+              echo "::error::NO durable approval revocation could be recorded (${REVOKE_TEXT:-not revoked}); treat every existing approval of change $ID as void"
+            fi
+          }
+          guard_after() {
+            local viol=0 soft=0 cfg
+            export GH_CONFIG_DIR="$(mktemp -d "$RUNNER_TEMP/gh.XXXXXX")"
+            if chmod_protected u+w; then LOCKED=""; else viol=1; fi
+            rm_locks
+            scrub_git || viol=1
+            cfg="$(cat "$GITDIR/config"; echo x)"
+            if [ "$cfg" != "$SNAP_CFG" ]; then viol=1; fi
+            printf '%s' "${SNAP_CFG%x}" > "$GITDIR/config" || viol=1
+            if ! no_replace_refs; then
+              viol=1
+              tgit for-each-ref --format='%(refname)' refs/replace | while read -r r; do tgit update-ref -d "$r"; done
+            fi
+            [ "$(tgit symbolic-ref -q HEAD || true)" = "refs/heads/factory/$ID" ] || viol=1
+            fresh_repo
+            fetch_base || viol=1
+            worktree_clean || viol=1
+            remote_check || true
+            [ "$OWN_BAD" -eq 0 ] || viol=1
+            if [ "$REMOTE_UNREADABLE" -ne 0 ]; then
+              soft=1
+              echo "::error::could not read the remote refs after the run"
+              comment "Factory stopped: could not read the remote refs after the run; failing closed."
+            fi
+            if [ -n "$REF_REPORT" ]; then
+              soft=1
+              echo "::error::protected paths changed on other remote refs:$REF_REPORT"
+              comment "Factory stopped: refs$REF_REPORT changed protected paths during this run; this may be concurrent human activity or the agent; no ref outside factory/<id> was modified by this workflow."
+            fi
+            if [ "$viol" -eq 0 ]; then
+              return $soft
+            fi
+            echo "::error::protected files or git state were modified during the run; rewinding"
+            REWIND_PENDING=""
+            if rewind; then
+              comment "Factory stopped: the agent modified protected files or git state (.factory, .claude, workflows, factory.yaml, CODEOWNERS, npm/git config or .git). The changes were rewound. Dropped commits: ${REWIND_DROPPED:-none}."
+            else
+              echo "::error::REWIND FAILED"
+              revoke_comment "the agent modified protected files or git state and the automatic rewind FAILED (nothing was forced). Treat the branch as untrusted and review it manually"
+            fi
+            return 1
+          }
+          rewind_unpersisted() {
+            [ -n "$REWIND_PENDING" ] || return 0
+            REWIND_PENDING=""
+            echo "::error::$1; rewinding factory/$ID to its pre-run state"
+            if rewind; then
+              comment "Factory stopped: $1. The branch was rewound to its state before this run. Dropped commits: ${REWIND_DROPPED:-none} (restore by hand any that were human work)."
+            else
+              echo "::error::REWIND FAILED"
+              revoke_comment "$1, and the automatic rewind FAILED (nothing was forced). Treat the branch as untrusted and review it manually"
+            fi
+          }
+          concurrent_push_stop() {
+            local list
+            REWIND_PENDING=""
+            revoke_approvals || true
+            fresh_repo
+            list=""
+            if fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" 2> /dev/null; then
+              list="$(dropped_since "${PRE_REMOTE_TIP:-$BASE_SHA}")"
+            fi
+            echo "::error::a concurrent push to factory/$ID raced every evidence persist attempt; nothing was forced"
+            revoke_comment "a concurrent push to factory/$ID raced every evidence persist attempt of stage $1, so nothing was forced over it and the branch was NOT rewound (commits since this run began: ${list:-unknown})"
+          }
+          remote_settled() {
+            local now
+            fresh_repo
+            now="$(ref_sha "$(remote_refs)" "refs/heads/factory/$ID")" || return 1
+            [ "$now" = "$PRE_REMOTE_TIP" ] && return 0
+            [ -n "$PERSIST_CREATED" ] && [ "$now" = "$PERSIST_CREATED" ]
+          }
+          work_close() {
+            if [ -d factory-work ] && [ ! -L factory-work ]; then find factory-work -type d -exec chmod u+rwx {} \; 2> /dev/null || true; fi
+            rm -rf -- factory-work
+          }
+          work_open() {
+            if [ -n "$(tgit ls-tree --name-only HEAD -- factory-work)" ]; then
+              comment "Factory stopped: factory-work/ is tracked by git. It is reserved for a run's temporary files; remove it from factory/$ID (and from $DEFAULT_BRANCH). The agent was not run."
+              return 1
+            fi
+            if ! { work_close && mkdir factory-work && printf '*\n' > factory-work/.gitignore && cp -- "$FACTORY_TICKET" factory-work/ticket.md; }; then
+              comment "Factory stopped: could not prepare factory-work/. The agent was not run."
+              return 1
+            fi
+            if ! tgit diff --name-only --no-renames "$BASE_SHA...HEAD" -- . ':(exclude)factory-evidence' > factory-work/changed-files.txt; then
+              comment "Factory stopped: could not list the files this change touches. The agent was not run."
+              return 1
+            fi
+          }
+          run_harness() {
+            local stage="$1" skill="$2" result rc=0 bad=0 viol=0 pid pok attempt why
+            result="$RUNS/run-$ITER-$stage.json"
+            LAST_RESULT="$result"
+            if [ -n "${LOCAL_MODE:-}" ]; then
+              echo "::error::no agent runs for a locally run change"
+              return 1
+            fi
+            guard_before || return 1
+            work_open || return 1
+            export FACTORY_STAGE="$stage"
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool."
+            rf_snap
+            REWIND_PENDING=1
+            set +e
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run typecheck *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-haiku-5-5 > "$result" &
+            pid=$!
+            wait "$pid"
+            rc=$?
+            set -e
+            kill_session "$pid" || viol=1
+            work_close || viol=1
+            tools_dirty
+            rf_restore || true
+            guard_after || viol=1
+            extract_trusted
+            if [ "$rc" -ne 0 ]; then bad=1; fi
+            if ! node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));if(o.length===0||o.some((x)=>x.is_error===true||x.type==="error"||x.level==="error"||x.status==="error"||(typeof x.error==="string"&&x.error!=="")||(typeof x.error==="object"&&x.error!==null)))process.exit(1)' "$result" 2> /dev/null; then bad=1; fi
+            if [ "$bad" -ne 0 ]; then
+              echo "::error::the $stage agent run failed (exit status $rc); what it reported follows"
+              node -e 'const E=process.env;const S=Object.entries(E).filter(([k,v])=>v&&v.length>=4&&(/TOKEN|KEY|SECRET|PASSWORD/.test(k)||k===E.FACTORY_CREDENTIAL_ENV)).flatMap((e)=>[e[1],JSON.stringify(e[1]).slice(1,-1)]);const red=(t)=>{const m=[];for(const v of S)for(let i=t.indexOf(v);i>=0;i=t.indexOf(v,i+1))m.push([i,i+v.length]);m.sort((a,b)=>a[0]-b[0]);let o="",at=0;for(const [a,b] of m){if(b<=at)continue;if(a>=at)o+=t.slice(at,a)+"[REDACTED]";at=b}return o+t.slice(at)};const say=(s)=>console.log("agent: "+red(String(s)).replace(/##\[|::|[\u0000-\u001f]/g," ").slice(0,600));const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));if(!t.trim())say("no output");else if(!o.length)say("output was not JSON: "+t);else{const b=o.filter((x)=>x.is_error===true||x.type==="error"||x.level==="error"||x.status==="error"||x.error);if(!b.length)say("no error event; the last event was "+JSON.stringify(o[o.length-1].type));for(const x of b.slice(-5))say(JSON.stringify({type:x.type,subtype:x.subtype,status:x.status,error:x.error,errors:x.errors,result:x.is_error?x.result:undefined}))}' "$result" 2> /dev/null || echo "agent: no readable output"
+            fi
+            if ! tcli cost record --change "$ID" --from "$result" --config "$FACTORY_CONFIG"; then
+              if [ "$bad" -eq 0 ] && [ "$viol" -eq 0 ]; then
+                echo "::error::cost record failed after a successful run"
+                bad=1
+              else
+                echo "::warning::cost record refused the failed run (its message says whether the cost was recorded); the failure stands"
+              fi
+            fi
+            if [ "$viol" -ne 0 ]; then
+              rewind_unpersisted "the agent run could not be contained"
+              return 1
+            fi
+            TESTS_RAN=""
+            TESTED_SIG=""
+            TESTS_FAILED=""
+            SYNC_FAILED=""
+            if [ "$stage" = build ] || [ "$stage" = verify ]; then
+              if ! sync_to_pushed; then
+                SYNC_FAILED=1
+                echo "::warning::the work tree could not be brought to the pushed code"
+              elif [ -n "$DISCARDED" ]; then
+                comment "Factory: before the trusted tests of stage $stage the work tree was brought to the code pushed to factory/$ID. These uncommitted, unpushed or untracked files were discarded (push them if they were meant to be part of the change): $DISCARDED"
+              fi
+              if [ "$stage" = verify ]; then tested_code; fi
+              if [ "$stage" = build ] && { [ "$bad" -ne 0 ] || ! branch_has_code; }; then
+                echo "::warning::the build run failed or left no code on factory/$ID; it is not counted as built"
+              elif ! trusted_tests; then
+                TESTED_SIG=""
+                TESTS_FAILED=1
+                echo "::warning::tests failed or produced no result; recorded in test-result.json"
+              fi
+            fi
+            pok=0
+            for attempt in 1 2 3; do
+              if persist_evidence "$stage" "${PRE_REMOTE_TIP:-$BASE_SHA}"; then
+                pok=1
+                break
+              fi
+              [ -n "$PERSIST_LEASE_FAIL" ] || break
+              echo "::warning::a concurrent push raced the evidence persist (attempt $attempt); retrying on top of the new tip"
+            done
+            if [ "$pok" -eq 1 ] && [ "$attempt" -gt 1 ]; then
+              comment "Factory: a concurrent push to factory/$ID raced the evidence persist of stage $stage; the evidence was persisted on top of it (nothing was forced), so any spec or plan change in that range makes the matching approval stale."
+            fi
+            if [ "$pok" -eq 0 ]; then
+              echo "::error::could not persist the evidence"
+              if [ -n "$PERSIST_LEASE_FAIL" ]; then
+                concurrent_push_stop "$stage"
+              else
+                rewind_unpersisted "could not persist the evidence of stage $stage"
+              fi
+              return 1
+            fi
+            if ! remote_settled; then
+              rewind_unpersisted "the remote branch is not covered by a trusted evidence commit after stage $stage"
+              return 1
+            fi
+            REWIND_PENDING=""
+            FORGED_WHY="a commit pushed during the run carries a Factory-Verified-Code line, which only the factory's own evidence commits may carry (or the commits pushed during the run could not be read); it was not trusted and the code is verified again by a later run"
+            if [ "$stage" != verify ] && [ -n "${PERSIST_FORGED:-}" ]; then
+              comment "Factory: the verification record of stage $stage was cleared: $FORGED_WHY."
+            fi
+            if [ "$stage" = verify ] && [ "${PERSIST_VCODE:-none}" = none ]; then
+              if [ -n "${PERSIST_FORGED:-}" ]; then why="$FORGED_WHY"
+              elif [ -n "${LINKS_BAD:-}" ]; then why="the tree has a symlink that resolves into factory-evidence/, or a symlink inside it ($LINKS_BAD); remove it (code must not reach the evidence folder) and push again"
+              elif [ -n "$TESTS_FAILED" ]; then why="the trusted tests failed (see factory-evidence/$ID/test-output.txt)"
+              elif [ -n "$SYNC_FAILED" ] || [ -z "$TESTED_SIG" ]; then why="the work tree could not be brought to, or compared with, the code pushed to factory/$ID"
+              else why="code was pushed during the verify run, so the tested code is no longer the code on factory/$ID; comment /factory to verify the new code"; fi
+              comment "Factory: the verification of stage verify was not recorded: $why."
+            fi
+            if [ "$bad" -ne 0 ]; then
+              comment "Factory run failed at stage $stage (iteration $ITER). See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              return 1
+            fi
+          }
+          compute_stage() {
+            if [ -n "$PR" ]; then
+              STAGE="$(tcli next-stage --tier "$TIER" --facts "$FACTS" --pr "$PR" --repo "$GITHUB_REPOSITORY" --config "$FACTORY_CONFIG")"
+            else
+              STAGE="$(tcli next-stage --tier "$TIER" --facts "$FACTS" --approvals '[]' --config "$FACTORY_CONFIG")"
+            fi
+          }
+
+          if ! tcli sign-in-check --config "$FACTORY_CONFIG" --fingerprint="${FACTORY_SIGN_IN:-}"; then
+            comment "Factory stopped: the agent was not run. agents (or harness) in factory.yaml on the default branch changed since the workflow was installed: re-run the factory install and commit the workflow."
+            exit 1
+          fi
+          [ -n "$PR" ] || { echo "::error::no pull request for $ID; refusing to deploy"; exit 1; }
+          effective_tier
+          evidence_times
+          compute_facts
+          ITER=1
+          run_harness deploy factory-deploy
+          extract_trusted
+          if ! tcli checkpoint check --change "$ID" --before deploy --config "$FACTORY_CONFIG"; then
+            comment "Factory stopped: the pre-deploy checkpoint was not recorded."
+            exit 1
           fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: restore
