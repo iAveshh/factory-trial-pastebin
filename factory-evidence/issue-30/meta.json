@@ -1,0 +1,17 @@
+{
+  "factoryVersion": "1.0.0",
+  "harness": null,
+  "auth": null,
+  "tier": "medium",
+  "gates": [
+    "spec",
+    "plan",
+    "deploy"
+  ],
+  "docStandard": 1,
+  "localRun": {
+    "harness": "claude-code",
+    "version": "2.1.319",
+    "model": "claude-sonnet-5-5"
+  }
+}

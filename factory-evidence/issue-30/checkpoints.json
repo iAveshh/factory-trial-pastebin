@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-16T16:12:31.514Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Tightened criterion 4 to assert exactly '1024 TB' for 1024**5 - 1. Reviewer confirmed the existing 1024 TB assertion must become 1 PB.",
+    "at": "2026-12-16T16:12:47.633Z"
+  }
+]
