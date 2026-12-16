@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-16T16:32:52.442Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec complete, testable, low risk; only optional note on config construction, which existing tests already show. No spec changes.",
+    "at": "2026-12-16T16:33:03.484Z"
+  }
+]
