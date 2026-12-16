@@ -60,6 +60,12 @@ describe("formatSize", () => {
     expect(formatSize(1099511627776)).toBe("1 TB")
     expect(formatSize(1649267441664)).toBe("1.5 TB")
     expect(formatSize(2199023255552)).toBe("2 TB")
-    expect(formatSize(1125899906842624)).toBe("1024 TB")
+    expect(formatSize(1024 ** 5 - 1)).toBe("1024 TB")
+  })
+
+  it("formats sizes of 1 PB and more in PB", () => {
+    expect(formatSize(1024 ** 5)).toBe("1 PB")
+    expect(formatSize(1.5 * 1024 ** 5)).toBe("1.5 PB")
+    expect(formatSize(1125899906842624)).toBe("1 PB")
   })
 })

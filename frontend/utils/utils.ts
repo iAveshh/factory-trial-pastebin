@@ -32,8 +32,10 @@ export function formatSize(size: number): string {
     return `${Number((size / 1024 / 1024).toFixed(2))} MB`
   } else if (size < 1024 * 1024 * 1024 * 1024) {
     return `${Number((size / 1024 / 1024 / 1024).toFixed(2))} GB`
-  } else {
+  } else if (size < 1024 ** 5) {
     return `${Number((size / 1024 / 1024 / 1024 / 1024).toFixed(2))} TB`
+  } else {
+    return `${Number((size / 1024 ** 5).toFixed(2))} PB`
   }
 }
 
