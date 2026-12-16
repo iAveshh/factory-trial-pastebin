@@ -1,0 +1,40 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-16T16:32:52.442Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec complete, testable, low risk; only optional note on config construction, which existing tests already show. No spec changes.",
+    "at": "2026-12-16T16:33:03.484Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: plan matches code, test-first order correct. Noted pnpm fmt for formatting; no plan change needed.",
+    "at": "2026-12-16T16:43:36.966Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-16T16:50:03.175Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: one-string change with a covering test; spec criteria met, tests and typecheck pass, no security concerns.",
+    "at": "2026-12-16T16:50:10.678Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: display-string-only change, evidence complete, nothing risky or irreversible; revert to roll back.",
+    "at": "2026-12-16T16:50:12.657Z"
+  }
+]

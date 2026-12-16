@@ -18,6 +18,10 @@ describe("verifyManageUrl", () => {
     ])
   })
 
+  it("rejects text that is not a URL", () => {
+    expect(verifyManageUrl("not a url", config)).toEqual([false, "Invalid manage URL"])
+  })
+
   it("accepts a valid manage URL", () => {
     expect(verifyManageUrl("https://pb.example.com/abc:secret", config)).toEqual([true, ""])
   })

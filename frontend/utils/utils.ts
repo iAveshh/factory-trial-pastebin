@@ -55,7 +55,7 @@ export function verifyManageUrl(url: string, config: Env): [boolean, string] {
     }
   } catch (e) {
     if (e instanceof TypeError) {
-      return [false, "Invalid URL"]
+      return [false, "Invalid manage URL"]
     } else {
       throw e
     }
