@@ -17,5 +17,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria mapped, order ok. Minor: builder to confirm doc anchor, optionally cover encryption headers, run pnpm fmt.",
     "at": "2026-12-17T08:58:57.314Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-17T09:05:23.495Z",
+    "advisorError": "advisor unavailable in this harness; using reviewer subagent"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change meets all acceptance criteria, tests and typecheck pass, no security concerns; minor notes (cached responses, other branches skip header) are accepted in spec.",
+    "at": "2026-12-17T09:05:39.098Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: verified evidence is complete (tests, review, security, pre-done checkpoint, cost). Additive header only; revert is the rollback; nothing irreversible.",
+    "at": "2026-12-17T09:05:53.119Z"
   }
 ]

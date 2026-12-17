@@ -1,21 +1,28 @@
-# Return the expiry time on paste reads (issue-38)
+# Return the expiry time on paste reads
 
 ## Why
-
-A client reading a paste cannot learn when it expires without a second call to the metadata endpoint.
+Clients reading a paste with `GET /<name>` had to make a second request to the metadata endpoint to learn when the paste expires. Browsers could not see the expiry at all on a cross-origin read.
 
 ## What changed
-
-Planned: `GET /<name>` and `HEAD /<name>` of an existing paste return an `X-Paste-Expires` header (ISO 8601 UTC, same as `expireAt` in the metadata endpoint), and the header is added to `Access-Control-Expose-Headers`. The API doc gets a line about it. Tests cover GET, HEAD, missing paste and the expose list.
+- `GET` and `HEAD` of an existing paste now return an `X-Paste-Expires` header. Its value is the expiry time in ISO 8601 UTC, the same as `expireAt` in the metadata endpoint.
+- The header is added to `Access-Control-Expose-Headers`, so cross-origin browser reads can see it.
+- A small helper, `expireAtIso`, in the storage module is shared by the read handler and the metadata response, so both use one format.
+- `doc/api.md` describes the header.
+- New tests are in `worker/test/expireHeader.spec.ts`.
 
 ## How verified
-
-Not built yet. The plan is to add worker tests for each acceptance criterion and run the factory test suite and the typecheck.
+- `npm run test:factory` and `npm run typecheck` both passed (exit 0).
+- New tests cover these cases: GET value equals `expireAt`; HEAD returns the same value; the header is in the CORS expose list; a missing paste returns 404 with no header; existing headers (Content-Disposition, highlight language, ETag) are unchanged; a 304 response has no header.
+- A code review and a security review were done, and the pre-done checkpoint was approved.
+- Not verified: behaviour on a deployed environment, and responses cached before deploy.
 
 ## Risk and rollback
-
-Low: one additive response header, no storage change. Roll back by reverting the commit.
+- Low risk: one additive response header, with no storage change and no extra storage read.
+- The expiry is already public through the metadata endpoint, so nothing new is exposed.
+- Responses cached before deploy lack the header until they refresh.
+- Rollback: revert the commit.
 
 ## Out of scope
-
-Changing how expiry is stored or computed; other roles such as `/m/`, `/a/`, `/d/`, `/h/`; the 304 response.
+- Changing how expiry is stored or computed.
+- Adding the header to the `/a/`, `/d/`, `/h/`, `/m/` or `/u/` roles, or to the 304 response.
+- Changing 404 behaviour for missing or expired pastes.
