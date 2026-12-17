@@ -735,7 +735,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-fix-empty\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -948,6 +948,7 @@ jobs:
               if [ ! -f "$EV/$n" ] || [ -L "$EV/$n" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/$n" || return 1; fi
             done
             if [ ! -e "$EV/review-replies-input.json" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/review-replies-input.json" || return 1; fi
+            if [ ! -e "$EV/review-fix-empty.json" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/review-fix-empty.json" || return 1; fi
             while IFS= read -r n; do
               n="${n#"$EV/"}"
               [ -n "$n" ] || continue
@@ -1894,7 +1895,7 @@ jobs:
             if [ "$stage" = ai-fix ]; then
               before="$(cat -- "$EV/ai-review-replies.json" 2> /dev/null || true)"
               if local_blob review-replies-input.json "$RD/replies.json"; then review_replies; fi
-              rm -f -- "$EV/review-replies-input.json"
+              rm -f -- "$EV/review-replies-input.json" "$EV/review-fix-empty.json"
               review_fix_noop "$TIP_CODE" "$before" || return 1
               local_persist ai-fix "$RTIP"
               return
@@ -2844,7 +2845,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-fix-empty\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -3057,6 +3058,7 @@ jobs:
               if [ ! -f "$EV/$n" ] || [ -L "$EV/$n" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/$n" || return 1; fi
             done
             if [ ! -e "$EV/review-replies-input.json" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/review-replies-input.json" || return 1; fi
+            if [ ! -e "$EV/review-fix-empty.json" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/review-fix-empty.json" || return 1; fi
             while IFS= read -r n; do
               n="${n#"$EV/"}"
               [ -n "$n" ] || continue
@@ -3957,7 +3959,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-fix-empty\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -5109,7 +5111,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-fix-empty\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -5322,6 +5324,7 @@ jobs:
               if [ ! -f "$EV/$n" ] || [ -L "$EV/$n" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/$n" || return 1; fi
             done
             if [ ! -e "$EV/review-replies-input.json" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/review-replies-input.json" || return 1; fi
+            if [ ! -e "$EV/review-fix-empty.json" ]; then GIT_INDEX_FILE="$idx" fgit update-index --force-remove -- "$EV/review-fix-empty.json" || return 1; fi
             while IFS= read -r n; do
               n="${n#"$EV/"}"
               [ -n "$n" ] || continue
