@@ -1,7 +1,7 @@
 {
-  "round": 2,
+  "round": 3,
   "codeSig": "a0427049af05472cdfec6dcc3d48ece063963213391d8e35ccdf60d91a3a5b6a",
-  "at": "2026-12-17T13:52:15.848Z",
+  "at": "2026-12-17T13:56:46.770Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -11,23 +11,23 @@
       "severity": "decision",
       "file": "PR description",
       "title": "Open question: hash or shorten retention of the stored uploader IP?",
-      "body": "On factory-evidence/issue-42/spec.md (not a file this change touches):\n\nThe change stores the raw CF-Connecting-IP (personal data) in KV paste metadata, kept until the paste expires, readable by anyone with KV/wrangler access to the namespace. It is not returned by the API. Spec open question: should the IP be hashed or otherwise protected, or have a retention rule shorter than the paste's own expiry? The spec assumed no. Options: (a) keep raw IP until paste expiry (current); (b) store a keyed hash (limits abuse tracing); (c) store raw IP with a shorter TTL than the paste. A person must decide.",
-      "status": "open"
+      "body": "Answered by iAveshh: (a) keep the raw IP until the paste expires. The code follows the answer: the raw IP is stored in the KV metadata and is not hashed. It has no separate TTL.",
+      "status": "fixed"
     },
     {
       "id": "d-2",
       "severity": "decision",
       "file": "PR description",
       "title": "Open question: how will operators read the stored IP?",
-      "body": "On factory-evidence/issue-42/spec.md (not a file this change touches):\n\nThe IP is stored but never exposed, and an admin page is a non-goal. Options: (a) operators read via the Cloudflare KV dashboard or wrangler kv commands (current assumption); (b) add a follow-up ticket for an admin/abuse tool; (c) document the procedure in the README. A person must decide, including who is allowed KV access.",
-      "status": "open"
+      "body": "Answered by iAveshh: (a) operators read it with the Cloudflare KV dashboard or wrangler kv, and only the repository owner has KV access. The code adds no admin endpoint and no API exposure, which matches the answer.",
+      "status": "fixed"
     }
   ],
   "e2e": {
-    "passed": 5,
+    "passed": 8,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -53,6 +53,19 @@
         "medium": 0,
         "low": 0,
         "decision": 2
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "a0427049af05472cdfec6dcc3d48ece063963213391d8e35ccdf60d91a3a5b6a",
+      "at": "2026-12-17T13:56:46.770Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
       }
     }
   ]
