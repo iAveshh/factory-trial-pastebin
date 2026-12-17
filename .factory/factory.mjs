@@ -32499,6 +32499,10 @@ REVIEW_SUM=""
 FIX_CODE=""
 FIX_REPLIES=""
 REVIEW_CMD=()
+# The reviewer's harness-args JSON and whether the app started, kept in memory: review_prompt reads nothing from disk
+# after the app (PR code, same uid) has started.
+REVIEW_HARNESS=""
+REVIEW_APP_STARTED=yes
 RD=""
 # Content signature of the work tree outside factory-work/ (tracked and untracked files; ignored files are not seen).
 tree_sig() {
@@ -32550,15 +32554,29 @@ review_open() {
   cp -- "$RD/diff.patch" factory-work/review/diff.patch || return 1
   cp -- "$RD/changed-files.txt" factory-work/changed-files.txt || return 1
   j="$(tcli harness-args --stage ai-review --harness ${ai.harness} --config "$FACTORY_CONFIG" \${FACTORY_CREDENTIAL_ENV:+--secret-env "$FACTORY_CREDENTIAL_ENV"})" || return 1
+  REVIEW_HARNESS="$j"
+  REVIEW_APP_STARTED=yes
   printf '%s' "$j" | FACTORY_PROMPT="$FACTORY_PROMPT" node -e '${REVIEW_ARGV}' > "$RD/argv" || { echo "::error::harness-args gave no usable reviewer command"; return 1; }
   mapfile -d '' -t REVIEW_CMD < "$RD/argv"
   REVIEW_TREE="$(tree_sig)" || return 1
+}
+# After the app start (and the e2e command): the reviewer's prompt gets the factory-computed Review facts (whether the app
+# is up, the previous round's open finding ids), built by the trusted CLI from the config and the last record; none of
+# the agent's own text goes into it. The same text a local run gives (review facts).
+review_prompt() {
+  local facts argv
+  facts="$(tcli review facts --change "$ID" --app-started "$REVIEW_APP_STARTED" --config "$FACTORY_CONFIG")" || return 1
+  [ -n "$facts" ] || return 0
+  argv="$(mktemp "$RUNNER_TEMP/argv.XXXXXX")" || return 1
+  printf '%s' "$REVIEW_HARNESS" | FACTORY_PROMPT="$FACTORY_PROMPT $facts" node -e '${REVIEW_ARGV}' > "$argv" || { rm -f -- "$argv"; echo "::error::harness-args gave no usable reviewer command"; return 1; }
+  mapfile -d '' -t REVIEW_CMD < "$argv"
+  rm -f -- "$argv"
 }
 ${ai.e2eStart || ai.e2eCommand ? `# The app (PR code) and the e2e command start inside the runner-file bracket, before the reviewer; a failure is data.
 review_e2e() {
 ${ai.e2eStart ? `  tcli review e2e start || echo "::warning::the app could not be started"
   # Kept where the reviewer cannot change them: the app-start finding and the app's pid.
-  if [ -f factory-work/review/e2e-start-findings.json ] && [ ! -L factory-work/review/e2e-start-findings.json ]; then cp -- factory-work/review/e2e-start-findings.json "$RD/start-findings.json"; fi
+  if [ -f factory-work/review/e2e-start-findings.json ] && [ ! -L factory-work/review/e2e-start-findings.json ]; then cp -- factory-work/review/e2e-start-findings.json "$RD/start-findings.json"; REVIEW_APP_STARTED=no; fi
   if [ -f factory-work/e2e/app.pid ] && [ ! -L factory-work/e2e/app.pid ]; then cp -- factory-work/e2e/app.pid "$RD/app.pid"; fi
 ` : ""}${ai.e2eCommand ? '  tcli review e2e command || echo "::warning::the e2e command could not be run"\n' : ""}  tools_dirty
 }
@@ -33669,7 +33687,7 @@ ${rv === null ? "" : `  if [ "$stage" = ai-review ] || [ "$stage" = ai-fix ]; th
   rf_snap
   # From the launch until the evidence is persisted, any failure rewinds the own branch to its pre-run tip.
   REWIND_PENDING=1
-${rv !== null && (rv.e2eStart || rv.e2eCommand) ? '  if [ "$stage" = ai-review ]; then review_e2e; fi\n' : ""}  set +e
+${rv !== null && (rv.e2eStart || rv.e2eCommand) ? '  if [ "$stage" = ai-review ]; then review_e2e; fi\n' : ""}${rv === null ? "" : '  if [ "$stage" = ai-review ]; then review_prompt || viol=1; fi\n'}  set +e
 ${rv === null ? `  setsid timeout -k 30 "$HARNESS_TIMEOUT" ${command} > "$result" &
 ` : `  # The reviewer's command line comes from the trusted CLI (harness-args), never from the builder's allowance.
   if [ "$stage" = ai-review ]; then
@@ -36181,6 +36199,26 @@ function runScreenshot(o) {
   });
 }
 
+// src/review/prompt-facts.ts
+var TRUSTED_FINDING_IDS = ["e2e-none-ran", "e2e-app-start", "e2e-port-in-use", "e2e-install-failed", "reviewer-changed-files"];
+function reviewFactsText(o) {
+  const parts = [];
+  if (o.e2e?.ready !== void 0 && o.e2e.start !== void 0) {
+    if (o.appStarted) {
+      parts.push(`The app is running at ${new URL(o.e2e.ready).origin}; e2e use: ${o.e2e.use.length === 0 ? "none" : o.e2e.use.join(", ")}. Exercise every acceptance criterion against it with node .factory/factory.mjs review http/screenshot before writing findings; a review that sends no request is not green.`);
+    } else {
+      parts.push("The app did not start this round; do not exercise it.");
+    }
+  }
+  if (o.previous !== null) {
+    const open2 = [...o.previous.findings, ...o.previous.bodyOnly].filter((f) => f.status === "open" && !TRUSTED_FINDING_IDS.includes(f.id) && /^[A-Za-z0-9_.-]{1,64}$/.test(f.id));
+    if (open2.length > 0) {
+      parts.push(`Previous round ${o.previous.round} left these findings open: ${open2.map((f) => `${f.id} (${f.severity})`).join(", ")}; give each a status (fixed/open/accepted) in findings.json.`);
+    }
+  }
+  return parts.length === 0 ? "" : `Review facts: ${parts.join(" ")}`;
+}
+
 // src/review/e2e.ts
 import { spawn as nodeSpawn2, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync as closeSync3, mkdirSync as mkdirSync4, openSync as openSync2, readFileSync as readFileSync18, writeFileSync as writeFileSync6 } from "node:fs";
@@ -37009,6 +37047,17 @@ async function reviewAnswers(argv, gh) {
   const answers = await readDecisionAnswers(gh ?? ghClient(v), pr, rec, posted(folder));
   const kept = Object.keys(answers).length > 0 ? recordDecisions(folder, rec, answers).kept : 0;
   process.stdout.write(`decisions: ${kept} answers read
+`);
+  return 0;
+}
+async function reviewFacts(argv) {
+  const v = parse4(argv, { ...COMMON_OPTS, "app-started": { type: "string" } });
+  const folder = folderFor(v);
+  const started = required2(v, "app-started");
+  if (started !== "yes" && started !== "no") throw new UsageError("--app-started must be yes or no");
+  const e2e = config2(v).aiReview.e2e;
+  const text = reviewFactsText({ e2e, appStarted: started === "yes", previous: readReviewRecord(folder.root) });
+  if (text !== "") process.stdout.write(`${text}
 `);
   return 0;
 }
@@ -38387,7 +38436,7 @@ async function runLocal(o, d) {
     const model = o.model ?? (reviewing ? config3.aiReview.model : void 0) ?? config3.localModel ?? config3.agents.find((a) => a.harness === adapter.id)?.model;
     const prefixes = stackCommandPrefixes(config3);
     const prompt = stagePrompt({ skill, changeId: id, stage: st.stage, pr, tier: st.tier, facts: st.facts, projectCommands: projectCommandsText(prefixes), local: true });
-    const h = reviewing ? reviewerCommand(config3, adapter.id, { prompt, cwd: path, local: true, browser: playwright !== null && e2e?.use.includes("browser") === true, ...model === void 0 ? {} : { model } }) : adapter.headless(prompt, {
+    const buildCommand = (p) => reviewing ? reviewerCommand(config3, adapter.id, { prompt: p, cwd: path, local: true, browser: playwright !== null && e2e?.use.includes("browser") === true, ...model === void 0 ? {} : { model } }) : adapter.headless(p, {
       cwd: path,
       local: true,
       advisorEnabled: config3.advisor.enabled && adapter.advisor === "native",
@@ -38395,6 +38444,7 @@ async function runLocal(o, d) {
       allowedShellPrefixes: prefixes,
       ...model === void 0 ? {} : { model }
     });
+    let h = buildCommand(prompt);
     const [commonDir, gitDir] = [(await wt(["rev-parse", "--git-common-dir"])).trim(), (await wt(["rev-parse", "--git-dir"])).trim()].map((p) => realpathSync5(resolve8(path, p)));
     snap = snapshotGitConfig(env, tmp, [join20(commonDir, "config"), join20(commonDir, "config.worktree"), join20(gitDir, "config.worktree")], { gitDir, commonDir, workTree: path });
     const hooksBefore = snapshotHooks(commonDir);
@@ -38454,6 +38504,10 @@ ${r.output}
 `, secretValuesFrom(env)));
           appendReviewLog({ kind: "command", exit: r.exitCode }, { [REVIEW_LOG_ENV]: reviewLog });
         }
+      }
+      if (reviewing) {
+        const facts = reviewFactsText({ e2e, appStarted: startFinding === null, previous: readReviewRecord(evidence.folder.root) });
+        if (facts !== "") h = buildCommand(`${prompt} ${facts}`);
       }
       result = await (d.spawnHarness ?? spawnStreaming)(h.command, h.args, { cwd: path, env: harnessEnv, timeoutMs: minutes * 6e4, ...onLine === void 0 ? {} : { onLine } });
     } finally {
@@ -38715,7 +38769,8 @@ var SUBCOMMANDS = [
   "review paused",
   "review restart",
   "review answers",
-  "review fix-noop"
+  "review fix-noop",
+  "review facts"
 ];
 
 // src/cli/main.ts
@@ -38752,7 +38807,8 @@ var HANDLERS = {
   "review paused": (argv) => reviewPaused(argv),
   "review restart": (argv) => reviewRestart(argv),
   "review answers": (argv) => reviewAnswers(argv),
-  "review fix-noop": reviewFixNoop
+  "review fix-noop": reviewFixNoop,
+  "review facts": reviewFacts
 };
 async function main(argv) {
   try {

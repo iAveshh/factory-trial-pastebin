@@ -1515,6 +1515,8 @@ jobs:
           FIX_CODE=""
           FIX_REPLIES=""
           REVIEW_CMD=()
+          REVIEW_HARNESS=""
+          REVIEW_APP_STARTED=yes
           RD=""
           tree_sig() {
             local idx
@@ -1555,13 +1557,24 @@ jobs:
             cp -- "$RD/diff.patch" factory-work/review/diff.patch || return 1
             cp -- "$RD/changed-files.txt" factory-work/changed-files.txt || return 1
             j="$(tcli harness-args --stage ai-review --harness claude-code --config "$FACTORY_CONFIG" ${FACTORY_CREDENTIAL_ENV:+--secret-env "$FACTORY_CREDENTIAL_ENV"})" || return 1
+            REVIEW_HARNESS="$j"
+            REVIEW_APP_STARTED=yes
             printf '%s' "$j" | FACTORY_PROMPT="$FACTORY_PROMPT" node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));const ok=(s)=>typeof s==="string"&&!s.includes("\0");const e=j&&j.env&&typeof j.env==="object"?Object.entries(j.env):[];if(!j||!/^[A-Za-z0-9._-]+$/.test(j.command)||!Array.isArray(j.args)||!j.args.every(ok)||!e.every(([k,v])=>/^[A-Z_][A-Z0-9_]*$/.test(k)&&ok(v)))process.exit(1);const out=[...e.map(([k,v])=>k+"="+v),j.command,...j.args.map((a)=>a==="__FACTORY_PROMPT__"?process.env.FACTORY_PROMPT:a)];process.stdout.write(out.map((x)=>x+"\0").join(""))' > "$RD/argv" || { echo "::error::harness-args gave no usable reviewer command"; return 1; }
             mapfile -d '' -t REVIEW_CMD < "$RD/argv"
             REVIEW_TREE="$(tree_sig)" || return 1
           }
+          review_prompt() {
+            local facts argv
+            facts="$(tcli review facts --change "$ID" --app-started "$REVIEW_APP_STARTED" --config "$FACTORY_CONFIG")" || return 1
+            [ -n "$facts" ] || return 0
+            argv="$(mktemp "$RUNNER_TEMP/argv.XXXXXX")" || return 1
+            printf '%s' "$REVIEW_HARNESS" | FACTORY_PROMPT="$FACTORY_PROMPT $facts" node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));const ok=(s)=>typeof s==="string"&&!s.includes("\0");const e=j&&j.env&&typeof j.env==="object"?Object.entries(j.env):[];if(!j||!/^[A-Za-z0-9._-]+$/.test(j.command)||!Array.isArray(j.args)||!j.args.every(ok)||!e.every(([k,v])=>/^[A-Z_][A-Z0-9_]*$/.test(k)&&ok(v)))process.exit(1);const out=[...e.map(([k,v])=>k+"="+v),j.command,...j.args.map((a)=>a==="__FACTORY_PROMPT__"?process.env.FACTORY_PROMPT:a)];process.stdout.write(out.map((x)=>x+"\0").join(""))' > "$argv" || { rm -f -- "$argv"; echo "::error::harness-args gave no usable reviewer command"; return 1; }
+            mapfile -d '' -t REVIEW_CMD < "$argv"
+            rm -f -- "$argv"
+          }
           review_e2e() {
             tcli review e2e start || echo "::warning::the app could not be started"
-            if [ -f factory-work/review/e2e-start-findings.json ] && [ ! -L factory-work/review/e2e-start-findings.json ]; then cp -- factory-work/review/e2e-start-findings.json "$RD/start-findings.json"; fi
+            if [ -f factory-work/review/e2e-start-findings.json ] && [ ! -L factory-work/review/e2e-start-findings.json ]; then cp -- factory-work/review/e2e-start-findings.json "$RD/start-findings.json"; REVIEW_APP_STARTED=no; fi
             if [ -f factory-work/e2e/app.pid ] && [ ! -L factory-work/e2e/app.pid ]; then cp -- factory-work/e2e/app.pid "$RD/app.pid"; fi
             tools_dirty
           }
@@ -1665,6 +1678,7 @@ jobs:
             rf_snap
             REWIND_PENDING=1
             if [ "$stage" = ai-review ]; then review_e2e; fi
+            if [ "$stage" = ai-review ]; then review_prompt || viol=1; fi
             set +e
             if [ "$stage" = ai-review ]; then
               setsid timeout -k 30 "$HARNESS_TIMEOUT" env -u GH_TOKEN -u GITHUB_TOKEN GIT_CONFIG_GLOBAL=/dev/null "${REVIEW_CMD[@]}" > "$result" &
