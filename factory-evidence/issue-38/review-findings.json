@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "high",
+      "file": "worker/handlers/handleRead.ts",
+      "line": 454,
+      "criterion": 1,
+      "title": "Running app returns no X-Paste-Expires on GET/HEAD of an existing paste",
+      "body": "Re-checked this round against the running app: GET and HEAD /W4A6 both return x-paste-expires equal to expireAt from /m/W4A6, and access-control-expose-headers is 'Content-Disposition, X-Paste-Expires'. The earlier failure was a stale app; the code is correct.",
+      "status": "fixed"
+    }
+  ]
+}
