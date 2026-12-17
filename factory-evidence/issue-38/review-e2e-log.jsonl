@@ -1,0 +1,4 @@
+{"kind":"http","method":"GET","path":"/notexist","status":404,"time":"2026-12-17T09:08:24.013Z"}
+{"kind":"http","method":"POST","path":"/","status":200,"time":"2026-12-17T09:08:26.897Z"}
+{"kind":"http","method":"GET","path":"/JpBF","status":200,"time":"2026-12-17T09:08:28.464Z"}
+{"kind":"http","method":"HEAD","path":"/JpBF","status":200,"time":"2026-12-17T09:08:28.973Z"}
