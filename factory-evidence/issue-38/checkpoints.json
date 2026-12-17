@@ -11,5 +11,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: spec matches handleRead.ts and storage.ts. Added a note that doc/api.md's exposed-headers list gains X-Paste-Expires. Kept npm run commands as the run prompt allows only those.",
     "at": "2026-12-17T08:55:47.922Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all criteria mapped, order ok. Minor: builder to confirm doc anchor, optionally cover encryption headers, run pnpm fmt.",
+    "at": "2026-12-17T08:58:57.314Z"
   }
 ]
