@@ -30995,6 +30995,7 @@ ${block}
   let prTitle = oneLine(pr.replace(/\r\n?/g, "\n").split("\n").find((l) => l.trim() !== "").replace(/^# /, ""), TITLE_MAX);
   const key = o.config.jira?.projectKey;
   if (jira !== null && key !== void 0) prTitle = withoutJira(prTitle, key);
+  prTitle = prTitle.replace(new RegExp(`\\s*\\(${o.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:,\\s*#\\d+)?\\)\\s*$`), "");
   const suffix = ` (${o.id})`;
   const title = sliceSafe(unlink(clean2(`${jira === null ? "" : `${jira} `}${prTitle}`)), TITLE_MAX - suffix.length) + suffix;
   const head = `${clean2(block)}
@@ -32538,6 +32539,10 @@ review_open() {
   if [ -n "$DISCARDED" ]; then echo "::warning::before the AI review these files not pushed to factory/$ID were discarded: $DISCARDED"; fi
   TIP_CODE="$(code_sig "$RTIP")" || return 1
   mkdir -p factory-work/review || return 1
+  # The trusted e2e log: the wrappers and the e2e command append a line per call to a file under RUNNER_TEMP, outside the
+  # repository and factory-work/ (the reviewer's write tools cannot reach it). review record reads it from this job.
+  : > "$RD/review-log.jsonl" || return 1
+  export FACTORY_REVIEW_LOG="$RD/review-log.jsonl"
   rm -f -- factory-work/review/replies.json factory-work/review/findings.json factory-work/review/e2e.json factory-work/review/e2e.md factory-work/review/e2e-start-findings.json
   review_diff || rc=$?
   if [ "$rc" -eq 2 ]; then comment "Factory stopped: factory/$ID has no common history with $DEFAULT_BRANCH, so the AI review has no diff. The reviewer was not run."; fi
@@ -32560,6 +32565,7 @@ ${ai.e2eStart ? `  tcli review e2e start || echo "::warning::the app could not b
 ` : ""}# After the run, before factory-work/ goes: stop the app, keep the outputs (regular files only) under RUNNER_TEMP.
 review_take() {
   local w=factory-work/review f pid
+  unset FACTORY_REVIEW_LOG
 ${ai.e2eStart ? `  # The app was started in its own session (review e2e start), its pid kept in $RD: every process of that session is
   # killed (one that left the process group too), without writing anything through factory-work/.
   if [ "$1" = ai-review ] && [ -f "$RD/app.pid" ]; then
@@ -32619,7 +32625,8 @@ review_record() {
     f="$RD/merged.json"
   fi
   [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no CODE SIG of the reviewed code"; return 1; }
-  tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG"
+  # The e2e that ran, from the trusted log (a local run's, taken from its commit; none when absent): never the agent's counts.
+  tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG" --e2e-log "$RD/review-log.jsonl"
 }
 # An ai-fix run that left the pushed code as it was ($1: the CODE SIG before the run) and recorded no replies ($2: the
 # replies record before it) is marked with review fix-noop: the next stage is await-ai-review-help, never another ai-fix.
@@ -32718,7 +32725,7 @@ prot_sig() {
 # factory-evidence/<this change id>/. Everything else under factory-evidence/ (other names, subfolders, other change
 # ids, symlinks, mode changes) is part of the signature, so content verified code could reach there cannot change
 # after verification without moving the signature, while evidence-only factory commits keep it.
-RECORD_NAMES='meta\\.json|spec\\.md|plan\\.md|review\\.md|security\\.md|test-output\\.txt|test-result\\.json|cost\\.json|checkpoints\\.json|deploy\\.json|pr\\.md|ai-review\\.json|ai-review-replies\\.json|ai-review-decisions\\.json|ai-review-posted\\.json|review-findings\\.json|review-e2e\\.md|review-e2e\\.json|review-replies-input\\.json|review-e2e-[0-9]+\\.png'
+RECORD_NAMES='meta\\.json|spec\\.md|plan\\.md|review\\.md|security\\.md|test-output\\.txt|test-result\\.json|cost\\.json|checkpoints\\.json|deploy\\.json|pr\\.md|ai-review\\.json|ai-review-replies\\.json|ai-review-decisions\\.json|ai-review-posted\\.json|review-findings\\.json|review-e2e\\.md|review-e2e\\.json|review-e2e-log\\.jsonl|review-replies-input\\.json|review-e2e-[0-9]+\\.png'
 code_sig() {
   local idre="\${ID//./\\\\.}"
   fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -33856,6 +33863,7 @@ local_review() {
     return 1
   fi
   local_blob review-e2e.json "$RD/e2e.json" || rm -f -- "$RD/e2e.json"
+  local_blob review-e2e-log.jsonl "$RD/review-log.jsonl" || : > "$RD/review-log.jsonl"
   review_diff || rc=$?
   if [ "$rc" -ne 0 ]; then
     comment "Factory stopped: the diff of factory/$ID against $DEFAULT_BRANCH could not be computed, so the local AI review was not recorded."
@@ -35663,6 +35671,7 @@ ${reasons.join("\n")}
   }
 }
 var STAGE_BEFORE = { "draft-spec": "plan", "draft-plan": "build", verify: "done", deploy: "deploy" };
+var NO_CHECKPOINT_STAGES = /* @__PURE__ */ new Set(["build", "ai-review", "ai-fix"]);
 function readCounter(path) {
   try {
     const n = Number.parseInt(readFileSync15(path, "utf8").trim(), 10);
@@ -35674,11 +35683,11 @@ function readCounter(path) {
 async function hookStop(_argv) {
   return guarded(async (folder, input2) => {
     const stage = process.env["FACTORY_STAGE"];
-    if (stage === void 0 || !(stage === "build" || stage in STAGE_BEFORE)) {
-      throw new Error(`FACTORY_STAGE must be draft-spec, draft-plan, build, verify or deploy (got ${stage ?? "unset"})`);
+    if (stage === void 0 || !(NO_CHECKPOINT_STAGES.has(stage) || Object.hasOwn(STAGE_BEFORE, stage))) {
+      throw new Error(`FACTORY_STAGE must be draft-spec, draft-plan, build, verify, deploy, ai-review or ai-fix (got ${stage ?? "unset"})`);
     }
     if (input2["stop_hook_active"] === true) return [];
-    if (stage === "build") return [];
+    if (NO_CHECKPOINT_STAGES.has(stage)) return [];
     const before = STAGE_BEFORE[stage];
     const required5 = requiredCheckpointsBefore(before, tierFromMeta(folder));
     const missing = missingCheckpoints(folder, required5).map((id) => `checkpoint:${id}`);
@@ -35878,8 +35887,9 @@ async function harnessArgsCmd(argv) {
 }
 
 // src/cli/review.ts
-import { existsSync as existsSync12, mkdirSync as mkdirSync5, readFileSync as readFileSync19, realpathSync as realpathSync4, rmSync as rmSync5, writeFileSync as writeFileSync6 } from "node:fs";
-import { join as join15, resolve as resolve7, sep as sep3 } from "node:path";
+import { existsSync as existsSync12, mkdirSync as mkdirSync5, readFileSync as readFileSync19, realpathSync as realpathSync4, rmSync as rmSync5, statSync as statSync6, writeFileSync as writeFileSync6 } from "node:fs";
+import { basename, join as join15, resolve as resolve7, sep as sep3 } from "node:path";
+import { randomBytes } from "node:crypto";
 import { parseArgs as parseArgs3 } from "node:util";
 
 // src/review/http.ts
@@ -36171,7 +36181,7 @@ function runScreenshot(o) {
 
 // src/review/e2e.ts
 import { spawn as nodeSpawn2, spawnSync } from "node:child_process";
-import { closeSync as closeSync3, mkdirSync as mkdirSync4, openSync as openSync2, readFileSync as readFileSync18 } from "node:fs";
+import { appendFileSync, closeSync as closeSync3, mkdirSync as mkdirSync4, openSync as openSync2, readFileSync as readFileSync18 } from "node:fs";
 import { join as join14 } from "node:path";
 var E2E_DIR2 = "factory-work/e2e";
 var APP_PID = `${E2E_DIR2}/app.pid`;
@@ -36334,6 +36344,49 @@ spawn failed: ${e.message}`));
     }, timeoutMs);
   });
 }
+var NO_E2E_ID = "e2e-none-ran";
+var APP_START_ID = "e2e-app-start";
+var REVIEW_LOG_ENV = "FACTORY_REVIEW_LOG";
+function appendReviewLog(entry, env = process.env) {
+  const p = env[REVIEW_LOG_ENV];
+  if (!p) return;
+  try {
+    appendFileSync(p, `${JSON.stringify({ ...entry, time: (/* @__PURE__ */ new Date()).toISOString() })}
+`);
+  } catch {
+  }
+}
+function logEntries(text) {
+  let n = 0;
+  for (const line of text.split("\n")) {
+    if (line.trim() === "") continue;
+    try {
+      const v = JSON.parse(line);
+      if (v !== null && typeof v === "object" && !Array.isArray(v)) n++;
+    } catch {
+    }
+  }
+  return n;
+}
+function applyNoE2eFinding(validated, o) {
+  const findings = validated.findings.filter((f) => f.id !== NO_E2E_ID);
+  const bodyOnly = validated.bodyOnly.filter((f) => f.id !== NO_E2E_ID);
+  const configured = o.use.length > 0 || o.command !== void 0;
+  const appFailedToStart = [...findings, ...bodyOnly].some((f) => f.id === APP_START_ID && f.status === "open");
+  const dropped = validated.dropped + (findings.length + bodyOnly.length === validated.findings.length + validated.bodyOnly.length ? 0 : 1);
+  const what = o.use.length > 0 ? `use: ${o.use.join(", ")}` : `command: ${clean(oneLine2(o.command ?? ""), 200, o.secrets)}`;
+  const base = {
+    id: NO_E2E_ID,
+    severity: "high",
+    file: PR_DESCRIPTION,
+    title: "No end-to-end check ran",
+    status: "open",
+    body: `End-to-end checks are configured (${what}), but the review recorded no passed or failed check, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one.`
+  };
+  if (configured && !o.ran && !appFailedToStart) return { findings, bodyOnly: [...bodyOnly, base], dropped };
+  const was = o.previous.find((f) => f.id === NO_E2E_ID && f.status === "open");
+  return { findings, bodyOnly: was === void 0 ? bodyOnly : [...bodyOnly, { ...base, body: was.body, status: "fixed" }], dropped };
+}
 
 // src/review/post.ts
 import { createHash as createHash3 } from "node:crypto";
@@ -36477,7 +36530,7 @@ var PostedLog = class {
 };
 function approvedComment(rec) {
   const answered = all(rec).filter((f) => f.severity === "low" && f.status === "accepted").length;
-  return `AI review: approved after ${rec.round} rounds (no open high or medium; ${answered} low answered)`;
+  return `AI review: approved after ${rec.round} ${rec.round === 1 ? "round" : "rounds"} (no open high or medium; ${answered} low answered)`;
 }
 var unprocessable = (e) => /"status"\s*:\s*"?422\b|\bUnprocessable Entity\b|\bHTTP 422\b/i.test(e instanceof Error ? e.message : String(e));
 async function findingThreads(gh, pr, rec, log) {
@@ -36746,7 +36799,8 @@ async function reviewRecord(argv) {
     e2e: { type: "string" },
     diff: { type: "string" },
     "changed-files": { type: "string" },
-    code: { type: "string" }
+    code: { type: "string" },
+    "e2e-log": { type: "string" }
   });
   const folder = folderFor(v);
   const codeSig2 = required2(v, "code");
@@ -36771,17 +36825,28 @@ async function reviewRecord(argv) {
   if (passed === void 0 || failed === void 0) {
     throw new Blocked('the e2e file must be { "passed": <n>, "failed": <n> }', ['the e2e file must be { "passed": <n>, "failed": <n> }']);
   }
+  const logPath = v["e2e-log"];
+  let ran = false;
+  if (typeof logPath === "string") {
+    try {
+      ran = logEntries(readInput(logPath, folder)) > 0;
+    } catch {
+      ran = false;
+    }
+  }
   const hunks = hunksFromDiff(readInput(diffPath, folder));
   const changedFiles = readInput(changedPath, folder).split("\n").map((l) => l.replace(/\r$/, "")).filter((l) => l !== "");
   const prev = latestRecord(folder);
   const secrets = secretValuesFrom();
-  const validated = validateFindings(raw, {
+  const previous = prev === null ? [] : [...prev.findings, ...prev.bodyOnly];
+  const aiCfg = config2(v).aiReview;
+  const validated = applyNoE2eFinding(validateFindings(raw, {
     changedFiles,
     hunks,
     secrets,
-    previous: prev === null ? [] : [...prev.findings, ...prev.bodyOnly],
+    previous,
     replies: new Set(Object.keys(replies(folder)))
-  });
+  }), { use: aiCfg.e2e?.use ?? [], command: aiCfg.e2e?.command, ran, previous, secrets });
   const current = { changedFiles, hunks };
   const round = roundFindings(prev, validated, current);
   const rec = nextRecord(prev, {
@@ -36992,6 +37057,7 @@ function refused(f) {
     throw e;
   }
 }
+var FORM_CAP = 1024 * 1024;
 function parseAppArgs(argv, options) {
   try {
     const { values, positionals } = parseArgs3({ args: argv, options, allowPositionals: true, strict: true });
@@ -37016,8 +37082,13 @@ function realInside(p, dir, what) {
   return file2;
 }
 async function reviewHttp(argv, deps = {}) {
-  const { values, positionals } = parseAppArgs(argv, { "data-file": { type: "string" }, header: { type: "string", multiple: true } });
-  if (positionals.length !== 2) throw new UsageError('usage: factory review http <METHOD> <path> [--data-file <file>] [--header "Name: value"]...');
+  const { values, positionals } = parseAppArgs(argv, {
+    "data-file": { type: "string" },
+    header: { type: "string", multiple: true },
+    form: { type: "string", multiple: true },
+    "form-file": { type: "string", multiple: true }
+  });
+  if (positionals.length !== 2) throw new UsageError('usage: factory review http <METHOD> <path> [--data-file <file> | --form name=value... --form-file name=path...] [--header "Name: value"]...');
   const method = positionals[0].toUpperCase();
   if (!HTTP_METHODS.includes(method)) throw new UsageError(`METHOD must be one of ${HTTP_METHODS.join("|")}`);
   const cfg = config2({});
@@ -37031,7 +37102,50 @@ async function reviewHttp(argv, deps = {}) {
     body = readFileSync19(realInside(values["data-file"], "factory-work/review/data", "--data-file"));
     refuseSecret("data file", Buffer.from(body).toString("utf8"), secrets);
   }
+  const forms = values["form"] ?? [];
+  const formFiles = values["form-file"] ?? [];
+  if (forms.length + formFiles.length > 0) {
+    if (body !== void 0) throw new UsageError("--form/--form-file cannot be combined with --data-file");
+    if (headers.some(([k]) => k.toLowerCase() === "content-type")) throw new UsageError("--form/--form-file set the Content-Type; do not pass a Content-Type --header");
+    const boundary = `factory-form-${randomBytes(16).toString("hex")}`;
+    const parts = [];
+    const field = (spec, flag) => {
+      const at = spec.indexOf("=");
+      const name = at < 0 ? "" : spec.slice(0, at);
+      if (!/^[A-Za-z0-9_.-]{1,64}$/.test(name)) throw new UsageError(`${flag} must be name=value with a name of letters, digits, _ . - (1 to 64)`);
+      return [name, spec.slice(at + 1)];
+    };
+    for (const f of forms) {
+      const [name, value] = field(f, "--form");
+      refuseSecret("form value", value, secrets);
+      parts.push(Buffer.from(`--${boundary}\r
+Content-Disposition: form-data; name="${name}"\r
+\r
+${value}\r
+`));
+    }
+    for (const f of formFiles) {
+      const [name, path] = field(f, "--form-file");
+      const real = realInside(path, "factory-work/review/data", "--form-file");
+      if (!statSync6(real).isFile()) throw new UsageError(`--form-file ${name}: ${path} is not a regular file`);
+      if (statSync6(real).size > FORM_CAP) throw new UsageError(`--form-file ${name}: ${path} is larger than ${FORM_CAP} bytes`);
+      const content = readFileSync19(real);
+      refuseSecret("form file", content.toString("utf8"), secrets);
+      parts.push(Buffer.from(`--${boundary}\r
+Content-Disposition: form-data; name="${name}"; filename="${basename(real).replace(/[^A-Za-z0-9_. -]/g, "_")}"\r
+Content-Type: application/octet-stream\r
+\r
+`), content, Buffer.from("\r\n"));
+    }
+    parts.push(Buffer.from(`--${boundary}--\r
+`));
+    body = Buffer.concat(parts);
+    if (body.length > FORM_CAP) throw new UsageError(`the form is larger than ${FORM_CAP} bytes (1 MiB)`);
+    headers.push(["Content-Type", `multipart/form-data; boundary=${boundary}`]);
+  }
   const text = await httpRequest({ method, url: url2, headers, ...body === void 0 ? {} : { body }, secrets, ...deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {} });
+  const status = /^HTTP (\d{3})/.exec(text);
+  if (status !== null) appendReviewLog({ kind: "http", method, path: positionals[1].slice(0, 200), status: Number(status[1]) });
   process.stdout.write(text);
   return 0;
 }
@@ -37063,6 +37177,7 @@ async function reviewScreenshot(argv, deps = {}) {
   mkdirSync5(resolve7("factory-work/e2e"), { recursive: true });
   const r = await runScreenshot({ url: url2, origin, n, playwrightDir, cwd: process.cwd(), secrets, ...deps.spawnImpl ? { spawnImpl: deps.spawnImpl } : {} });
   if (r.exitCode !== 0) throw new Blocked("the screenshot failed", ["the screenshot failed", ...r.output.split("\n").slice(-20)]);
+  appendReviewLog({ kind: "screenshot", path: positionals[0].slice(0, 200), status: null });
   process.stdout.write(`${screenshotPath(n)}
 `);
   return 0;
@@ -37099,6 +37214,7 @@ async function reviewE2e(argv) {
 ${r2.output}
 [exit ${r2.exitCode}]
 `, secrets));
+    appendReviewLog({ kind: "command", exit: r2.exitCode });
     process.stdout.write(`e2e command exited ${r2.exitCode}
 `);
     return 0;
@@ -37128,8 +37244,8 @@ import { fileURLToPath as fileURLToPath2 } from "node:url";
 // src/local/run.ts
 var import_yaml4 = __toESM(require_dist(), 1);
 import { execFile, spawn as spawn4 } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { mkdirSync as mkdirSync8, readFileSync as readFileSync24, realpathSync as realpathSync5, writeFileSync as writeFileSync10 } from "node:fs";
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { mkdirSync as mkdirSync8, readFileSync as readFileSync24, realpathSync as realpathSync5, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "node:fs";
 import { tmpdir as osTmpdir } from "node:os";
 import { join as join20, resolve as resolve8, sep as sep4 } from "node:path";
 
@@ -37421,6 +37537,7 @@ var RECORD_NAMES = [
   "review-findings.json",
   "review-e2e.md",
   "review-e2e.json",
+  "review-e2e-log.jsonl",
   "review-replies-input.json"
 ];
 var RECORD_PATTERNS = ["review-e2e-[0-9]+\\.png"];
@@ -37746,7 +37863,7 @@ async function commitEvidence(git, worktree, changeId, stage, runLabel, start) {
   const uncommitted = (await git(["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"])).split("\0").filter(Boolean).map((l) => l.slice(3)).filter((p) => !dropped.includes(p));
   return { problem: null, anything: true, uncommitted, dropped };
 }
-var REVIEW_OUTPUTS = ["review-findings.json", "review-e2e.md", "review-e2e.json"];
+var REVIEW_OUTPUTS = ["review-findings.json", "review-e2e.md", "review-e2e.json", "review-e2e-log.jsonl"];
 var SCREENSHOT_RE = /^review-e2e-([1-9][0-9]?)\.png$/;
 var REPLIES_INPUT = "review-replies-input.json";
 function regularFile(path, max = MAX_EVIDENCE) {
@@ -37824,6 +37941,10 @@ function writeReviewEvidence(worktree, folder, o) {
   const work = join19(worktree, "factory-work");
   for (const rel of ["factory-work", "factory-work/review", "factory-work/e2e"]) if (isLink(join19(worktree, rel))) return `${rel} is a symlink`;
   clearReviewOutputs(folder);
+  if (o.e2eLog !== void 0) {
+    const log = regularFile(o.e2eLog, 64 * 1024);
+    if (log !== null) writeEvidence(folder, "review-e2e-log.jsonl", log.toString("utf8"), o.secrets);
+  }
   let list2;
   if (o.tampered) {
     list2 = findingsList(JSON.parse(TAMPER_FINDINGS));
@@ -38033,6 +38154,8 @@ function nextStep(stage, config3, tier2) {
   const gates = requiredGates(config3, tier2);
   if (stage === "draft-spec" && gates.includes("spec")) return "spec approval (a person with write access adds the label factory:spec-approved)";
   if (stage === "draft-plan" && gates.includes("plan")) return "plan approval (a person with write access adds the label factory:plan-approved)";
+  if (stage === "verify" && config3.aiReview.enabled) return "the AI review (run again; it runs the reviewer)";
+  if (stage === "ai-review" || stage === "ai-fix") return "CI records and posts the review; run again when it asks";
   if (stage === "verify" && tier2 === "high") return "the review (a configured reviewer approves the pull request)";
   if (stage === "verify" && gates.includes("deploy")) return "the deploy approval";
   return "run again";
@@ -38142,7 +38265,7 @@ async function runLocal(o, d) {
       if (!behind) throw new Stop(`your local branch ${branch} has commits not on GitHub; push or delete it first`);
     }
     const tmp = (d.tmpdir ?? osTmpdir)();
-    const path = join20(tmp, `factory-run-${id}-${now().getTime().toString(36)}${randomBytes(4).toString("hex")}`);
+    const path = join20(tmp, `factory-run-${id}-${now().getTime().toString(36)}${randomBytes2(4).toString("hex")}`);
     try {
       await g(["worktree", "add", "--quiet", "-B", branch, path, start]);
     } catch (e) {
@@ -38215,9 +38338,12 @@ async function runLocal(o, d) {
     const hardArgs = snap.args;
     const hw = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(path, snap.env));
     git = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(top, snap.baseEnv));
+    const reviewLog = `${path}.review-log.jsonl`;
     const harnessEnv = { ...env, ...h.env, FACTORY_CHANGE_ID: id, FACTORY_STAGE: st.stage };
     for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]) delete harnessEnv[k];
     if (reviewing) {
+      writeFileSync10(reviewLog, "");
+      harnessEnv[REVIEW_LOG_ENV] = reviewLog;
       delete harnessEnv["FACTORY_PLAYWRIGHT_DIR"];
       if (playwright !== null) harnessEnv["FACTORY_PLAYWRIGHT_DIR"] = playwright;
     }
@@ -38255,6 +38381,7 @@ async function runLocal(o, d) {
 ${r.output}
 [exit ${r.exitCode}]
 `, secretValuesFrom(env)));
+          appendReviewLog({ kind: "command", exit: r.exitCode }, { [REVIEW_LOG_ENV]: reviewLog });
         }
       }
       result = await (d.spawnHarness ?? spawnStreaming)(h.command, h.args, { cwd: path, env: harnessEnv, timeoutMs: minutes * 6e4, ...onLine === void 0 ? {} : { onLine } });
@@ -38311,7 +38438,8 @@ ${r.output}
       throw new Stop(`the ${st.stage} agent run failed (exit status ${result.exitCode}${why === null ? "" : `, ${why}`}); nothing was pushed; ${kept}`);
     }
     if (reviewing) {
-      const problem = writeReviewEvidence(path, evidence.folder, { tampered, startFinding, secrets: secretValuesFrom(env) });
+      const problem = writeReviewEvidence(path, evidence.folder, { tampered, startFinding, secrets: secretValuesFrom(env), e2eLog: reviewLog });
+      rmSync8(reviewLog, { force: true });
       if (problem !== null) throw new Stop(`${problem}; nothing was pushed; ${kept}`);
     }
     if (st.stage === "ai-fix") {

@@ -735,7 +735,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -1545,6 +1545,8 @@ jobs:
             if [ -n "$DISCARDED" ]; then echo "::warning::before the AI review these files not pushed to factory/$ID were discarded: $DISCARDED"; fi
             TIP_CODE="$(code_sig "$RTIP")" || return 1
             mkdir -p factory-work/review || return 1
+            : > "$RD/review-log.jsonl" || return 1
+            export FACTORY_REVIEW_LOG="$RD/review-log.jsonl"
             rm -f -- factory-work/review/replies.json factory-work/review/findings.json factory-work/review/e2e.json factory-work/review/e2e.md factory-work/review/e2e-start-findings.json
             review_diff || rc=$?
             if [ "$rc" -eq 2 ]; then comment "Factory stopped: factory/$ID has no common history with $DEFAULT_BRANCH, so the AI review has no diff. The reviewer was not run."; fi
@@ -1564,6 +1566,7 @@ jobs:
           }
           review_take() {
             local w=factory-work/review f pid
+            unset FACTORY_REVIEW_LOG
             if [ "$1" = ai-review ] && [ -f "$RD/app.pid" ]; then
               pid="$(head -c 32 -- "$RD/app.pid")"
               pid="${pid//[^0-9]/}"
@@ -1616,7 +1619,7 @@ jobs:
               f="$RD/merged.json"
             fi
             [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no CODE SIG of the reviewed code"; return 1; }
-            tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG"
+            tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG" --e2e-log "$RD/review-log.jsonl"
           }
           review_fix_noop() {
             local tip now
@@ -1905,6 +1908,7 @@ jobs:
               return 1
             fi
             local_blob review-e2e.json "$RD/e2e.json" || rm -f -- "$RD/e2e.json"
+            local_blob review-e2e-log.jsonl "$RD/review-log.jsonl" || : > "$RD/review-log.jsonl"
             review_diff || rc=$?
             if [ "$rc" -ne 0 ]; then
               comment "Factory stopped: the diff of factory/$ID against $DEFAULT_BRANCH could not be computed, so the local AI review was not recorded."
@@ -2840,7 +2844,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -3953,7 +3957,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
@@ -5105,7 +5109,7 @@ jobs:
           prot_sig() {
             fgit ls-tree -r -z "$1" | { grep -z -E "$PROTECTED_RE" || true; } | tr '\0' '\n'
           }
-          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-replies-input\.json|review-e2e-[0-9]+\.png'
+          RECORD_NAMES='meta\.json|spec\.md|plan\.md|review\.md|security\.md|test-output\.txt|test-result\.json|cost\.json|checkpoints\.json|deploy\.json|pr\.md|ai-review\.json|ai-review-replies\.json|ai-review-decisions\.json|ai-review-posted\.json|review-findings\.json|review-e2e\.md|review-e2e\.json|review-e2e-log\.jsonl|review-replies-input\.json|review-e2e-[0-9]+\.png'
           code_sig() {
             local idre="${ID//./\\.}"
             fgit cat-file -e "$1^{commit}" 2> /dev/null || return 1
