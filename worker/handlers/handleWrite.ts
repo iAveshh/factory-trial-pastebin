@@ -20,6 +20,8 @@ import {
   handleMPUResume,
 } from "./handleMPU.js"
 
+const MIN_EXPIRATION_SECONDS = 60
+
 interface ParsedMultipartPart {
   filename?: string
   content: ReadableStream | ArrayBuffer
@@ -130,6 +132,9 @@ export async function handlePostOrPut(
   let expirationSeconds = parseExpiration(expire)
   if (expirationSeconds === null) {
     throw new WorkerError(400, `‘${expire}’ is not a valid expiration specification`)
+  }
+  if (expirationSeconds < MIN_EXPIRATION_SECONDS) {
+    throw new WorkerError(400, "expiration must be at least 60 seconds")
   }
   const maxExpiration = parseExpiration(env.MAX_EXPIRATION)!
   if (expirationSeconds > maxExpiration) {
