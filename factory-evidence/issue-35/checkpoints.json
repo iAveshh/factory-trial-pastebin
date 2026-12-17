@@ -24,5 +24,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. All criteria map to tasks. Applied minor fixes: do not duplicate the workerFetch import, name manageUrl for the PUT test, note that pnpm fmt formats the whole repo.",
     "at": "2026-12-17T07:08:26.092Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches spec, tests and typecheck pass, no security issues",
+    "at": "2026-12-17T07:15:12.345Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: verified change is small, tested, no security findings; safe to deploy",
+    "at": "2026-12-17T07:15:26.402Z"
   }
 ]
