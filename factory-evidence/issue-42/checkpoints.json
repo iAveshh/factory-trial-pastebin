@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-17T12:27:11.715Z",
+    "advisorError": "advisor not available in this non-interactive harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Applied: fixed 64-char max truncated in the handler via a named constant; added empty-header acceptance criterion.",
+    "at": "2026-12-17T12:27:27.605Z"
+  }
+]
