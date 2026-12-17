@@ -35,6 +35,20 @@ tiers:
     - tier: low
       paths:
         - "doc/**"
+# AI pull-request reviewer (docs/onboarding.md, "AI review").
+aiReview:
+  enabled: true
+  depth: balanced
+  e2e:
+    start: npm run build:frontend && npm run dev
+    ready: http://localhost:8787
+    readyTimeoutSeconds: 180
+    use: [api]
+  rules:
+    - paths: ["worker/**"]
+      check: "Every handler validates its input and returns a clear status code and message for bad requests."
+    - paths: ["frontend/**"]
+      check: "User-facing messages are clear and name the field or action that is wrong."
 advisor:
   enabled: false
   model: claude-haiku-5-5

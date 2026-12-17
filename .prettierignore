@@ -16,6 +16,7 @@ factory-evidence/
 .claude/skills/factory-deploy/SKILL.md
 .claude/skills/factory-intake/SKILL.md
 .claude/skills/factory-plan/SKILL.md
+.claude/skills/factory-review/SKILL.md
 .claude/skills/factory-verify/SKILL.md
 .claude/agents/reviewer.md
 .claude/settings.json
