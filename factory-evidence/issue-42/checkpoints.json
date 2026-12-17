@@ -24,5 +24,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria map to tasks with tests first. Applied: made the multipart test concrete (mpu.spec.ts) and noted which tests are regression guards.",
     "at": "2026-12-17T12:31:02.672Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: all acceptance criteria met and covered by tests; tests and typecheck pass; IP is not returned by the API; PUT cannot change it; spoofing and privacy risks are documented.",
+    "at": "2026-12-17T12:39:06.668Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence is complete and verified; the change is small, additive and reversible by revert, with no data migration; no risky or irreversible deploy step.",
+    "at": "2026-12-17T12:39:16.314Z"
   }
 ]
