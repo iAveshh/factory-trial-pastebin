@@ -1,5 +1,5 @@
 {
-  "cliSha256": "246e71b7b82889e3caae5c958887a5f9311927e1d48b4e82b9ed190e28488589",
+  "cliSha256": "4b40e5d40534b2a6ea2b4ca7d78b92e73874f6814489df24deab2eece77db8ec",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -8,10 +8,10 @@
     ".claude/skills/factory-deploy/SKILL.md": "7040d887f1cfb7969a30ba820bfed838f84c01f18a8d8699dcd9fed4e6efbd40",
     ".claude/skills/factory-intake/SKILL.md": "e9f70225788dbdc64db43a8b1019f77005eabd9a4a482ce16abffad8f90125b5",
     ".claude/skills/factory-plan/SKILL.md": "4ac540807c454b788b2005e9c42f601a17f37db827fa01a855dde790fabfd59e",
-    ".claude/skills/factory-review/SKILL.md": "2b8f1437431a99f2b619e52a3e99305f7465dd9921aa28328275b59a41255482",
+    ".claude/skills/factory-review/SKILL.md": "38df885eb9e75feff76caf10e5aea83efb90d7731943066df229d8af9359646d",
     ".claude/skills/factory-verify/SKILL.md": "795f66d1c4f27f04af40d73ef7693267c5b43eb7665850c8a4dc5fdc225f3f46",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "ca1f020f2e92b6fb6f80a0fe7d79731255ad8457a05644939dc599272f2539d9",
-    ".github/workflows/factory.yml": "c36bd269f916980a790dfe17855d24d7f4ac23a664e249103ed63be15e69fe6b"
+    ".github/workflows/factory.yml": "a5219b98247d10e916129c63a2daa47e4a5c5cfcc53c2dc233757a7b778529d7"
   },
   "harness": "claude-code",
   "thirdParty": [
