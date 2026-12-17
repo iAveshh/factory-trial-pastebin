@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Applied: fixed 64-char max truncated in the handler via a named constant; added empty-header acceptance criterion.",
     "at": "2026-12-17T12:27:27.605Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-17T12:31:00.458Z",
+    "advisorError": "advisor tool not available in this run"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all criteria map to tasks with tests first. Applied: made the multipart test concrete (mpu.spec.ts) and noted which tests are regression guards.",
+    "at": "2026-12-17T12:31:02.672Z"
   }
 ]
