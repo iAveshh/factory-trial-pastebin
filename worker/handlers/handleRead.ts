@@ -6,7 +6,7 @@ import mime from "mime"
 import { makeEncryptedMarkdown, makeMarkdown } from "../pages/markdown.js"
 import { makeHtmlPreview } from "../pages/htmlPreview.js"
 import type { PasteMetadata, PasteWithMetadata } from "../storage/storage.js"
-import { getPaste, getPasteMetadata, metaResponseFromMetadata } from "../storage/storage.js"
+import { expireAtIso, getPaste, getPasteMetadata, metaResponseFromMetadata } from "../storage/storage.js"
 import { parsePath } from "../../shared/parsers.js"
 import { MAX_URL_REDIRECT_LEN } from "../../shared/constants.js"
 import { LIVE_PAGE_PATH } from "../../shared/live.js"
@@ -451,6 +451,8 @@ export async function handleGet(request: Request, env: Env, ctx: ExecutionContex
   // a document, it runs in an opaque origin with no access to this site.
   if (!isPlainMedia(essence)) headers["Content-Security-Policy"] = RAW_PASTE_CSP
   const exposeHeaders = ["Content-Disposition"]
+  headers["X-Paste-Expires"] = expireAtIso(item.metadata)
+  exposeHeaders.push("X-Paste-Expires")
 
   if (item.metadata.encryptionScheme) {
     headers["X-PB-Encryption-Scheme"] = item.metadata.encryptionScheme

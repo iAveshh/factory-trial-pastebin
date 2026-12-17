@@ -59,11 +59,15 @@ interface PasteMetadataInStorage {
   storedBytes?: number
 }
 
+export function expireAtIso(metadata: { willExpireAtUnix: number }): string {
+  return new Date(metadata.willExpireAtUnix * 1000).toISOString()
+}
+
 export function metaResponseFromMetadata(metadata: PasteMetadata): MetaResponse {
   return {
     lastModifiedAt: new Date(metadata.lastModifiedAtUnix * 1000).toISOString(),
     createdAt: new Date(metadata.createdAtUnix * 1000).toISOString(),
-    expireAt: new Date(metadata.willExpireAtUnix * 1000).toISOString(),
+    expireAt: expireAtIso(metadata),
     sizeBytes: metadata.sizeBytes,
     location: metadata.location,
     filename: metadata.filename,
