@@ -16,6 +16,8 @@ If the paste is encrypted, an `X-PB-Encryption-Scheme` header will be set to the
 
 If the paste is uploaded with a `lang` parameter, an `X-PB-Highlight-Language` header will be set to the highlight language.
 
+Reading a paste with `GET` or `HEAD` also returns an `X-Paste-Expires` header with the expiry time in ISO 8601 UTC, the same value as `expireAt` in the metadata endpoint. It is listed in `Access-Control-Expose-Headers`.
+
 If the deployment stores the paste compressed and the request has `Accept-Encoding: gzip`, the stored content is returned with `Content-Encoding: gzip`, and `Vary: Accept-Encoding` is set. `Content-Length` of a `HEAD` request is always the size of the paste itself.
 
 - `?a=`: optional. Set `Content-Disposition` to `attachment` if present.
