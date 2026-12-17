@@ -1,6 +1,7 @@
 import { uploadMPU } from "../../shared/uploadPaste.js"
 import { vi, test, describe, it, expect, afterAll, beforeEach } from "vitest"
-import { createExecutionContext } from "cloudflare:test"
+import { createExecutionContext, env } from "cloudflare:test"
+import type { PasteMetadata } from "../storage/storage.js"
 import { addRole, areBlobsEqual, BASE_URL, genRandomBlob, workerFetch } from "./testUtils.js"
 import { PRIVATE_PASTE_NAME_LEN } from "../../shared/constants.js"
 import { parsePath } from "../../shared/parsers.js"
@@ -52,6 +53,24 @@ test("uploadMPU", async () => {
   const reGetResp = await workerFetch(ctx, uploadResp.url)
   expect(await areBlobsEqual(await reGetResp.blob(), newContent)).toStrictEqual(true)
   expect(reGetResp.headers.has("etag")).toStrictEqual(true)
+})
+
+test("uploadMPU stores the CF-Connecting-IP sent on complete", async () => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit<RequestInitCfProperties>) => {
+    const req = new Request(input, init)
+    if (new URL(req.url).pathname === "/mpu/complete") {
+      req.headers.set("CF-Connecting-IP", "203.0.113.7")
+    }
+    return await workerFetch(ctx, req)
+  })
+  const content = genRandomBlob(1024 * 1024 * 10)
+  const uploadResp = await uploadMPU(BASE_URL, 1024 * 1024 * 5, {
+    isUpdate: false,
+    content: new File([await content.arrayBuffer()], ""),
+  })
+  const name = uploadResp.url.slice(BASE_URL.length + 1)
+  const item = await env.PB.getWithMetadata<PasteMetadata>(name)
+  expect(item.metadata?.uploaderIp).toStrictEqual("203.0.113.7")
 })
 
 describe("uploadMPU with variant parameters", () => {

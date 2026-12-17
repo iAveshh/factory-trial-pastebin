@@ -20,6 +20,8 @@ import {
   handleMPUResume,
 } from "./handleMPU.js"
 
+export const MAX_UPLOADER_IP_LENGTH = 64
+
 interface ParsedMultipartPart {
   filename?: string
   content: ReadableStream | ArrayBuffer
@@ -245,8 +247,13 @@ export async function handlePostOrPut(
 
     const r2Object = isMPUComplete ? await handleMPUComplete(request, env, uploadedParts!) : undefined
 
+    // CF-Connecting-IP can be trusted only behind Cloudflare; it is cut to
+    // a fixed length to bound the size of the metadata
+    const uploaderIp = request.headers.get("CF-Connecting-IP")?.slice(0, MAX_UPLOADER_IP_LENGTH) || undefined
+
     const password = passwdFromForm || genRandStr(DEFAULT_PASSWD_LEN)
     const newMetadata = await createPaste(env, pasteName, content, {
+      uploaderIp,
       expirationSeconds,
       now,
       passwd: password,
