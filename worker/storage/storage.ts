@@ -39,6 +39,7 @@ export interface PasteMetadata {
   encryptionScheme?: string
   compressedBy?: CompressionAlgorithm // absent if stored as is
   storedBytes?: number // size of the stored content, set only if compressed
+  uploaderIp?: string // CF-Connecting-IP of the creating POST, never returned to clients
 }
 
 interface PasteMetadataInStorage {
@@ -57,6 +58,7 @@ interface PasteMetadataInStorage {
   encryptionScheme?: string
   compressedBy?: CompressionAlgorithm
   storedBytes?: number
+  uploaderIp?: string
 }
 
 export function metaResponseFromMetadata(metadata: PasteMetadata): MetaResponse {
@@ -91,6 +93,7 @@ function migratePasteMetadata(original: PasteMetadataInStorage): PasteMetadata {
     encryptionScheme: original.encryptionScheme,
     compressedBy: original.compressedBy,
     storedBytes: original.storedBytes,
+    uploaderIp: original.uploaderIp,
   }
 }
 
@@ -250,6 +253,7 @@ interface WriteOptions {
   highlightLanguage?: string
   encryptionScheme?: string
   isMPUComplete: boolean
+  uploaderIp?: string // used by createPaste only
 }
 
 export async function updatePaste(
@@ -292,6 +296,8 @@ export async function updatePaste(
     encryptionScheme: options.encryptionScheme,
     compressedBy: stored.compressedBy,
     storedBytes: stored.compressedBy ? stored.storedBytes : undefined,
+    // always the creator's IP: options.uploaderIp is ignored on purpose
+    uploaderIp: originalMetadata.uploaderIp,
   }
 
   await env.PB.put(pasteName, newLocation === "R2" ? "" : stored.content, {
@@ -337,6 +343,7 @@ export async function createPaste(
     encryptionScheme: options.encryptionScheme,
     compressedBy: stored.compressedBy,
     storedBytes: stored.compressedBy ? stored.storedBytes : undefined,
+    uploaderIp: options.uploaderIp,
   }
 
   await env.PB.put(pasteName, location === "R2" ? "" : stored.content, {
