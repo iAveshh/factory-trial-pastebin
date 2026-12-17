@@ -3,6 +3,7 @@ import {
   addRole,
   areBlobsEqual,
   BASE_URL,
+  createFormData,
   genRandomBlob,
   RAND_NAME_REGEX,
   upload,
@@ -62,6 +63,43 @@ test("expire with option e", async () => {
   await testFailParse("abc")
   await testFailParse("1c")
   await testFailParse("-100m")
+})
+
+async function postWithExpire(ctx: ExecutionContext, blob: Blob, e: string) {
+  const resp = await workerFetch(ctx, new Request(BASE_URL, { method: "POST", body: createFormData({ c: blob, e }) }))
+  return { status: resp.status, text: await resp.text() }
+}
+
+test("expire shorter than 60 seconds is refused", async () => {
+  const blob1 = genRandomBlob(1024)
+  const ctx = createExecutionContext()
+
+  for (const e of ["30s", "0", "59", "0.5m"]) {
+    const { status, text } = await postWithExpire(ctx, blob1, e)
+    expect(status).toStrictEqual(400)
+    expect(text).toContain("expiration must be at least 60 seconds")
+  }
+})
+
+test("expire of at least 60 seconds is accepted", async () => {
+  const blob1 = genRandomBlob(1024)
+  const ctx = createExecutionContext()
+
+  expect((await upload(ctx, { c: blob1, e: "60" })).expirationSeconds).toStrictEqual(60)
+  expect((await upload(ctx, { c: blob1, e: "1m" })).expirationSeconds).toStrictEqual(60)
+})
+
+test("PUT with expire shorter than 60 seconds is refused", async () => {
+  const blob1 = genRandomBlob(1024)
+  const ctx = createExecutionContext()
+
+  const uploadResp = await upload(ctx, { c: blob1, e: "1d" })
+  const resp = await workerFetch(
+    ctx,
+    new Request(uploadResp.manageUrl, { method: "PUT", body: createFormData({ c: blob1, e: "30s" }) }),
+  )
+  expect(resp.status).toStrictEqual(400)
+  expect(await resp.text()).toContain("expiration must be at least 60 seconds")
 })
 
 test("custom path with option n", async () => {
