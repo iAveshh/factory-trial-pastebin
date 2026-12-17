@@ -1,0 +1,14 @@
+{
+  "d-1": {
+    "login": "iAveshh",
+    "at": "2026-12-17T13:53:19.000Z",
+    "text": "(a) Keep the raw IP until the paste expires. This is a throwaway trial deployment with no real users; a real deployment would revisit hashing.",
+    "fingerprint": "PR description\u0000Open question: hash or shorten retention of the stored uploader IP?"
+  },
+  "d-2": {
+    "login": "iAveshh",
+    "at": "2026-12-17T13:53:26.000Z",
+    "text": "(a) Operators read it with the Cloudflare KV dashboard or wrangler kv; only the repository owner has KV access.",
+    "fingerprint": "PR description\u0000Open question: how will operators read the stored IP?"
+  }
+}
