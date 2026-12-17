@@ -1,7 +1,7 @@
 {
-  "round": 1,
-  "codeSig": "59e8add21df1c133fea64018e691c4dad70f47fb8b402b233be9c11d5cda8bfc",
-  "at": "2026-12-17T09:09:31.756Z",
+  "round": 2,
+  "codeSig": "fa7576d627bc1c99abd9f74848777c1476585d11d9b7064201fbea7a42579167",
+  "at": "2026-12-17T10:44:33.634Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [
@@ -9,17 +9,26 @@
       "id": "f-1",
       "severity": "high",
       "file": "worker/handlers/handleRead.ts",
+      "criterion": 1,
       "title": "Running app returns no X-Paste-Expires on GET/HEAD of an existing paste",
       "body": "End to end, I created a paste (POST /, url /JpBF) and sent GET and HEAD /JpBF to the app at localhost:8787. Neither response had X-Paste-Expires, and access-control-expose-headers was only 'Content-Disposition'. The diff does set the header at this line, so the app that answered may not be running this code: factory-work/e2e/app.log shows only 'vite: not found' from build:frontend. Whichever it is, criteria 1, 2 and 4 failed against the running app. Confirm the app was started from this branch. If it was, find out why the header is dropped.",
       "status": "open",
-      "criterion": 1,
       "line": 454
     }
   ],
-  "bodyOnly": [],
+  "bodyOnly": [
+    {
+      "id": "e2e-none-ran",
+      "severity": "high",
+      "file": "PR description",
+      "title": "No end-to-end check ran",
+      "status": "open",
+      "body": "End-to-end checks are configured (use: api), but no request reached the app and no e2e command ran, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one."
+    }
+  ],
   "e2e": {
-    "passed": 2,
-    "failed": 3
+    "passed": 0,
+    "failed": 0
   },
   "green": false,
   "history": [
@@ -35,6 +44,25 @@
       ],
       "counts": {
         "high": 1,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "fa7576d627bc1c99abd9f74848777c1476585d11d9b7064201fbea7a42579167",
+      "at": "2026-12-17T10:44:33.634Z",
+      "open": [
+        "worker/handlers/handleRead.ts\u0000Running app returns no X-Paste-Expires on GET/HEAD of an existing paste",
+        "PR description\u0000No end-to-end check ran"
+      ],
+      "serious": [
+        "worker/handlers/handleRead.ts\u0000Running app returns no X-Paste-Expires on GET/HEAD of an existing paste",
+        "PR description\u0000No end-to-end check ran"
+      ],
+      "counts": {
+        "high": 2,
         "medium": 0,
         "low": 0,
         "decision": 0
