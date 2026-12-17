@@ -1,13 +1,15 @@
-# End to end (api)
+# End to end (api, http://localhost:8787)
 
-The stored KV metadata cannot be read through the API, so storage criteria rest on the worker tests (reviewed in the diff). Requests sent to the running app:
+Stored KV metadata is not readable through the API, so storage criteria are confirmed by the new tests in the diff; the API checks cover behaviour and response bodies.
 
-1. POST / with CF-Connecting-IP 203.0.113.7: pass (200, response has no IP).
-2. PUT with the password and a different CF-Connecting-IP (198.51.100.9): pass (200, response has no IP; stored value is covered by uploaderIp.spec.ts).
-3. POST without the header: pass (200).
-4. POST with an empty header: pass (200).
-5. PUT on a paste with no stored IP: covered by a storage test; not observable via API.
-6. Access-counter rewrite keeps the IP: covered by a storage test; not observable via API.
-7. POST and PUT responses do not contain the IP: pass.
-8. Truncation to 64 characters: covered by a handler test; not observable via API.
-9. Tests and typecheck: reported as passing in pr.md; not rerun in this stage.
+1. POST with `CF-Connecting-IP: 203.0.113.7` (multipart form): 200, no IP in body. Pass (stored value covered by uploaderIp.spec.ts).
+2. PUT with the manage URL and a different `CF-Connecting-IP`: 200, no IP in body. Pass.
+3. POST without header: 200. Pass.
+4. POST with empty header: 200. Pass.
+5. PUT on a paste with no stored IP: covered by storage test; not exercised separately.
+6. Access-counter rewrite keeps IP: covered by test only.
+7. POST and PUT responses contain no IP: Pass.
+8. Truncation to 64 characters: covered by test only.
+9. `npm run test:factory` / `npm run typecheck`: not run in this review.
+
+No screenshots.

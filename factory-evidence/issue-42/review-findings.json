@@ -1,3 +1,20 @@
 {
-  "findings": []
+  "findings": [
+    {
+      "id": "d-1",
+      "severity": "decision",
+      "file": "factory-evidence/issue-42/spec.md",
+      "title": "Open question: hash or shorten retention of the stored uploader IP?",
+      "body": "The change stores the raw CF-Connecting-IP (personal data) in KV paste metadata, kept until the paste expires, readable by anyone with KV/wrangler access to the namespace. It is not returned by the API. Spec open question: should the IP be hashed or otherwise protected, or have a retention rule shorter than the paste's own expiry? The spec assumed no. Options: (a) keep raw IP until paste expiry (current); (b) store a keyed hash (limits abuse tracing); (c) store raw IP with a shorter TTL than the paste. A person must decide.",
+      "status": "open"
+    },
+    {
+      "id": "d-2",
+      "severity": "decision",
+      "file": "factory-evidence/issue-42/spec.md",
+      "title": "Open question: how will operators read the stored IP?",
+      "body": "The IP is stored but never exposed, and an admin page is a non-goal. Options: (a) operators read via the Cloudflare KV dashboard or wrangler kv commands (current assumption); (b) add a follow-up ticket for an admin/abuse tool; (c) document the procedure in the README. A person must decide, including who is allowed KV access.",
+      "status": "open"
+    }
+  ]
 }
