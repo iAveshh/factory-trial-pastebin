@@ -9,11 +9,11 @@
       "id": "f-1",
       "severity": "high",
       "file": "worker/handlers/handleRead.ts",
+      "line": 454,
       "criterion": 1,
       "title": "Running app returns no X-Paste-Expires on GET/HEAD of an existing paste",
       "body": "End to end, I created a paste (POST /, url /JpBF) and sent GET and HEAD /JpBF to the app at localhost:8787. Neither response had X-Paste-Expires, and access-control-expose-headers was only 'Content-Disposition'. The diff does set the header at this line, so the app that answered may not be running this code: factory-work/e2e/app.log shows only 'vite: not found' from build:frontend. Whichever it is, criteria 1, 2 and 4 failed against the running app. Confirm the app was started from this branch. If it was, find out why the header is dropped.",
-      "status": "open",
-      "line": 454
+      "status": "open"
     }
   ],
   "bodyOnly": [
@@ -22,8 +22,8 @@
       "severity": "high",
       "file": "PR description",
       "title": "No end-to-end check ran",
-      "status": "open",
-      "body": "End-to-end checks are configured (use: api), but no request reached the app and no e2e command ran, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one."
+      "body": "End-to-end checks are configured (use: api), but no request reached the app and no e2e command ran, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one.",
+      "status": "open"
     }
   ],
   "e2e": {
@@ -68,5 +68,9 @@
         "decision": 0
       }
     }
-  ]
+  ],
+  "fixNoop": {
+    "codeSig": "fa7576d627bc1c99abd9f74848777c1476585d11d9b7064201fbea7a42579167",
+    "at": "2026-12-17T10:48:09.936Z"
+  }
 }
