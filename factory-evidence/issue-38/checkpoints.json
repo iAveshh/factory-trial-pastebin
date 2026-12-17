@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-17T08:55:32.891Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec matches handleRead.ts and storage.ts. Added a note that doc/api.md's exposed-headers list gains X-Paste-Expires. Kept npm run commands as the run prompt allows only those.",
+    "at": "2026-12-17T08:55:47.922Z"
+  }
+]
