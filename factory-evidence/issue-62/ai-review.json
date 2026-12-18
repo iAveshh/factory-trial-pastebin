@@ -1,0 +1,29 @@
+{
+  "round": 1,
+  "codeSig": "6bc058315c147d07a2edf7d9555cffb99f1972080cec1773dcf3989c0c311e99",
+  "at": "2026-12-18T23:40:16.201Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 6,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "6bc058315c147d07a2edf7d9555cffb99f1972080cec1773dcf3989c0c311e99",
+      "at": "2026-12-18T23:40:16.201Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}
