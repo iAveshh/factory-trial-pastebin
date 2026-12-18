@@ -1,6 +1,6 @@
 # Review
 
-Diff reviewed: worker/index.ts (new GET /limits branch) and worker/test/limits.spec.ts.
+Diff reviewed: worker/index.ts (new GET /limits branch, including the later fix commit bd983f1) and worker/test/limits.spec.ts.
 
 ## Spec compliance
 - 200 JSON with numeric `maxExpirationSeconds` and `maxPasteBytes`: met, tested.
@@ -8,7 +8,8 @@ Diff reviewed: worker/index.ts (new GET /limits branch) and worker/test/limits.s
 - Values equal parseExpiration/parseSize of env, and follow a modified env: met, tested.
 - Content-Type application/json and Cache-Control no-store: met, tested.
 - `/limits?x=1` answers; `/limits/` not special-cased; non-GET methods keep status codes: met, tested.
-- Existing tests pass (test:factory and check:factory exit 0).
+- Existing tests pass (`npm run test:factory`: 38 files, 304 tests passed, re-run after the fix commit).
 
 ## Findings
-- None open. No dead code, no unrelated changes. The `!` assertions match the enforcement code paths, as the spec records.
+- Resolved: the AI review found that the `!` assertions on `parseExpiration`/`parseSize` would send `null` into the body when a setting cannot be parsed. Commit bd983f1 now checks for `null` and throws a `WorkerError(500, "server limits are misconfigured")`, with a test covering both settings. This replaces the spec's note that the assertions yield a 500.
+- None open. No dead code, no unrelated changes.
