@@ -1,3 +1,5 @@
+// Reported by GET /version
+export const VERSION = "1.0.0"
 export const CHAR_GEN = "ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678"
 export const NAME_REGEX = /^[a-zA-Z0-9+_\-[\]*$@,;]{3,}$/
 export const PASTE_NAME_LEN = 4

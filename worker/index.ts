@@ -1,5 +1,6 @@
 import { WorkerError } from "./common.js"
 import { ParseError } from "../shared/parsers.js"
+import { VERSION } from "../shared/constants.js"
 
 import { handleOptions, corsWrapResponse } from "./handlers/handleCors.js"
 import { handlePostOrPut } from "./handlers/handleWrite.js"
@@ -58,6 +59,12 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
   // TODO: support HEAD method
   if (request.method === "GET" && new URL(request.url).pathname === "/health") {
     return new Response('{"status":"ok"}', {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    })
+  }
+  if (request.method === "GET" && new URL(request.url).pathname === "/version") {
+    return new Response(JSON.stringify({ version: VERSION }), {
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     })

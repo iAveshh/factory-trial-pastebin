@@ -1,0 +1,53 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T14:49:13.569Z",
+    "advisorError": "advisor unavailable in this harness (no /advisor tool)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Added a note that CORS headers apply as for /health, and that the test checks exact headers and body equals VERSION.",
+    "at": "2026-12-18T14:49:23.347Z"
+  },
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T15:02:33.466Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE on the semver revision; added negative-sample checks of the pattern to the acceptance criteria.",
+    "at": "2026-12-18T15:02:46.814Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T15:06:55.692Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS, all criteria mapped and order green. Tightened the /version/ assertion to a baseline status. Left formatting out because the factory formats the files, and npm run test:factory is the run-prompt command.",
+    "at": "2026-12-18T15:06:57.896Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: tests and typecheck pass, all acceptance criteria covered by tests, security review clean, one stray formatting change fixed.",
+    "at": "2026-12-18T15:18:43.754Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, low-risk change, tests and security review clean.",
+    "at": "2026-12-18T15:18:55.935Z"
+  }
+]

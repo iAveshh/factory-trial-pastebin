@@ -1,0 +1,79 @@
+{
+  "round": 4,
+  "codeSig": "cff5cc91b095fc23bfc452903181e6ca246fca4fad6388f38518c6ff4428b022",
+  "at": "2026-12-18T16:06:13.871Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "f-1",
+      "severity": "low",
+      "file": "shared/constants.ts",
+      "title": "CHAR_GEN line lost its space before '=' (formatting)",
+      "body": "F​ixed: the CHAR_GEN line is no longer in the diff.",
+      "status": "fixed"
+    }
+  ],
+  "e2e": {
+    "passed": 7,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "88e10b0f0dfa70363c12c3938b47cfa59abb87b1331a6ad9ba5991b8510c301c",
+      "at": "2026-12-18T15:23:17.569Z",
+      "open": [
+        "shared/constants.ts\u0000CHAR_GEN line lost its space before '=' (formatting)"
+      ],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 1,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "ef5afdab868ad61763c2a5a17379217d2b411d1eb8f81cd8a635d3943e64a6b7",
+      "at": "2026-12-18T15:32:31.106Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "8161b28ea0d9fe6436092927959c1a58be94c151f1350c7de1d57078e4c42925",
+      "at": "2026-12-18T15:46:21.753Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 4,
+      "codeSig": "cff5cc91b095fc23bfc452903181e6ca246fca4fad6388f38518c6ff4428b022",
+      "at": "2026-12-18T16:06:13.871Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}
