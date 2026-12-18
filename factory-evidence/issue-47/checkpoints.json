@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T14:49:13.569Z",
+    "advisorError": "advisor unavailable in this harness (no /advisor tool)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Added a note that CORS headers apply as for /health, and that the test checks exact headers and body equals VERSION.",
+    "at": "2026-12-18T14:49:23.347Z"
+  }
+]
