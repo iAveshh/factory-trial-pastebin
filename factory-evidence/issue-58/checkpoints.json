@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: status/body claim verified against index.ts, callers return result unchanged. Live-route CORS difference already disclosed in spec; no spec change needed.",
     "at": "2026-12-18T20:21:09.831Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:28:37.405Z",
+    "advisorError": "advisor not available in this run"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: plan matches spec and code. Non-blocking notes: pnpm vs npm (kept npm run, as the run prompt requires); no change made.",
+    "at": "2026-12-18T20:28:38.764Z"
   }
 ]
