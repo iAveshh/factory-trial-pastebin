@@ -49,5 +49,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: complete against spec after fix bd983f1, 304 tests pass, no security issues",
     "at": "2026-12-18T23:45:02.646Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:54:09.328Z",
+    "advisorError": "No native advisor available in this harness run"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, change confined to worker/index.ts and its test, read-only /limits endpoint with fixed error message, no migrations or data changes, staging deploy is reversible by redeploying the previous version.",
+    "at": "2026-12-18T23:54:22.555Z"
   }
 ]
