@@ -37,5 +37,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS. Separate test and implementation commits left the tree red; merged them into one task and one commit. All acceptance criteria covered, commands compliant.",
     "at": "2026-12-18T20:31:19.280Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: complete against spec, tests pass, no security issues",
+    "at": "2026-12-18T20:54:34.928Z"
   }
 ]
