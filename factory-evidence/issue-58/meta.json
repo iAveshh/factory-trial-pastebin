@@ -3,7 +3,7 @@
   "harness": "claude-code",
   "auth": "anthropic-key",
   "model": "claude-sonnet-5-5",
-  "tier": "medium",
+  "tier": "high",
   "gates": [
     "spec",
     "plan",

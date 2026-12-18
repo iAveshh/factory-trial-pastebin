@@ -24,5 +24,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: plan matches spec and code. Non-blocking notes: pnpm vs npm (kept npm run, as the run prompt requires); no change made.",
     "at": "2026-12-18T20:28:38.764Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:36:03.978Z",
+    "advisorError": "advisor unavailable in this harness; using reviewer subagent"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: both 401 paths carry no-store, status and body unchanged, tests cover each path, recorded test run exit 0, no security concerns.",
+    "at": "2026-12-18T20:36:17.863Z"
   }
 ]
