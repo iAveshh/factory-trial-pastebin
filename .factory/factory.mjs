@@ -31909,7 +31909,7 @@ SUMS="$(sha256sum -- "$FGH" "$FGT" "$FND" | cut -d' ' -f1 | tr '\\n' ' ')"
 export FACTORY_GH="$FGH" FACTORY_GIT="$FGT" FACTORY_NODE="$FND" FACTORY_TRUSTED_PATH="$TP" FACTORY_TOOL_SUMS="$SUMS"
 `;
 var CONFIG_SCRIPT = `set -euo pipefail
-# env: DEFAULT_BRANCH (default branch name from the event payload), GH_TOKEN
+# env: DEFAULT_BRANCH (default branch name from the event payload), GH_TOKEN, PR_NUMBER and PR_BRANCH (pull requests)
 ${RESOLVE_TOOLS}${TRUSTED_TOOLS}# The checkout does not persist credentials; the gh credential helper reads GH_TOKEN from the env at use time.
 gh auth setup-git
 git fetch origin "$DEFAULT_BRANCH"
@@ -31923,7 +31923,20 @@ if ! git show "origin/$DEFAULT_BRANCH:.factory/factory.mjs" > "$RUNNER_TEMP/fact
 fi
 ${CLI} validate-config --config "$RUNNER_TEMP/factory.yaml"
 # Before anything installs or runs: the workflow must have been rendered with these stack commands.
-${CLI} sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="\${FACTORY_COMMANDS:-}"
+if ! ${CLI} sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="\${FACTORY_COMMANDS:-}"; then
+  # A pull_request run uses the workflow of GitHub's merge of the pull request, which can be older than a re-install on
+  # the default branch. The run stops here, before any other step could say so: one comment per default branch tip.
+  if [[ "\${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "\${PR_BRANCH:-}" == factory/* ]]; then
+    TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
+    MARK="<!-- factory:old-workflow $TIP -->"
+    N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\\"$MARK\\"))] | length" || echo 0)"
+    if [ "\${N:-0}" = 0 ]; then
+      gh pr comment "$PR_NUMBER" --body "$MARK
+Factory stopped: the factory was installed again on $DEFAULT_BRANCH with other commands, and this run still had the workflow from before that. Nothing was run. A person with write access comments /factory to go on (such a run takes the workflow of $DEFAULT_BRANCH). If this stop comes back, merge $DEFAULT_BRANCH into this branch once: \\\`gh pr update-branch $PR_NUMBER\\\`; on a branch that is up to date, run the factory install again." > /dev/null || echo "::warning::could not post the comment"
+    fi
+  fi
+  exit 1
+fi
 `;
 var RESOLVE_SCRIPT = resolveScript(false);
 function resolveScript(dispatch) {
@@ -34903,7 +34916,7 @@ function prepSteps(config3, adapter, withStale) {
     {
       id: "config",
       name: "Take factory.yaml from the default branch",
-      env: { DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}", GH_TOKEN: "${{ github.token }}", FACTORY_COMMANDS: commandsFingerprint(config3) },
+      env: { DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}", GH_TOKEN: "${{ github.token }}", FACTORY_COMMANDS: commandsFingerprint(config3), PR_NUMBER: "${{ github.event.pull_request.number }}", PR_BRANCH: "${{ github.event.pull_request.head.ref }}" },
       run: CONFIG_SCRIPT
     },
     {
@@ -38929,7 +38942,7 @@ import { fileURLToPath as fileURLToPath2 } from "node:url";
 var import_yaml4 = __toESM(require_dist(), 1);
 import { execFile, spawn as spawn5 } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
-import { mkdirSync as mkdirSync8, readFileSync as readFileSync25, realpathSync as realpathSync5, rmSync as rmSync8, writeFileSync as writeFileSync11 } from "node:fs";
+import { mkdirSync as mkdirSync8, mkdtempSync as mkdtempSync6, readFileSync as readFileSync25, realpathSync as realpathSync5, rmSync as rmSync8, writeFileSync as writeFileSync11 } from "node:fs";
 import { tmpdir as osTmpdir } from "node:os";
 import { join as join21, resolve as resolve8, sep as sep4 } from "node:path";
 
@@ -39948,6 +39961,49 @@ async function remoteTip(git, branch) {
   const line = out.split("\n").find((l) => l.endsWith(`	refs/heads/${branch}`));
   return line ? line.split("	")[0] : null;
 }
+async function onTopOfBaseline(gitWith, tmp, branch, id, from, to) {
+  const git = gitWith({});
+  const record2 = `factory-evidence/${id}/baseline.json`;
+  const lines = async (args) => (await git(args)).split("\n").filter(Boolean);
+  const dir = mkdtempSync6(join21(tmp, "factory-idx-"));
+  try {
+    await git(["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "origin", `refs/heads/${branch}`]);
+    if ((await git(["rev-parse", "FETCH_HEAD"])).trim() !== to) return false;
+    const theirs = await lines(["rev-list", "--reverse", "--topo-order", `${from}..${to}`]);
+    let parent = from;
+    for (const c of theirs) {
+      const [parents, subject] = (await git(["log", "-1", "--format=%P%n%s", c])).split("\n");
+      const files = (await git(["diff-tree", "--no-commit-id", "--name-only", "-r", "--no-renames", "-z", c])).split("\0").filter(Boolean);
+      if (parents !== parent || subject !== `factory: evidence for ${id} (baseline)` || files.length !== 1 || files[0] !== record2) return false;
+      parent = c;
+    }
+    if (theirs.length === 0 || parent !== to) return false;
+    const blob = /^100644 blob ([0-9a-f]{40,64})\t/.exec(await git(["ls-tree", to, "--", record2]))?.[1];
+    if (blob === void 0) return false;
+    const head = (await git(["rev-parse", `refs/heads/${branch}`])).trim();
+    const ours = await lines(["rev-list", "--reverse", "--topo-order", `${from}..${head}`]);
+    parent = from;
+    let tip = to;
+    for (const c of ours) {
+      const [parents, name, email3, date5] = (await git(["log", "-1", "--format=%P%n%an%n%ae%n%aI", c])).split("\n");
+      if (parents !== parent) return false;
+      parent = c;
+      const g = gitWith({ GIT_INDEX_FILE: join21(dir, "index"), GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email3, GIT_AUTHOR_DATE: date5 });
+      await g(["read-tree", c]);
+      await g(["update-index", "--add", "--cacheinfo", `100644,${blob},${record2}`]);
+      const tree = (await g(["write-tree"])).trim();
+      tip = (await g(["commit-tree", tree, "-p", tip, "-m", (await git(["log", "-1", "--format=%B", c])).replace(/\n+$/, "")])).trim();
+    }
+    if (parent !== head || tip === to) return false;
+    await git(["update-ref", `refs/heads/${branch}`, tip, head]);
+  } catch {
+    return false;
+  } finally {
+    rmSync8(dir, { recursive: true, force: true });
+  }
+  await git(["reset", "-q"]).then(() => git(["checkout", "-q", "HEAD", "--", record2])).catch(() => "");
+  return true;
+}
 function nextStep(stage, config3, tier2) {
   const gates = requiredGates(config3, tier2);
   if (stage === "draft-spec" && gates.includes("spec")) return "spec approval (a person with write access adds the label factory:spec-approved)";
@@ -40325,7 +40381,9 @@ Factory-Local-Run: factory run`
     snap = snapshotGitConfig(env, tmp, [join21(commonDir, "config"), ...wtFiles], { gitDir, commonDir, workTree: path, memberGitDir });
     const hooksBefore = snapshotHooks(commonDir);
     const hardArgs = snap.args;
-    const hw = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(path, snap.env));
+    const snapEnv = snap.env;
+    const hwWith = (extra) => /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(path, { ...snapEnv, ...extra }));
+    const hw = hwWith({});
     const hrg = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(spawnGit(snap.env, path));
     git = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(top, snap.baseEnv));
     const reviewLog = `${path}.review-log.jsonl`;
@@ -40479,6 +40537,10 @@ ${r.output}
     } catch (e) {
       throw new Stop(`could not read ${branch} on GitHub: ${firstLine(e)}; nothing was pushed; ${kept}`);
     }
+    if (nowRemote !== startRemote && startRemote !== null && nowRemote !== null && await onTopOfBaseline(hwWith, tmp, branch, id, startRemote, nowRemote)) {
+      out(`CI recorded a baseline on ${branch} during the run; this run goes on top of it`);
+      startRemote = nowRemote;
+    }
     if (nowRemote !== startRemote) {
       throw new Stop(`the branch ${branch} changed on GitHub during the run (an agent push or another member); nothing more was pushed; check it on GitHub; ${kept}`);
     }
@@ -40601,7 +40663,7 @@ async function runCmd(argv) {
 
 // src/cli/run-format.ts
 import { createHash as createHash8 } from "node:crypto";
-import { lstatSync as lstatSync5, mkdtempSync as mkdtempSync6, readFileSync as readFileSync26, rmSync as rmSync9, writeFileSync as writeFileSync12 } from "node:fs";
+import { lstatSync as lstatSync5, mkdtempSync as mkdtempSync7, readFileSync as readFileSync26, rmSync as rmSync9, writeFileSync as writeFileSync12 } from "node:fs";
 import { tmpdir as tmpdir7 } from "node:os";
 import { join as join22 } from "node:path";
 var TIMEOUT_MS2 = 10 * 60 * 1e3;
@@ -40691,7 +40753,7 @@ async function runFormatCmd(argv) {
     protected: parseZList(readFileSync26(protectedFile, "utf8"))
   };
   const secrets = [...removed, ...secretValuesFrom(), ...cfg.deploy.secrets.map((n) => process.env[n] ?? "")];
-  const home = mkdtempSync6(join22(tmpdir7(), "factory-format-"));
+  const home = mkdtempSync7(join22(tmpdir7(), "factory-format-"));
   let r;
   try {
     r = await runOne(command, minimalEnv(home), secrets, timeoutMs);

@@ -55,6 +55,8 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -128,7 +130,18 @@ jobs:
             exit 1
           fi
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
-          node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
+          if ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"; then
+            if [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "${PR_BRANCH:-}" == factory/* ]]; then
+              TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
+              MARK="<!-- factory:old-workflow $TIP -->"
+              N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\"$MARK\"))] | length" || echo 0)"
+              if [ "${N:-0}" = 0 ]; then
+                gh pr comment "$PR_NUMBER" --body "$MARK
+          Factory stopped: the factory was installed again on $DEFAULT_BRANCH with other commands, and this run still had the workflow from before that. Nothing was run. A person with write access comments /factory to go on (such a run takes the workflow of $DEFAULT_BRANCH). If this stop comes back, merge $DEFAULT_BRANCH into this branch once: \`gh pr update-branch $PR_NUMBER\`; on a branch that is up to date, run the factory install again." > /dev/null || echo "::warning::could not post the comment"
+              fi
+            fi
+            exit 1
+          fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
@@ -2690,6 +2703,8 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -2763,7 +2778,18 @@ jobs:
             exit 1
           fi
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
-          node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
+          if ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"; then
+            if [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "${PR_BRANCH:-}" == factory/* ]]; then
+              TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
+              MARK="<!-- factory:old-workflow $TIP -->"
+              N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\"$MARK\"))] | length" || echo 0)"
+              if [ "${N:-0}" = 0 ]; then
+                gh pr comment "$PR_NUMBER" --body "$MARK
+          Factory stopped: the factory was installed again on $DEFAULT_BRANCH with other commands, and this run still had the workflow from before that. Nothing was run. A person with write access comments /factory to go on (such a run takes the workflow of $DEFAULT_BRANCH). If this stop comes back, merge $DEFAULT_BRANCH into this branch once: \`gh pr update-branch $PR_NUMBER\`; on a branch that is up to date, run the factory install again." > /dev/null || echo "::warning::could not post the comment"
+              fi
+            fi
+            exit 1
+          fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
@@ -6207,7 +6233,18 @@ jobs:
             exit 1
           fi
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
-          node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"
+          if ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"; then
+            if [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "${PR_BRANCH:-}" == factory/* ]]; then
+              TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
+              MARK="<!-- factory:old-workflow $TIP -->"
+              N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\"$MARK\"))] | length" || echo 0)"
+              if [ "${N:-0}" = 0 ]; then
+                gh pr comment "$PR_NUMBER" --body "$MARK
+          Factory stopped: the factory was installed again on $DEFAULT_BRANCH with other commands, and this run still had the workflow from before that. Nothing was run. A person with write access comments /factory to go on (such a run takes the workflow of $DEFAULT_BRANCH). If this stop comes back, merge $DEFAULT_BRANCH into this branch once: \`gh pr update-branch $PR_NUMBER\`; on a branch that is up to date, run the factory install again." > /dev/null || echo "::warning::could not post the comment"
+              fi
+            fi
+            exit 1
+          fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: restart
         name: Start the next run of the AI review (trusted)
