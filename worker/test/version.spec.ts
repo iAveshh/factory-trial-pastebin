@@ -37,8 +37,8 @@ test("only the exact /version pathname is special-cased", async () => {
 
 test("non-GET methods on /version keep their pre-change status codes", async () => {
   const ctx = createExecutionContext()
-  // baseline captured on the unchanged worker: POST 400, PUT 400, DELETE 404
-  const expected: Record<string, number> = { POST: 400, PUT: 400, DELETE: 404 }
+  // baseline captured on the unchanged worker: POST 400, PUT 400, DELETE 404, HEAD 404
+  const expected: Record<string, number> = { POST: 400, PUT: 400, DELETE: 404, HEAD: 404 }
   for (const [method, status] of Object.entries(expected)) {
     const resp = await workerFetch(ctx, new Request(`${BASE_URL}/version`, { method }))
     expect(resp.status, method).toStrictEqual(status)
