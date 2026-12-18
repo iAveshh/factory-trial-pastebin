@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Added a note that CORS headers apply as for /health, and that the test checks exact headers and body equals VERSION.",
     "at": "2026-12-18T14:49:23.347Z"
+  },
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T15:02:33.466Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE on the semver revision; added negative-sample checks of the pattern to the acceptance criteria.",
+    "at": "2026-12-18T15:02:46.814Z"
   }
 ]
