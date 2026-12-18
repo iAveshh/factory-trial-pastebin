@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: design matches code and parsers return numbers; added explicit non-GET method and /limits/ test expectations to the criteria.",
     "at": "2026-12-18T20:18:23.707Z"
+  },
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:21:55.061Z",
+    "advisorError": "advisor unavailable in non-interactive run"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE on revised spec; noted parseSize could return fractions, flagged for build to verify against shared/parsers; no spec change needed.",
+    "at": "2026-12-18T20:22:03.081Z"
   }
 ]
