@@ -69,6 +69,12 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     })
   }
+  if (request.method === "GET" && new URL(request.url).pathname === "/ping") {
+    return new Response("pong", {
+      status: 200,
+      headers: { "Content-Type": "text/plain;charset=UTF-8", "Cache-Control": "no-store" },
+    })
+  }
   if (request.method === "POST") {
     return await handlePostOrPut(request, env, ctx, false)
   } else if (request.method === "GET") {

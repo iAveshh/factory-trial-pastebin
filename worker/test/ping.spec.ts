@@ -24,7 +24,7 @@ test("/health and /version are unchanged", async () => {
   const ctx = createExecutionContext()
   const health = await workerFetch(ctx, new Request(`${BASE_URL}/health`))
   expect(health.status).toStrictEqual(200)
-  expect(((await health.json()) as { status: string }).status).toStrictEqual("ok")
+  expect((await health.json<{ status: string }>()).status).toStrictEqual("ok")
   const version = await workerFetch(ctx, new Request(`${BASE_URL}/version`))
   expect(await version.text()).toStrictEqual('{"version":"1.0.0"}')
 })
