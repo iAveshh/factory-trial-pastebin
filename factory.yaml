@@ -10,7 +10,7 @@ localModel: claude-sonnet-5-5
 stack:
   language: typescript
   testCommand: npm run test:factory
-  buildCommand: npm run typecheck
+  buildCommand: npm run check:factory
   # Dependency install, run by the workflow's trusted deps step with NO secrets (install scripts run repo code).
   installCommand: npx --yes pnpm@10 install --frozen-lockfile
 codeHost:

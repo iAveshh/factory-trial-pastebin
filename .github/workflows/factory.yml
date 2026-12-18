@@ -54,7 +54,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 799f6a81648170dd3f489e8daf973977422696bce4aa69c54df39c478428d8ac
+          FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -591,7 +591,7 @@ jobs:
           FACTORY_ANSWER_RUN: ${{ github.event_name == 'pull_request_review_comment' || (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/decide ')) }}
         run: |
           set -euo pipefail
-          PROJECT_COMMANDS='"npm run test:factory", "npm run typecheck", "npx --yes pnpm@10 install --frozen-lockfile"'
+          PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
           FORMAT_NOTE=''
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
@@ -2580,6 +2580,11 @@ jobs:
                 break
                 ;;
             esac
+            if [ -n "$ISSUE" ] && [[ "${FACTORY_TICKET_STOP:-}" =~ ^(blocked|parts)$ ]]; then
+              echo "::notice::ticket #$ISSUE: $FACTORY_TICKET_STOP (see the comment on the issue); the agent was not run"
+              DONE=1
+              break
+            fi
             if [ -n "$LOCAL_MODE" ]; then
               LRC=0
               local_stage "$STAGE" || LRC=$?
@@ -2603,11 +2608,6 @@ jobs:
             if [ -n "$ISSUE" ] && { [ -n "$TICKET_SNAP" ] || [ "$STAGE" = draft-spec ]; } && ! [[ "${FACTORY_TICKET_SIG:-}" =~ ^[0-9a-f]{64}$ ]]; then
               comment "Factory stopped: the ticket #$ISSUE could not be read, so no spec is drafted and nothing is checked against it. The agent was not run. Comment /factory on the pull request to try again (before there is one: remove the label factory from the ticket and add it again)."
               FAILED=1
-              break
-            fi
-            if [ -n "$ISSUE" ] && [[ "${FACTORY_TICKET_STOP:-}" =~ ^(blocked|parts)$ ]]; then
-              echo "::notice::ticket #$ISSUE: $FACTORY_TICKET_STOP (see the comment on the issue); the agent was not run"
-              DONE=1
               break
             fi
             if [ -n "$DEPS_STALE" ] && { [ "$STAGE" = build ] || [ "$STAGE" = verify ]; }; then
@@ -2689,7 +2689,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 799f6a81648170dd3f489e8daf973977422696bce4aa69c54df39c478428d8ac
+          FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -6133,7 +6133,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 799f6a81648170dd3f489e8daf973977422696bce4aa69c54df39c478428d8ac
+          FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
