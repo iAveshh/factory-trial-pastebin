@@ -1,5 +1,5 @@
 import { WorkerError } from "./common.js"
-import { ParseError } from "../shared/parsers.js"
+import { ParseError, parseExpiration, parseSize } from "../shared/parsers.js"
 import { VERSION } from "../shared/constants.js"
 
 import { handleOptions, corsWrapResponse } from "./handlers/handleCors.js"
@@ -68,6 +68,15 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     })
+  }
+  if (request.method === "GET" && new URL(request.url).pathname === "/limits") {
+    return new Response(
+      JSON.stringify({
+        maxExpirationSeconds: parseExpiration(env.MAX_EXPIRATION)!,
+        maxPasteBytes: parseSize(env.R2_MAX_ALLOWED)!,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
+    )
   }
   if (request.method === "POST") {
     return await handlePostOrPut(request, env, ctx, false)
