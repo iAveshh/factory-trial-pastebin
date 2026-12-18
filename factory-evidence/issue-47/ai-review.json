@@ -1,7 +1,7 @@
 {
-  "round": 1,
-  "codeSig": "88e10b0f0dfa70363c12c3938b47cfa59abb87b1331a6ad9ba5991b8510c301c",
-  "at": "2026-12-18T15:23:17.569Z",
+  "round": 2,
+  "codeSig": "ef5afdab868ad61763c2a5a17379217d2b411d1eb8f81cd8a635d3943e64a6b7",
+  "at": "2026-12-18T15:32:31.106Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -11,16 +11,15 @@
       "severity": "low",
       "file": "shared/constants.ts",
       "title": "CHAR_GEN line lost its space before '=' (formatting)",
-      "body": "The diff rewrites the unrelated CHAR_GEN line as `export const CHAR_GEN =\"ABC...\"`, removing the space after `=`. This is an unrelated edit and `pnpm fmt` (enforced by CI) will reject it.",
-      "status": "open",
-      "suggestion": "export const CHAR_GEN = \"ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678\""
+      "body": "F​ixed: the CHAR_GEN line is no longer in the diff.",
+      "status": "fixed"
     }
   ],
   "e2e": {
     "passed": 7,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -34,6 +33,19 @@
         "high": 0,
         "medium": 0,
         "low": 1,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "ef5afdab868ad61763c2a5a17379217d2b411d1eb8f81cd8a635d3943e64a6b7",
+      "at": "2026-12-18T15:32:31.106Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
         "decision": 0
       }
     }
