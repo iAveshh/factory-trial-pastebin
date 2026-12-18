@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T16:18:08.442Z",
+    "advisorError": "advisor not available in this harness (no advisor tool)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec matches worker/index.ts, VERSION in shared/constants.ts and health.spec.ts. Notes: the build must import VERSION in health.spec.ts; test scripts as named in the run prompt. No spec change needed.",
+    "at": "2026-12-18T16:18:10.813Z"
+  }
+]
