@@ -38,6 +38,19 @@ test("GET /limits follows a modified env", async () => {
   expect(body.maxPasteBytes).toStrictEqual(parseSize("1K"))
 })
 
+test("GET /limits answers 500 when a limit setting cannot be parsed", async () => {
+  const bad = [
+    { MAX_EXPIRATION: "garbage", R2_MAX_ALLOWED: "1K" },
+    { MAX_EXPIRATION: "2d", R2_MAX_ALLOWED: "garbage" },
+  ]
+  for (const override of bad) {
+    const ctx = createExecutionContext()
+    const resp = await worker.fetch(new Request(`${BASE_URL}/limits`), { ...env, ...override }, ctx)
+    expect(resp.status, JSON.stringify(override)).toStrictEqual(500)
+    expect(await resp.text()).not.toContain("null")
+  }
+})
+
 test("GET /limits ignores the query string", async () => {
   const ctx = createExecutionContext()
   const plain = await workerFetch(ctx, new Request(`${BASE_URL}/limits`))

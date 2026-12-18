@@ -70,11 +70,13 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
     })
   }
   if (request.method === "GET" && new URL(request.url).pathname === "/limits") {
+    const maxExpirationSeconds = parseExpiration(env.MAX_EXPIRATION)
+    const maxPasteBytes = parseSize(env.R2_MAX_ALLOWED)
+    if (maxExpirationSeconds === null || maxPasteBytes === null) {
+      throw new WorkerError(500, "server limits are misconfigured")
+    }
     return new Response(
-      JSON.stringify({
-        maxExpirationSeconds: parseExpiration(env.MAX_EXPIRATION)!,
-        maxPasteBytes: parseSize(env.R2_MAX_ALLOWED)!,
-      }),
+      JSON.stringify({ maxExpirationSeconds, maxPasteBytes }),
       { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
     )
   }
