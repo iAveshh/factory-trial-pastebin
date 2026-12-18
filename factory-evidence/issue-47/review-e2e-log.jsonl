@@ -1,4 +1,0 @@
-{"kind":"http","method":"GET","path":"/version","status":200,"time":"2026-12-18T15:21:57.823Z"}
-{"kind":"http","method":"GET","path":"/version?x=1","status":200,"time":"2026-12-18T15:21:58.424Z"}
-{"kind":"http","method":"GET","path":"/version/","status":404,"time":"2026-12-18T15:21:59.092Z"}
-{"kind":"http","method":"DELETE","path":"/version","status":404,"time":"2026-12-18T15:21:59.682Z"}
