@@ -24,5 +24,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all acceptance criteria map to tasks, test-first, only allowed commands. Minor note: the route-ordering test is brittle; the plan already allows dropping it. No changes made.",
     "at": "2026-12-18T23:29:57.783Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:38:38.962Z",
+    "advisorError": "advisor unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: diff matches spec, tests and lint pass, review and security evidence accurate; residual risk is a paste keyed ping becoming unreachable, accepted in the spec.",
+    "at": "2026-12-18T23:38:50.454Z"
   }
 ]
