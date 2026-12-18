@@ -1,4 +1,5 @@
-{"kind":"http","method":"GET","path":"/version","status":200,"time":"2026-12-18T15:31:27.592Z"}
-{"kind":"http","method":"GET","path":"/version?x=1","status":200,"time":"2026-12-18T15:31:26.024Z"}
-{"kind":"http","method":"GET","path":"/version/","status":404,"time":"2026-12-18T15:31:26.719Z"}
-{"kind":"http","method":"DELETE","path":"/version","status":404,"time":"2026-12-18T15:31:27.300Z"}
+{"kind":"http","method":"GET","path":"/version","status":200,"time":"2026-12-18T15:45:22.046Z"}
+{"kind":"http","method":"GET","path":"/version?x=1","status":200,"time":"2026-12-18T15:45:22.687Z"}
+{"kind":"http","method":"GET","path":"/version/","status":404,"time":"2026-12-18T15:45:23.429Z"}
+{"kind":"http","method":"DELETE","path":"/version","status":404,"time":"2026-12-18T15:45:24.059Z"}
+{"kind":"http","method":"HEAD","path":"/version","status":404,"time":"2026-12-18T15:45:24.662Z"}

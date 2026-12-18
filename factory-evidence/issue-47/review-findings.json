@@ -1,12 +1,3 @@
 {
-  "findings": [
-    {
-      "id": "f-1",
-      "severity": "low",
-      "file": "shared/constants.ts",
-      "title": "CHAR_GEN line lost its space before '=' (formatting)",
-      "body": "Fixed: the CHAR_GEN line is no longer in the diff.",
-      "status": "fixed"
-    }
-  ]
+  "findings": []
 }
