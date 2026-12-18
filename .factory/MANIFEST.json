@@ -1,17 +1,17 @@
 {
-  "cliSha256": "160e69f2bfef280453f0aba9187c9e3b07e24c02968b92649dc3d04ce3ef22eb",
+  "cliSha256": "7b060142f3a5a251a290e40f39f44b3f91a33b7bbfe9c9ba2b6efbfb62642478",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
-    ".claude/skills/factory-build/SKILL.md": "f89c9cdf9b878eaf10edef4a50bed63495cd1e3255f8ee001c3f0b981b8d0931",
+    ".claude/skills/factory-build/SKILL.md": "0026a4c7248b90ee8d4ee841580c379eff968098da13cdb31c37698b60dc874d",
     ".claude/skills/factory-checkpoint/SKILL.md": "78dd605154d5be713a75618f8870e9744467d66a05b36bfacaafe9e500fbd43a",
     ".claude/skills/factory-deploy/SKILL.md": "7040d887f1cfb7969a30ba820bfed838f84c01f18a8d8699dcd9fed4e6efbd40",
-    ".claude/skills/factory-intake/SKILL.md": "e9f70225788dbdc64db43a8b1019f77005eabd9a4a482ce16abffad8f90125b5",
-    ".claude/skills/factory-plan/SKILL.md": "4ac540807c454b788b2005e9c42f601a17f37db827fa01a855dde790fabfd59e",
-    ".claude/skills/factory-review/SKILL.md": "ec7841eebea2941a916e48a7de4bbe8b51d5f27e3b8594690d62f1bbc37c997e",
-    ".claude/skills/factory-verify/SKILL.md": "795f66d1c4f27f04af40d73ef7693267c5b43eb7665850c8a4dc5fdc225f3f46",
+    ".claude/skills/factory-intake/SKILL.md": "40939d8fad67ce29484e42593df86622e94c3176fd6563328a1c6af7cbc32a92",
+    ".claude/skills/factory-plan/SKILL.md": "6f0a984d1c82cc7e857027434f8e78a5dd15362c4df5dc6f4e65b099da41c8fe",
+    ".claude/skills/factory-review/SKILL.md": "f01844f90a51f875229ab761e5979451cd3b3061721d614bf15af06b4fb48a70",
+    ".claude/skills/factory-verify/SKILL.md": "3d23d9de565edc14137dcb9cd8e7cc317868d8847db1aeade9c35486bf4f9c58",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "ca1f020f2e92b6fb6f80a0fe7d79731255ad8457a05644939dc599272f2539d9",
-    ".github/workflows/factory.yml": "3bcc11bb22c32564d4b67b7607e51dbf731a832d3f00ffb48a4bb56871a98107"
+    ".github/workflows/factory.yml": "1e58063a6606660716e7dbef0d13461e2ed48a3f231ea2205ccb44033c76b5e9"
   },
   "harness": "claude-code",
   "thirdParty": [
