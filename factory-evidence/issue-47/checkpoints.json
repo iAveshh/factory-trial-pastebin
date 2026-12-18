@@ -24,5 +24,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE on the semver revision; added negative-sample checks of the pattern to the acceptance criteria.",
     "at": "2026-12-18T15:02:46.814Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T15:06:55.692Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS, all criteria mapped and order green. Tightened the /version/ assertion to a baseline status. Left formatting out because the factory formats the files, and npm run test:factory is the run-prompt command.",
+    "at": "2026-12-18T15:06:57.896Z"
   }
 ]
