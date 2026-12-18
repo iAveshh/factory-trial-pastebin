@@ -58,7 +58,7 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext):
 async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   // TODO: support HEAD method
   if (request.method === "GET" && new URL(request.url).pathname === "/health") {
-    return new Response('{"status":"ok"}', {
+    return new Response(JSON.stringify({ status: "ok", version: VERSION }), {
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     })

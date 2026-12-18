@@ -1,0 +1,33 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T16:18:08.442Z",
+    "advisorError": "advisor not available in this harness (no advisor tool)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec matches worker/index.ts, VERSION in shared/constants.ts and health.spec.ts. Notes: the build must import VERSION in health.spec.ts; test scripts as named in the run prompt. No spec change needed.",
+    "at": "2026-12-18T16:18:10.813Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: plan matches spec, tests first, all criteria mapped. No changes needed.",
+    "at": "2026-12-18T16:21:25.513Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: /health returns status and version from VERSION, tests and checks exit 0, no review or security findings",
+    "at": "2026-12-18T16:59:34.227Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: verified low-risk one-line change, tests pass, evidence complete, rollback is a revert",
+    "at": "2026-12-18T16:59:45.329Z"
+  }
+]
