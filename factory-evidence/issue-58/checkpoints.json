@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:20:54.402Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: status/body claim verified against index.ts, callers return result unchanged. Live-route CORS difference already disclosed in spec; no spec change needed.",
+    "at": "2026-12-18T20:21:09.831Z"
+  }
+]
