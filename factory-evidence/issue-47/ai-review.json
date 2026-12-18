@@ -1,0 +1,41 @@
+{
+  "round": 1,
+  "codeSig": "88e10b0f0dfa70363c12c3938b47cfa59abb87b1331a6ad9ba5991b8510c301c",
+  "at": "2026-12-18T15:23:17.569Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "f-1",
+      "severity": "low",
+      "file": "shared/constants.ts",
+      "title": "CHAR_GEN line lost its space before '=' (formatting)",
+      "body": "The diff rewrites the unrelated CHAR_GEN line as `export const CHAR_GEN =\"ABC...\"`, removing the space after `=`. This is an unrelated edit and `pnpm fmt` (enforced by CI) will reject it.",
+      "status": "open",
+      "suggestion": "export const CHAR_GEN = \"ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678\""
+    }
+  ],
+  "e2e": {
+    "passed": 7,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "88e10b0f0dfa70363c12c3938b47cfa59abb87b1331a6ad9ba5991b8510c301c",
+      "at": "2026-12-18T15:23:17.569Z",
+      "open": [
+        "shared/constants.ts\u0000CHAR_GEN line lost its space before '=' (formatting)"
+      ],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 1,
+        "decision": 0
+      }
+    }
+  ]
+}
