@@ -55,18 +55,20 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext):
   }
 }
 
+const JSON_NO_STORE_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store" }
+
 async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   // TODO: support HEAD method
   if (request.method === "GET" && new URL(request.url).pathname === "/health") {
     return new Response(JSON.stringify({ status: "ok", version: VERSION }), {
       status: 200,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      headers: JSON_NO_STORE_HEADERS,
     })
   }
   if (request.method === "GET" && new URL(request.url).pathname === "/version") {
     return new Response(JSON.stringify({ version: VERSION }), {
       status: 200,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      headers: JSON_NO_STORE_HEADERS,
     })
   }
   if (request.method === "GET" && new URL(request.url).pathname === "/limits") {
@@ -75,10 +77,10 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
     if (maxExpirationSeconds === null || maxPasteBytes === null) {
       throw new WorkerError(500, "server limits are misconfigured")
     }
-    return new Response(
-      JSON.stringify({ maxExpirationSeconds, maxPasteBytes }),
-      { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
-    )
+    return new Response(JSON.stringify({ maxExpirationSeconds, maxPasteBytes }), {
+      status: 200,
+      headers: JSON_NO_STORE_HEADERS,
+    })
   }
   if (request.method === "POST") {
     return await handlePostOrPut(request, env, ctx, false)
