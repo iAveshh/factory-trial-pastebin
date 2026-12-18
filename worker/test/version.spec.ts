@@ -15,7 +15,8 @@ test("GET /version answers 200 with a no-store JSON body", async () => {
   expect(resp.status).toStrictEqual(200)
   const text = await resp.text()
   expect(text).toStrictEqual('{"version":"1.0.0"}')
-  expect(JSON.parse(text).version).toStrictEqual(VERSION)
+  const body = JSON.parse(text) as { version: string }
+  expect(body.version).toStrictEqual(VERSION)
   expect(resp.headers.get("Cache-Control")).toStrictEqual("no-store")
   expect(resp.headers.get("Content-Type")).toStrictEqual("application/json")
 })
