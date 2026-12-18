@@ -1,0 +1,8 @@
+{"kind":"http","method":"GET","path":"/health","status":200,"time":"2026-12-18T17:03:08.356Z"}
+{"kind":"http","method":"GET","path":"/health?x=1","status":200,"time":"2026-12-18T17:03:09.046Z"}
+{"kind":"http","method":"GET","path":"/health/","status":404,"time":"2026-12-18T17:03:09.873Z"}
+{"kind":"http","method":"GET","path":"/healthz","status":404,"time":"2026-12-18T17:03:10.583Z"}
+{"kind":"http","method":"POST","path":"/health","status":400,"time":"2026-12-18T17:03:11.255Z"}
+{"kind":"http","method":"PUT","path":"/health","status":400,"time":"2026-12-18T17:03:11.921Z"}
+{"kind":"http","method":"DELETE","path":"/health","status":404,"time":"2026-12-18T17:03:12.648Z"}
+{"kind":"http","method":"GET","path":"/version","status":200,"time":"2026-12-18T17:03:13.312Z"}
