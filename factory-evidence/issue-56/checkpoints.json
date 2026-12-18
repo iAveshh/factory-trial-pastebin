@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:18:11.227Z",
+    "advisorError": "advisor not available in this harness run"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: design matches code and parsers return numbers; added explicit non-GET method and /limits/ test expectations to the criteria.",
+    "at": "2026-12-18T20:18:23.707Z"
+  }
+]
