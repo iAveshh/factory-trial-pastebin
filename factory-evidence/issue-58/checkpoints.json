@@ -37,5 +37,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: both 401 paths carry no-store, status and body unchanged, tests cover each path, recorded test run exit 0, no security concerns.",
     "at": "2026-12-18T20:36:17.863Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T21:13:20.169Z",
+    "advisorError": "advisor unavailable in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE. Evidence complete. Change limited to worker/pages/auth.ts and its test (Cache-Control no-store on basic-auth 401s). Nothing irreversible: no data, schema, dependency or secret changes; staging deploy from PR branch, single-commit rollback. Minor note: failed-auth 401 now skips corsWrapResponse (low impact, already in security.md).",
+    "at": "2026-12-18T21:13:36.897Z"
   }
 ]
