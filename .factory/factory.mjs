@@ -34172,9 +34172,22 @@ gate() {
   [ -n "$PR" ] || return 0
   tcli gate --repo "$GITHUB_REPOSITORY" --pr "$PR" --requesters "$REQUESTERS" --id "$ID" --tier "$TIER" --config "$FACTORY_CONFIG" --kind "$@" || echo "::warning::the $1 comment could not be posted"
 }
+# The commit a successful deploy.json on the tip names, when its code is not the tip's code; nothing otherwise (also when
+# the record or that commit cannot be read).
+deployed_older() {
+  local c sig
+  c="$({ fgit cat-file blob "refs/remotes/tip:factory-evidence/$ID/deploy.json" 2> /dev/null || true; } | node -e 'let r;try{r=JSON.parse(require("fs").readFileSync(0,"utf8"))}catch{}if(r&&r.success===true&&/^[0-9a-f]{40}$/.test(r.commit))process.stdout.write(r.commit)' || true)"
+  [[ "$c" =~ ^[0-9a-f]{40}$ ]] || return 0
+  sig="$(code_sig "$c" || true)"
+  if [[ "$sig" =~ ^[0-9a-f]{64}$ ]] && [ "$sig" != "$TIP_CODE" ]; then printf '%s' "$c"; fi
+}
 # The review-ready gate comments need the current code verified (M10).
 review_gate() {
-  if [ "$CODE_OK" = yes ] && [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]]; then gate "$1" --code "$TIP_CODE" --stage "$STAGE" --facts "$FACTS"; fi
+  local old=""
+  if [ "$CODE_OK" = yes ] && [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]]; then
+    if [ "$STAGE" = done ]; then old="$(deployed_older || true)"; fi
+    gate "$1" --code "$TIP_CODE" --stage "$STAGE" --facts "$FACTS" \${old:+--deployed "$old"}
+  fi
 }
 # A comment of factory text, then the requester's mentions.
 notify() {
@@ -40843,6 +40856,7 @@ function gateInputProblems(g) {
   if (g.tier !== void 0 && !["low", "medium", "high"].includes(g.tier)) out.push("--tier must be low, medium or high");
   if (g.code !== void 0 && g.code !== "unknown" && !/^[0-9a-f]{64}$/.test(g.code)) out.push("--code must be a CODE SIG or unknown");
   if (g.stage !== void 0 && !STAGES.includes(g.stage)) out.push("--stage must be a stage name");
+  if (g.deployed !== void 0 && !/^[0-9a-f]{40}$/.test(g.deployed)) out.push("--deployed must be a commit");
   if (g.id !== void 0 && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(g.id)) out.push("--id must be a change id");
   return out;
 }
@@ -40892,7 +40906,7 @@ ${q}`}`);
       const key = reviewKey(g.code ?? "unknown");
       if (has(key)) return "skipped";
       const failed = await askReview();
-      const next = g.stage === "deploy" ? "It is ready for review; the deploy job runs next." : g.stage === "await-deploy-approval" ? "It is ready for review; the deploy waits for its approval (see the comment that follows)." : "Nothing else waits on the factory: it is ready for review and merge.";
+      const next = g.stage === "deploy" ? "It is ready for review; the deploy job runs next." : g.stage === "await-deploy-approval" ? "It is ready for review; the deploy waits for its approval (see the comment that follows)." : g.stage === "done" && g.deployed !== void 0 ? `It is ready for review and merge. The deployed code is older: commit ${g.deployed.slice(0, 12)} was deployed, and the code changed after that (a fix, or a merge of the default branch). A change deploys once, so the code verified here is not deployed. If a fix made after the deploy must be deployed, open a follow-up ticket.` : "Nothing else waits on the factory: it is ready for review and merge.";
       return post(`${key}
 Change verified (code ${g.code ?? "unknown"}). ${next}${failed}`);
     }
@@ -41093,7 +41107,8 @@ async function gateCmd(argv) {
     sig: { type: "string" },
     record: { type: "string" },
     planned: { type: "boolean" },
-    doc: { type: "string" }
+    doc: { type: "string" },
+    deployed: { type: "string" }
   });
   const kind = required2(v, "kind");
   if (!GATE_KINDS.includes(kind)) throw new UsageError(`--kind must be one of ${GATE_KINDS.join(", ")}`);
@@ -41101,7 +41116,7 @@ async function gateCmd(argv) {
   const gh = client(required2(v, "repo"));
   const str = (k) => typeof v[k] === "string" && v[k] !== "" ? v[k] : void 0;
   const g = { kind, pr, requesters: (str("requesters") ?? "").split(" ").filter(Boolean) };
-  for (const k of ["at", "tier", "code", "stage", "id"]) if (str(k) !== void 0) g[k] = str(k);
+  for (const k of ["at", "tier", "code", "stage", "id", "deployed"]) if (str(k) !== void 0) g[k] = str(k);
   if (kind === "await-review") {
     const cfg = config2(v);
     g.reviewers = cfg.reviewers;
