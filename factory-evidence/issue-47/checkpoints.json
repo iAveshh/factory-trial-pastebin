@@ -37,5 +37,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS, all criteria mapped and order green. Tightened the /version/ assertion to a baseline status. Left formatting out because the factory formats the files, and npm run test:factory is the run-prompt command.",
     "at": "2026-12-18T15:06:57.896Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: tests and typecheck pass, all acceptance criteria covered by tests, security review clean, one stray formatting change fixed.",
+    "at": "2026-12-18T15:18:43.754Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, low-risk change, tests and security review clean.",
+    "at": "2026-12-18T15:18:55.935Z"
   }
 ]
