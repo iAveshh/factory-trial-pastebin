@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:26:46.469Z",
+    "advisorError": "advisor unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec complete, testable, consistent with existing /health and /version routes. Minor optional notes (POST fallthrough) left unchanged.",
+    "at": "2026-12-18T23:26:53.886Z"
+  }
+]
