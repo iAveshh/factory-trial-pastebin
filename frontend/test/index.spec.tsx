@@ -1,5 +1,6 @@
 import { describe, it, vi, expect, beforeAll, afterEach, afterAll } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { VERSION } from "../../shared/constants.js"
 import { PasteBin } from "../pages/PasteBin.js"
 import { HljsProvider } from "../utils/highlight-client.js"
 import { renamePastedFile } from "../components/PasteFileConfirmModal.js"
@@ -276,6 +277,25 @@ describe("Pastebin", () => {
     expect(renamed.type).toStrictEqual("image/png")
     const named = new File(["x"], "diagram.png", { type: "image/png" })
     expect(renamePastedFile(named, now)).toBe(named)
+  })
+
+  it("shows the service version in the footer", () => {
+    render(<PasteBin config={__WRANGLER_CONFIG__} />)
+    const footer = screen.getByRole("contentinfo")
+    const el = within(footer).getByText(`v${VERSION}`)
+    expect(el.tagName).toBe("P")
+    expect(el.querySelector("a")).toBeNull()
+
+    const tos = within(footer).getByRole("link", { name: "Terms & Conditions" })
+    const repo = within(footer).getByRole("link", { name: "Repository" })
+    expect(tos).toHaveAttribute("href", `${__WRANGLER_CONFIG__.DEPLOY_URL}/doc/tos`)
+    expect(repo).toHaveAttribute("href", __WRANGLER_CONFIG__.REPO)
+    expect(tos.parentElement).not.toBe(el)
+
+    expect(el.className).not.toMatch(/\b(absolute|fixed|sticky)\b/)
+    expect(el.className).not.toMatch(
+      /\btext-(?:\[|(?:black|white|(?:red|blue|green|gray|grey|slate|zinc|neutral|stone|yellow|orange|amber|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose)-\d))/,
+    )
   })
 
   it("refuse illegal settings", async () => {
