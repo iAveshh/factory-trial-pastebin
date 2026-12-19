@@ -1,6 +1,6 @@
 import { expect, test, it, describe, beforeEach, afterEach } from "vitest"
 import { areBlobsEqual, BASE_URL, genRandomBlob, upload, uploadExpectStatus, workerFetch } from "./testUtils.js"
-import { encodeBasicAuth, decodeBasicAuth } from "../pages/auth.js"
+import { encodeBasicAuth, decodeBasicAuth, verifyAuth } from "../pages/auth.js"
 import { createExecutionContext, env } from "cloudflare:test"
 import { hashSync } from "bcrypt-ts"
 
@@ -95,6 +95,49 @@ describe("basic auth", () => {
     for (const page of ["/doc/api", "/doc/tos", "/doc/curl"]) {
       expect((await workerFetch(ctx, `${BASE_URL}${page}`)).status, `visiting ${page}`).toStrictEqual(200)
     }
+  })
+
+  it("verifyAuth: missing header returns 401 with no-store", async () => {
+    const resp = verifyAuth(new Request(BASE_URL), env)
+    expect(resp).not.toBeNull()
+    expect(resp!.status).toStrictEqual(401)
+    expect(resp!.headers.get("Cache-Control")).toStrictEqual("no-store")
+    expect(resp!.headers.get("WWW-Authenticate")).toStrictEqual('Basic charset="UTF-8"')
+    expect(await resp!.text()).toStrictEqual("HTTP basic auth is required")
+  })
+
+  it("verifyAuth: wrong password returns 401 with no-store", async () => {
+    const resp = verifyAuth(new Request(BASE_URL, { headers: wrongAuthHeader }), env)
+    expect(resp).not.toBeNull()
+    expect(resp!.status).toStrictEqual(401)
+    expect(resp!.headers.get("Cache-Control")).toStrictEqual("no-store")
+    expect(resp!.headers.has("WWW-Authenticate")).toStrictEqual(false)
+    expect(await resp!.text()).toStrictEqual("Error 401: incorrect passwd for basic auth\n")
+  })
+
+  it("verifyAuth: unknown username returns 401 with no-store", async () => {
+    const resp = verifyAuth(new Request(BASE_URL, { headers: { Authorization: encodeBasicAuth("nobody", "x") } }), env)
+    expect(resp).not.toBeNull()
+    expect(resp!.status).toStrictEqual(401)
+    expect(resp!.headers.get("Cache-Control")).toStrictEqual("no-store")
+    expect(resp!.headers.has("WWW-Authenticate")).toStrictEqual(false)
+    expect(await resp!.text()).toStrictEqual("Error 401: incorrect passwd for basic auth\n")
+  })
+
+  it("verifyAuth: correct password returns null", () => {
+    expect(verifyAuth(new Request(BASE_URL, { headers: authHeader }), env)).toBeNull()
+  })
+
+  it("verifyAuth: empty BASIC_AUTH returns null", () => {
+    env.BASIC_AUTH = {}
+    expect(verifyAuth(new Request(BASE_URL), env)).toBeNull()
+  })
+
+  it("wrong password through fetch keeps 401 body and adds no-store", async () => {
+    const resp = await workerFetch(ctx, new Request(BASE_URL, { headers: wrongAuthHeader }))
+    expect(resp.status).toStrictEqual(401)
+    expect(resp.headers.get("Cache-Control")).toStrictEqual("no-store")
+    expect(await resp.text()).toStrictEqual("Error 401: incorrect passwd for basic auth\n")
   })
 
   it("should delete without auth", async () => {

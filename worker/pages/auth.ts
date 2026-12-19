@@ -23,7 +23,7 @@ export function decodeBasicAuth(encodedString: string): {
 
 // return null if auth passes or is not required,
 // return auth page if auth is required
-// throw WorkerError if auth failed
+// return a 401 response (Cache-Control: no-store) if auth failed
 // TODO: only allow hashed passwd
 export function verifyAuth(request: Request, env: Env): Response | null {
   // pass auth if 'BASIC_AUTH' is not present
@@ -38,7 +38,10 @@ export function verifyAuth(request: Request, env: Env): Response | null {
   if (request.headers.has("Authorization")) {
     const { username, password } = decodeBasicAuth(request.headers.get("Authorization")!)
     if (!passwdMap.has(username) || !compareSync(password, passwdMap.get(username)!)) {
-      throw new WorkerError(401, "incorrect passwd for basic auth")
+      return new Response("Error 401: incorrect passwd for basic auth\n", {
+        status: 401,
+        headers: { "Cache-Control": "no-store" },
+      })
     } else {
       return null
     }
@@ -48,6 +51,7 @@ export function verifyAuth(request: Request, env: Env): Response | null {
       headers: {
         // Prompts the user for credentials.
         "WWW-Authenticate": 'Basic charset="UTF-8"',
+        "Cache-Control": "no-store",
       },
     })
   }

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:20:54.402Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: status/body claim verified against index.ts, callers return result unchanged. Live-route CORS difference already disclosed in spec; no spec change needed.",
+    "at": "2026-12-18T20:21:09.831Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:28:37.405Z",
+    "advisorError": "advisor not available in this run"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: plan matches spec and code. Non-blocking notes: pnpm vs npm (kept npm run, as the run prompt requires); no change made.",
+    "at": "2026-12-18T20:28:38.764Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:36:03.978Z",
+    "advisorError": "advisor unavailable in this harness; using reviewer subagent"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: both 401 paths carry no-store, status and body unchanged, tests cover each path, recorded test run exit 0, no security concerns.",
+    "at": "2026-12-18T20:36:17.863Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T21:13:20.169Z",
+    "advisorError": "advisor unavailable in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE. Evidence complete. Change limited to worker/pages/auth.ts and its test (Cache-Control no-store on basic-auth 401s). Nothing irreversible: no data, schema, dependency or secret changes; staging deploy from PR branch, single-commit rollback. Minor note: failed-auth 401 now skips corsWrapResponse (low impact, already in security.md).",
+    "at": "2026-12-18T21:13:36.897Z"
+  }
+]
