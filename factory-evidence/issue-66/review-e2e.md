@@ -1,8 +1,8 @@
 # E2E
-Exercised GET / and a screenshot (review-e2e-1.png) of the running app.
-- Criterion 1: pass. Footer contains `<p class="text-sm">v1.0.0</p>`.
-- Criterion 2: pass. Separate `<p>`; the links keep their hrefs.
-- Criterion 3: pass. Only `text-sm`, with inherited colour.
-- Criterion 4: pass. Block-level paragraph, no positioning classes.
-- Criterion 5: pass by diff review. The new test covers the display and the class checks (not run here).
-- Criterion 6: pass by diff review. Only PasteBin.tsx changed among the pages.
+
+1. PASS: GET / footer contains `<p class="text-sm">v1.0.0</p>`; matches GET /version (1.0.0). Screenshot review-e2e-1.png.
+2. PASS: version is its own `<p>`, separate from the links paragraph; both links keep their hrefs.
+3. PASS: class `text-sm` only, inherits colour; readable.
+4. PASS: block-level `<p>`, no absolute/fixed positioning; screenshot shows it centred below links.
+5. PASS: the new test in index.spec.tsx covers the above (diff review).
+6. PASS: only PasteBin.tsx and the test changed; live and display pages untouched.
