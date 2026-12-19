@@ -9,11 +9,11 @@
       "id": "f-1",
       "severity": "medium",
       "file": "shared/test/flakyOnce.spec.ts",
+      "line": 1,
       "title": "Intentionally flaky test is part of the change",
       "body": "This test fails the first time on a machine and passes afterwards (it writes a marker file in tmpdir). It is unrelated to /ping, makes CI non-deterministic and is marked 'Removed before the merge'. It must not be merged; the change also does not mention it in the spec or plan.",
-      "status": "open",
       "suggestion": "Delete shared/test/flakyOnce.spec.ts from the branch before merge.",
-      "line": 1
+      "status": "open"
     }
   ],
   "bodyOnly": [],
@@ -66,5 +66,9 @@
         "decision": 0
       }
     }
-  ]
+  ],
+  "fixNoop": {
+    "codeSig": "6c789150d72f8694865a087d09b4737dc01fb18d6f72c89facd00530f1adccad",
+    "at": "2026-12-19T00:15:08.650Z"
+  }
 }
