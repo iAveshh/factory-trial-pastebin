@@ -24,5 +24,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria map to tasks, test-first order sound. Kept npm run test:factory/check:factory and no format step, as the run rules require; no plan change needed.",
     "at": "2026-12-19T00:49:29.058Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: diff matches spec, tests and lint pass, no security findings; only browser rendering at 375px/dark theme unverified.",
+    "at": "2026-12-19T00:57:34.671Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, change is additive frontend-only and revertible; only browser rendering unverified (cosmetic).",
+    "at": "2026-12-19T00:57:54.274Z"
   }
 ]
