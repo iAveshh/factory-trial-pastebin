@@ -208,6 +208,7 @@ jobs:
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
           if ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"; then
             if [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "${PR_BRANCH:-}" == factory/* ]]; then
+              echo "told=1" >> "$GITHUB_OUTPUT"
               TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
               MARK="<!-- factory:old-workflow $TIP -->"
               N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\"$MARK\"))] | length" || echo 0)"
@@ -241,8 +242,11 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@1.57.0
-          "$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install --with-deps chromium
+          if ! npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@1.65.2 \
+            || ! "$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install --with-deps chromium; then
+            rm -rf -- "${RUNNER_TEMP:?}/factory-tools"
+            echo "::warning::the reviewer's browser (Playwright 1.65.2) could not be installed; the AI review takes no screenshots in this run"
+          fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
@@ -463,6 +467,20 @@ jobs:
             echo "FACTORY_BRANCH=$BR"
             echo "FACTORY_LOCAL=$LOCAL"
           } >> "$GITHUB_ENV"
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: early
+        name: Say that the run stopped early
+        if: failure() && steps.resolve.outcome == 'skipped' && steps.config.outputs.told != '1'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N="${PR_NUMBER:-$ISSUE_NUMBER}"
+          if [[ "$N" =~ ^[0-9]+$ ]]; then
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "<!-- factory:stopped -->
+          Factory stopped before it reached this change: a step that prepares the runner failed ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Nothing was run. To try again, comment /factory on the pull request; before there is one, remove the label factory from the ticket and add it again."
+          fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: ticket
         name: Fetch ticket text to a file
@@ -3195,6 +3213,7 @@ jobs:
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
           if ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"; then
             if [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "${PR_BRANCH:-}" == factory/* ]]; then
+              echo "told=1" >> "$GITHUB_OUTPUT"
               TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
               MARK="<!-- factory:old-workflow $TIP -->"
               N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\"$MARK\"))] | length" || echo 0)"
@@ -3437,6 +3456,20 @@ jobs:
             echo "FACTORY_BRANCH=$BR"
             echo "FACTORY_LOCAL=$LOCAL"
           } >> "$GITHUB_ENV"
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: early
+        name: Say that the run stopped early
+        if: failure() && steps.resolve.outcome == 'skipped' && steps.config.outputs.told != '1'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N="${PR_NUMBER:-$ISSUE_NUMBER}"
+          if [[ "$N" =~ ^[0-9]+$ ]]; then
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "<!-- factory:stopped -->
+          Factory stopped before it reached this change: a step that prepares the runner failed ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Nothing was run. To try again, comment /factory on the pull request; before there is one, remove the label factory from the ticket and add it again."
+          fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: ticket
         name: Fetch ticket text to a file
@@ -8122,6 +8155,7 @@ jobs:
           node $RUNNER_TEMP/factory-trusted.mjs validate-config --config "$RUNNER_TEMP/factory.yaml"
           if ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="${FACTORY_COMMANDS:-}"; then
             if [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "${PR_BRANCH:-}" == factory/* ]]; then
+              echo "told=1" >> "$GITHUB_OUTPUT"
               TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
               MARK="<!-- factory:old-workflow $TIP -->"
               N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\"$MARK\"))] | length" || echo 0)"

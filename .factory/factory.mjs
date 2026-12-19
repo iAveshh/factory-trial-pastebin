@@ -31978,6 +31978,7 @@ if ! ${CLI} sign-in-check --config "$RUNNER_TEMP/factory.yaml" --commands="\${FA
   # A pull_request run uses the workflow of GitHub's merge of the pull request, which can be older than a re-install on
   # the default branch. The run stops here, before any other step could say so: one comment per default branch tip.
   if [[ "\${PR_NUMBER:-}" =~ ^[0-9]+$ ]] && [[ "\${PR_BRANCH:-}" == factory/* ]]; then
+    echo "told=1" >> "$GITHUB_OUTPUT"
     TIP="$(git rev-parse "origin/$DEFAULT_BRANCH")"
     MARK="<!-- factory:old-workflow $TIP -->"
     N="$(gh pr view "$PR_NUMBER" --json comments --jq "[.comments[].body | select(contains(\\"$MARK\\"))] | length" || echo 0)"
@@ -32176,11 +32177,20 @@ ${TRUSTED_TOOLS}export GH_REPO="$GITHUB_REPOSITORY"
 export GH_CONFIG_DIR="$(mktemp -d "$RUNNER_TEMP/gh.XXXXXX")"
 ${CLI} review restart --change "$CHANGE" --stage "$AI_STAGE" --outcome "$JOB_OUTCOME" --iterations-used "$ITERATIONS" --max-iterations ${MAX_ITERATIONS} --out-of-time "$OUT_OF_TIME" --ref "$DEFAULT_BRANCH" --config "$RUNNER_TEMP/factory.yaml"
 `;
-var PLAYWRIGHT_VERSION = "1.57.0";
+var PLAYWRIGHT_VERSION = "1.65.2";
 var REVIEW_TOOLS_SCRIPT = `set -euo pipefail
 cd "$RUNNER_TEMP"
-npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION}
-"$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install --with-deps chromium
+if ! npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} \\
+  || ! "$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install --with-deps chromium; then
+  rm -rf -- "\${RUNNER_TEMP:?}/factory-tools"
+  echo "::warning::the reviewer's browser (Playwright ${PLAYWRIGHT_VERSION}) could not be installed; the AI review takes no screenshots in this run"
+fi
+`;
+var EARLY_FAILURE_SCRIPT = `N="\${PR_NUMBER:-$ISSUE_NUMBER}"
+if [[ "$N" =~ ^[0-9]+$ ]]; then
+  gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "<!-- factory:stopped -->
+Factory stopped before it reached this change: a step that prepares the runner failed ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Nothing was run. To try again, comment /factory on the pull request; before there is one, remove the label factory from the ticket and add it again."
+fi
 `;
 var HEALTH_SCRIPT = `set -euo pipefail
 git show "origin/$DEFAULT_BRANCH:.factory/factory.mjs" > "$RUNNER_TEMP/factory-trusted.mjs"
@@ -35111,6 +35121,13 @@ function prepSteps(config3, adapter, withStale) {
         GATE_CHANGE: "${{ needs.gate.outputs.change }}"
       },
       run: resolveScript(dispatch)
+    },
+    {
+      id: "early",
+      name: "Say that the run stopped early",
+      if: "failure() && steps.resolve.outcome == 'skipped' && steps.config.outputs.told != '1'",
+      env: { PR_NUMBER: "${{ github.event.pull_request.number }}", ISSUE_NUMBER: "${{ github.event.issue.number }}", GH_TOKEN: "${{ github.token }}" },
+      run: EARLY_FAILURE_SCRIPT
     },
     {
       id: "ticket",
@@ -39052,7 +39069,7 @@ async function reviewScreenshot(argv, deps = {}) {
     playwrightDir = realpathSync4(resolve7(pw));
     repo = realpathSync4(process.cwd());
   } catch {
-    throw new UsageError(`--playwright not found: ${pw}`);
+    throw new UsageError(fromEnv ? "the browser is not installed in this run (its install failed, see the workflow logs): review without screenshots, and say in e2e.md that the browser checks did not run" : `--playwright not found: ${pw}`);
   }
   if (playwrightDir === repo || playwrightDir.startsWith(repo + sep3)) throw new UsageError("--playwright must be outside the repository");
   assertNotBlocked();
