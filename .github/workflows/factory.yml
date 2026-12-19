@@ -25,12 +25,59 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-concurrency:
-  group: factory-${{ (github.event_name == 'pull_request_review_comment' && !(github.event_name == 'pull_request_review_comment' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'factory/') && github.event.sender.type != 'Bot' && github.event.comment.in_reply_to_id && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) && format('ignored-{0}', github.run_id)) || github.event_name == 'schedule' && 'health' || github.event.pull_request.head.ref || (github.event.inputs.change && format('factory/{0}', github.event.inputs.change)) || (github.event.issue.pull_request && format('pr-{0}', github.event.issue.number)) || format('factory/issue-{0}', github.event.issue.number) }}
-  cancel-in-progress: false
 jobs:
-  run:
+  gate:
     if: (github.event_name == 'issues' && github.event.label.name == 'factory' && github.event.sender.type != 'Bot') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.sender.type != 'Bot' && (github.event.action == 'synchronize' || startsWith(github.event.label.name, 'factory:'))) || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.sender.type != 'Bot' && startsWith(github.event.comment.body, '/factory') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) || (github.event_name == 'pull_request_review_comment' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'factory/') && github.event.sender.type != 'Bot' && github.event.comment.in_reply_to_id && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.sender.type != 'Bot' && startsWith(github.event.comment.body, '/decide ') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) || (github.event_name == 'workflow_dispatch')
+    permissions:
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      change: ${{ steps.gate.outputs.change }}
+    steps:
+      - id: gate
+        name: Find the change this event belongs to
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_CHANGE: ${{ github.event.inputs.change }}
+        run: |
+          set -euo pipefail
+          BRANCH_RE='^factory/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$'
+          NUM_RE='^[0-9]+$'
+          REF=""
+          case "$EVENT_NAME" in
+            issues) if [[ "$ISSUE_NUMBER" =~ $NUM_RE ]]; then REF="factory/issue-$ISSUE_NUMBER"; fi ;;
+            pull_request | pull_request_review_comment) REF="$PR_HEAD_REF" ;;
+            issue_comment)
+              if [[ "$ISSUE_NUMBER" =~ $NUM_RE ]]; then
+                for n in 1 2 3; do
+                  RC=0
+                  INFO="$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/pulls/$ISSUE_NUMBER" --jq '(.head.repo.full_name // "") + " " + .head.ref')" || RC=$?
+                  if [ "$RC" -eq 0 ]; then break; fi
+                  if [ "$n" -eq 3 ]; then echo "::error::pull request #$ISSUE_NUMBER could not be read; nothing was run. Comment /factory to try again."; exit 1; fi
+                  sleep "$((n * 5))"
+                done
+                if [ "${INFO%% *}" = "$GITHUB_REPOSITORY" ]; then REF="${INFO#* }"; fi
+              fi
+              ;;
+            workflow_dispatch) REF="factory/${DISPATCH_CHANGE:-}" ;;
+          esac
+          if [[ "$REF" =~ $BRANCH_RE ]]; then
+            echo "change=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::this event belongs to no factory change; nothing is run"
+          fi
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+  run:
+    needs: gate
+    if: needs.gate.outputs.change != ''
+    concurrency:
+      group: factory/${{ needs.gate.outputs.change }}
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -54,7 +101,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
+          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -184,6 +231,19 @@ jobs:
           npm install -g @anthropic-ai/claude-code@2.1.319
           node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: review-tools
+        name: Install the reviewer browser (outside the repository)
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        env:
+          NPM_CONFIG_USERCONFIG: /dev/null
+          NPM_CONFIG_GLOBALCONFIG: /nonexistent/factory-npmrc
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/factory-tools/browsers
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install --with-deps chromium
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
         env:
@@ -195,6 +255,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           DISPATCH_CHANGE: ${{ github.event.inputs.change }}
+          GATE_CHANGE: ${{ needs.gate.outputs.change }}
         run: |
           set -euo pipefail
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
@@ -337,6 +398,10 @@ jobs:
             ID="${BASH_REMATCH[1]}"
           fi
           [[ "$ID" =~ $ID_RE ]] || skip "invalid change id"
+          if [ "$ID" != "${GATE_CHANGE:-}" ]; then
+            echo "::error::this job was queued for another change than factory/$ID; nothing was run"
+            exit 1
+          fi
           BR="factory/$ID"
           if [ "$EVENT_NAME" = issue_comment ]; then
             K="$(node $RUNNER_TEMP/factory-trusted.mjs command classify --repo "$GITHUB_REPOSITORY" --pr "$PR" --comment "${COMMENT_ID:-0}")" || K=failed
@@ -681,12 +746,14 @@ jobs:
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
+          FACTORY_PLAYWRIGHT_DIR: ${{ runner.temp }}/factory-tools/node_modules/playwright
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/factory-tools/browsers
           FACTORY_ANSWER_RUN: ${{ github.event_name == 'pull_request_review_comment' || (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/decide ')) }}
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
           [ "${FACTORY_LOCAL:-0}" = 1 ] || [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
-          FORMAT_NOTE=''
+          FORMAT_NOTE=' Formatting: the factory formats the change'\''s files after the build and verify runs; do not plan a formatting step, and do not list formatting as unverified.'
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
             echo "::error::trusted tool paths are missing (the config step resolves them)"
             exit 1
@@ -1299,6 +1366,118 @@ jobs:
             TESTS_RAN=1
             return "$rc"
           }
+          FMT_STOP="the work tree could not be brought back to the code of factory/$ID after the format command; stopping (an unknown tree is never tested or committed)"
+          declare -A FMT_SET=()
+          FMT_COMMITTED=""
+          FMT_AGAIN=""
+          format_to() {
+            local idx f p
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index" || return 1
+            f="$(mktemp "$RUNNER_TEMP/fmtu.XXXXXX")" || return 1
+            GIT_INDEX_FILE="$idx" fgit read-tree "$1" || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit ls-files -z -- . ':(exclude)factory-evidence' \
+              | GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit checkout-index -f -q -z --stdin || return 1
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit ls-files -z --others --exclude-standard --directory -- . ':(exclude)factory-evidence' > "$f" || return 1
+            while IFS= read -r -d '' p; do
+              find -P "./${p%/}" \( -type d -o -type f \) -exec chmod u+rwX {} + 2> /dev/null || true
+            done < "$f"
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit clean -ffdq -- . ':(exclude)factory-evidence' || return 1
+            worktree_code_is "$1"
+          }
+          format_in_set() {
+            local f p
+            f="$(mktemp "$RUNNER_TEMP/fmtd.XXXXXX")" || return 1
+            fgit diff --name-only --no-renames -z "$RTIP" "$1" > "$f" || return 1
+            while IFS= read -r -d '' p; do
+              [ -n "${FMT_SET[$p]+x}" ] || return 1
+            done < "$f"
+          }
+          format_touched_set() {
+            local idx f p
+            idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index" || return 0
+            f="$(mktemp "$RUNNER_TEMP/fmtw.XXXXXX")" || return 0
+            GIT_INDEX_FILE="$idx" fgit read-tree "$RTIP" || return 0
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit update-index -q --refresh > /dev/null || true
+            GIT_INDEX_FILE="$idx" GIT_WORK_TREE="$WORKTREE" fgit diff-files --name-only -z -- . ':(exclude)factory-evidence' > "$f" || return 0
+            while IFS= read -r -d '' p; do
+              [ -z "${FMT_SET[$p]+x}" ] || return 0
+            done < "$f"
+            return 1
+          }
+          fmt_reverify() {
+            [ "$STAGE" = verify ] && [ "$FMT_AGAIN" = 1 ] || return 1
+            FMT_AGAIN=used
+            echo "format: stage verify runs again, on the formatted code"
+          }
+          format_take() {
+            local mode="$1" p="$2" blob
+            [[ "$mode" =~ ^100(644|755)$ ]] || return 1
+            [ "$(fgit ls-tree -z "$RTIP" -- "$p" | tr '\0' '\n')" = "$mode blob $(fgit rev-parse -q --verify "$RTIP:$p")"$'\t'"$p" ] || return 1
+            if [ -L "$p" ] || [ ! -f "$p" ] || [ "$(realpath -e -- "$p")" != "$WORKTREE/$p" ]; then return 1; fi
+            if [ "$mode" = 100755 ]; then [ -x "$p" ] || return 1; else [ ! -x "$p" ] || return 1; fi
+            blob="$(fgit hash-object -w --no-filters --stdin < "$p")" || return 2
+            GIT_INDEX_FILE="$3" fgit update-index --cacheinfo "$mode,$blob,$p" || return 2
+          }
+          trusted_format() {
+            local d rc=0 target="$RTIP" idx tree commit e m ok=1 r
+            FMT_COMMITTED=""
+            FMT_SET=()
+            d="$(mktemp -d "$RUNNER_TEMP/fmt.XXXXXX")" || { echo "::warning::the format step was skipped: no temporary folder"; return 0; }
+            printf '%s\0' "${PROTECTED[@]}" > "$d/protected"
+            if ! { fgit cat-file -e "$BASE_SHA^{commit}" 2> /dev/null || fgit fetch -q --no-tags "$ORIGIN_URL" "$BASE_SHA"; } \
+              || ! fgit ls-tree -r -z "$RTIP" > "$d/tree" \
+              || ! fgit diff --name-only --no-renames -z "$BASE_SHA...$RTIP" -- . ':(exclude)factory-evidence' > "$d/changed"; then
+              echo "::warning::the format step was skipped: the files of the change could not be read from factory/$ID"
+              return 0
+            fi
+            while IFS= read -r -d '' e; do FMT_SET["$e"]=1; done < "$d/changed"
+            if ! hide_evidence; then
+              echo "::warning::the format step was skipped: the evidence folder could not be hidden"
+              unhide_evidence || exit 1
+              return 0
+            fi
+            rf_snap
+            for _factory_n in GH_TOKEN GITHUB_TOKEN ${UNSET_FOR_TESTS:-}; do printf '%s\0' "${!_factory_n:-}"; done |
+              ( unset GH_TOKEN GITHUB_TOKEN ${UNSET_FOR_TESTS:-}; tcli run-format --config "$FACTORY_CONFIG" --tree-file "$d/tree" --changed-file "$d/changed" --protected-file "$d/protected" --keep-out "$d/keep" --message-out "$d/msg" --redact-fd 3 3<&0 < /dev/null ) || rc=1
+            tools_dirty
+            rf_restore || true
+            unhide_evidence || { echo "::error::could not put the evidence folder back"; exit 1; }
+            if [ "$rc" -ne 0 ] || [ ! -f "$d/keep" ]; then
+              echo "::warning::the format command failed or timed out (see its output above); nothing was formatted, and the run goes on with the unformatted code"
+            elif worktree_code_is "$RTIP"; then
+              echo "format: the code of the change was already formatted"
+            else
+              idx="$(mktemp -d "$RUNNER_TEMP/idx.XXXXXX")/index"
+              GIT_INDEX_FILE="$idx" fgit read-tree "$RTIP" || ok=""
+              while [ -n "$ok" ] && IFS= read -r -d '' e; do
+                r=0
+                format_take "${e%% *}" "${e#* }" "$idx" || r=$?
+                if [ "$r" -eq 2 ]; then ok=""; fi
+              done < "$d/keep"
+              if [ -z "$ok" ] || ! tree="$(GIT_INDEX_FILE="$idx" fgit write-tree)" || ! format_in_set "$tree" \
+                || ! fgit diff --quiet "$RTIP" "$tree" -- "${PROTECTED[@]}" factory-evidence factory-work; then
+                echo "::warning::the formatted files could not be taken safely; nothing was formatted, and the run goes on with the unformatted code"
+              elif [ "$tree" = "$(fgit rev-parse "$RTIP^{tree}")" ]; then
+                if format_touched_set; then
+                  echo "::warning::the format command changed the change's files only in ways the factory does not keep (deleted files, symlinks or modes); nothing was formatted"
+                else
+                  echo "format: the format command changed only files outside the change; they were restored, nothing to commit"
+                fi
+              elif ! IFS= read -r m < "$d/msg" || [[ "$m" != "format: "* ]] || ! commit="$(printf '%s\n' "$m" | GIT_AUTHOR_NAME=factory-bot GIT_AUTHOR_EMAIL=factory-bot@users.noreply.github.com \
+                GIT_COMMITTER_NAME=factory-bot GIT_COMMITTER_EMAIL=factory-bot@users.noreply.github.com fgit commit-tree "$tree" -p "$RTIP")"; then
+                echo "::warning::the format commit could not be made; nothing was formatted, and the run goes on with the unformatted code"
+              elif ! fgit push -q --force-with-lease="refs/heads/factory/$ID:$RTIP" "$ORIGIN_URL" "$commit:refs/heads/factory/$ID"; then
+                echo "::warning::the format commit could not be pushed (a concurrent push to factory/$ID?); nothing was formatted, and the run goes on with the unformatted code"
+              else
+                target="$commit"
+                FMT_COMMITTED=1
+                echo "format: the formatted files of the change were committed as $commit"
+              fi
+            fi
+            format_to "$target" || { echo "::error::$FMT_STOP"; exit 1; }
+            [ "$target" != "$RTIP" ] || return 0
+            { tgit fetch -q --no-tags "$FR" "$target" && tgit update-ref "refs/remotes/origin/factory/$ID" "$target" && tgit reset -q --mixed "$target"; } || { echo "::error::$FMT_STOP"; exit 1; }
+          }
           fetch_tip() {
             RTIP=""
             fresh_repo
@@ -1874,6 +2053,10 @@ jobs:
               echo "::error::no agent runs for a locally run change"
               return 1
             fi
+            if [ "$stage" = verify ] && [ -e "$EV/checkpoints.json" ] && ! tcli checkpoint drop --change "$ID" --id pre-deploy --config "$FACTORY_CONFIG" > /dev/null; then
+              comment "Factory stopped: $EV/checkpoints.json on factory/$ID cannot be read as a list of checkpoints (it was changed by hand or by the agent). The agent was not run. Restore the file from an earlier commit of the branch, or delete it, and comment /factory."
+              return 1
+            fi
             guard_before || return 1
             records_save || return 1
             work_open || return 1
@@ -1943,6 +2126,7 @@ jobs:
             TESTED_SIG=""
             TESTS_FAILED=""
             SYNC_FAILED=""
+            FMT_COMMITTED=""
             if [ "$stage" = build ] || [ "$stage" = verify ]; then
               if ! sync_to_pushed; then
                 SYNC_FAILED=1
@@ -1952,10 +2136,16 @@ jobs:
               fi
               built=1
               if [ "$stage" = build ] && { [ "$bad" -ne 0 ] || ! branch_has_code; }; then built=""; fi
+              if [ -z "$SYNC_FAILED" ] && [ -n "$built" ]; then trusted_format; fi
               if [ "$stage" = verify ]; then tested_code; fi
               if [ "$stage" = verify ] && [ -n "${DEPS_STALE:-}" ]; then
                 TESTED_SIG=""
                 echo "::warning::$DEFAULT_BRANCH was merged in this job and the dependencies could not be installed again; no verification is recorded"
+              fi
+              if [ "$stage" = verify ] && [ -n "$FMT_COMMITTED" ]; then
+                TESTED_SIG=""
+                echo "format: a format commit was made after the verify run reviewed the code; no verification is recorded for this run"
+                [ -n "$FMT_AGAIN" ] || FMT_AGAIN=1
               fi
 
               if [ -z "$built" ]; then
@@ -2013,7 +2203,8 @@ jobs:
               comment "Factory: the verification record of stage $stage was cleared: $FORGED_WHY."
             fi
             if [ "$stage" = verify ] && [ "${PERSIST_VCODE:-none}" = none ]; then
-              if [ -n "${DEPS_STALE:-}" ]; then why="$DEFAULT_BRANCH was merged in this job and stack.installCommand failed afterwards, so the tests ran on the dependencies of the earlier code"
+              if [ -n "$FMT_COMMITTED" ]; then why="the factory's format step committed formatting changes after the verify run reviewed the code, so that review does not cover them; verify runs again on the formatted code"
+              elif [ -n "${DEPS_STALE:-}" ]; then why="$DEFAULT_BRANCH was merged in this job and stack.installCommand failed afterwards, so the tests ran on the dependencies of the earlier code"
               elif [ -n "${PERSIST_FORGED:-}" ]; then why="$FORGED_WHY"
               elif [ -n "${LINKS_BAD:-}" ]; then why="the tree has a symlink that resolves into factory-evidence/, or a symlink inside it ($LINKS_BAD); remove it (code must not reach the evidence folder) and push again"
               elif [ -n "$TESTS_FAILED" ]; then why="the trusted tests failed (see factory-evidence/$ID/test-output.txt)"
@@ -2218,6 +2409,7 @@ jobs:
             TESTED_SIG=""
             TESTS_FAILED=""
             SYNC_FAILED=""
+            FMT_COMMITTED=""
             if ! sync_to_pushed; then
               comment "Factory stopped: the work tree could not be brought to the code pushed to factory/$ID, so the local $stage run was not tested. Comment /factory to try again."
               return 1
@@ -2238,7 +2430,9 @@ jobs:
               comment "Factory stopped: the local build run left no code on factory/$ID; it is not counted as built. Run the stage locally again: node .factory/factory.mjs run $ID"
               return 1
             fi
+            trusted_format
             if [ "$stage" = verify ]; then tested_code; fi
+            if [ "$stage" = verify ] && [ -n "$FMT_COMMITTED" ]; then TESTED_SIG=""; fi
 
             if ! trusted_tests; then
               TESTED_SIG=""
@@ -2246,6 +2440,10 @@ jobs:
               echo "::warning::tests failed or produced no result; recorded in test-result.json"
             fi
             local_persist "$stage" "$RTIP" || return 1
+            if [ "$stage" = verify ] && [ -n "$FMT_COMMITTED" ]; then
+              comment "Factory: the factory's format step committed formatting changes to the code the local verify run reviewed, so that review does not cover them and no verification was recorded. Run the stage locally again: node .factory/factory.mjs run $ID"
+              return 2
+            fi
             if [ "$stage" != verify ] && [ -n "${PERSIST_FORGED:-}" ]; then
               comment "Factory: the verification record of stage $stage was cleared: a commit pushed while CI checked the local run carries a Factory-Verified-Code line (or that range could not be read)."
             fi
@@ -2484,13 +2682,17 @@ jobs:
             printf '%s' "$f"
           }
           cmd_done() {
-            local changed=yes
+            local changed=yes at="$PERSISTED" c
             if [ "$HUMAN_FIX" = 1 ]; then
               [ "${PERSIST_CODE:-}" != "$TIP_CODE" ] || changed=no
+              if [ "$changed" = yes ]; then
+                c="$(FR=""; trap - EXIT; { fresh_repo && fgit fetch -q --no-tags "$ORIGIN_URL" "$PERSISTED" && base_full; } > /dev/null 2>&1 && fgit log -1 --format=%H "$PERSISTED" --not "$BASE_SHA" -- . ':(exclude)factory-evidence' 2> /dev/null || true; rm -rf -- "${FR:-/nonexistent}")"
+                if [[ "$c" =~ ^[0-9a-f]{40}$ ]]; then at="$c"; fi
+              fi
             elif [ "$(sha256sum < "$EV/${STAGE#draft-}.md" 2> /dev/null || true)" = "$CMD_SUM" ]; then changed=no; fi
             LAST=""
             if [[ "$PERSISTED" =~ ^[0-9a-f]{40}$ ]]; then
-              tcli command done --repo "$GITHUB_REPOSITORY" --pr "$PR" --kind "${CMD%% *}" --comment "${CMD#* }" --commit "$PERSISTED" --changed "$changed" --threads "$CMD_IN/threads.json" || echo "::warning::the answer to the /factory command could not be posted"
+              tcli command done --repo "$GITHUB_REPOSITORY" --pr "$PR" --kind "${CMD%% *}" --comment "${CMD#* }" --commit "$at" --changed "$changed" --threads "$CMD_IN/threads.json" || echo "::warning::the answer to the /factory command could not be posted"
             fi
             CMD=""
             CMD_IN=""
@@ -2523,7 +2725,7 @@ jobs:
                 UPD=merged
                 if ! fgit push -q --force-with-lease="refs/heads/factory/$ID:$RTIP" "$ORIGIN_URL" "$c:refs/heads/factory/$ID"; then
                   [ "$(own_sha)" = "$RTIP" ] || return 0
-                  comment "Factory stopped: the merge of $DEFAULT_BRANCH into factory/$ID could not be pushed (GitHub refuses workflow file changes pushed with the job token). The agent was not run. Merge $DEFAULT_BRANCH into factory/$ID yourself and push."
+                  comment "Factory stopped: the merge of $DEFAULT_BRANCH into factory/$ID could not be pushed (a refusal or a lost connection, see the workflow logs). The agent was not run. Comment /factory to try again, or merge $DEFAULT_BRANCH into factory/$ID yourself and push."
                   UPD=stop
                   return 0
                 fi
@@ -2533,6 +2735,7 @@ jobs:
                 tcli update done --repo "$GITHUB_REPOSITORY" --pr "$PR" --change "$ID" --default-branch "$DEFAULT_BRANCH" --commit "$c" --reason "$why" --behind "$n" --verified "$CODE_OK" || echo "::warning::the update comment could not be posted"
                 ;;
               conflicts) UPD=wait ;;
+              "refused posted") UPD=stop COMMENTED=1 ;;
               refused) UPD=stop ;;
             esac
             if [ -n "$cmd" ] && [ "$UPD" != merged ]; then
@@ -2783,8 +2986,10 @@ jobs:
               if [ "$LRC" -eq 2 ]; then DONE=1; else FAILED=1; fi
               break
             fi
+            if [ "$STAGE" != "$LAST" ] && [ "$FMT_AGAIN" = 1 ]; then FMT_AGAIN=used; fi
+            if [ "$STAGE" = ai-fix ]; then FMT_AGAIN=""; fi
             if [ "$STAGE" = ai-review ] && [ "$LAST" = ai-review ] && [ "$(ai_answers_sig)" != "$AI_REVIEWED" ]; then LAST=""; fi
-            if [ "$STAGE" = "$LAST" ]; then
+            if [ "$STAGE" = "$LAST" ] && ! fmt_reverify; then
               echo "::error::stage $STAGE repeated without progress"
               node -e 'const E=process.env;const S=Object.entries(E).filter(([k,v])=>v&&v.length>=4&&(/TOKEN|KEY|SECRET|PASSWORD/.test(k)||k===E.FACTORY_CREDENTIAL_ENV)).flatMap((e)=>[e[1],JSON.stringify(e[1]).slice(1,-1)]);const red=(t)=>{const m=[];for(const v of S)for(let i=t.indexOf(v);i>=0;i=t.indexOf(v,i+1))m.push([i,i+v.length]);m.sort((a,b)=>a[0]-b[0]);let o="",at=0;for(const [a,b] of m){if(b<=at)continue;if(a>=at)o+=t.slice(at,a)+"[REDACTED]";at=b}return o+t.slice(at)};const say=(s)=>console.log("agent: "+red(String(s)).replace(/##\[|::|[\u0000-\u001f]/g," ").slice(0,300));const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));const what=(i)=>i?i.command||i.path||i.filePath||i.file_path||i.name||JSON.stringify(i):"";const c=[];let last="";for(const x of o){const p=x.part;if(x.type==="tool_use"&&p&&p.state)c.push(p.tool+" "+p.state.status+" "+what(p.state.input)+(p.state.error?" -> "+p.state.error:""));if(x.type==="text"&&p&&p.text)last=p.text;for(const d of x.permission_denials||[])c.push(d.tool_name+" refused "+what(d.tool_input));if(typeof x.result==="string")last=x.result}for(const l of c.slice(-40))say(l);say("said: "+(last||"nothing"))' "$LAST_RESULT" 2> /dev/null || echo "agent: no readable output"
               comment "Factory stopped: stage $STAGE did not advance after a run."
@@ -2853,8 +3058,14 @@ jobs:
           path: ${{ runner.temp }}/factory-evidence-artifact
           if-no-files-found: ignore
   deploy:
-    needs: run
+    needs:
+      - gate
+      - run
     if: needs.run.outputs.stage == 'deploy'
+    concurrency:
+      group: factory/${{ needs.gate.outputs.change }}
+      cancel-in-progress: false
+      queue: max
     environment: staging
     permissions:
       contents: write
@@ -2877,7 +3088,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
+          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -3018,6 +3229,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           DISPATCH_CHANGE: ${{ github.event.inputs.change }}
+          GATE_CHANGE: ${{ needs.gate.outputs.change }}
         run: |
           set -euo pipefail
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
@@ -3160,6 +3372,10 @@ jobs:
             ID="${BASH_REMATCH[1]}"
           fi
           [[ "$ID" =~ $ID_RE ]] || skip "invalid change id"
+          if [ "$ID" != "${GATE_CHANGE:-}" ]; then
+            echo "::error::this job was queued for another change than factory/$ID; nothing was run"
+            exit 1
+          fi
           BR="factory/$ID"
           if [ "$EVENT_NAME" = issue_comment ]; then
             K="$(node $RUNNER_TEMP/factory-trusted.mjs command classify --repo "$GITHUB_REPOSITORY" --pr "$PR" --comment "${COMMENT_ID:-0}")" || K=failed
@@ -4316,6 +4532,7 @@ jobs:
             comment "Factory stopped: nothing was deployed (see the workflow logs). Either the deploy environment has no required reviewers or its protection rules could not be read: add required reviewers to it, or set deploy.approval: label in factory.yaml on the default branch. Or deploy.environment changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
           fi
+          PREDEPLOY=1
           [ -n "$PR" ] || { echo "::error::no pull request for $ID; refusing to deploy"; exit 1; }
           extract_trusted
           effective_tier
@@ -4326,6 +4543,11 @@ jobs:
           fi
           compute_facts
           compute_stage
+          if [ "$STAGE" = done ] && [ -n "${PREDEPLOY:-}" ]; then
+            echo "::notice::factory/$ID was already deployed by an earlier job; nothing to do"
+            echo "FACTORY_SKIP=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ "$STAGE" != deploy ]; then
             echo "::error::next-stage is $STAGE, not deploy; refusing"
             exit 1
@@ -5416,6 +5638,10 @@ jobs:
             LAST_RESULT="$result"
             if [ -n "${LOCAL_MODE:-}" ]; then
               echo "::error::no agent runs for a locally run change"
+              return 1
+            fi
+            if [ "$stage" = verify ] && [ -e "$EV/checkpoints.json" ] && ! tcli checkpoint drop --change "$ID" --id pre-deploy --config "$FACTORY_CONFIG" > /dev/null; then
+              comment "Factory stopped: $EV/checkpoints.json on factory/$ID cannot be read as a list of checkpoints (it was changed by hand or by the agent). The agent was not run. Restore the file from an earlier commit of the branch, or delete it, and comment /factory."
               return 1
             fi
             guard_before || return 1
@@ -7721,6 +7947,11 @@ jobs:
           fi
           compute_facts
           compute_stage
+          if [ "$STAGE" = done ] && [ -n "${PREDEPLOY:-}" ]; then
+            echo "::notice::factory/$ID was already deployed by an earlier job; nothing to do"
+            echo "FACTORY_SKIP=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ "$STAGE" != deploy ]; then
             echo "::error::next-stage is $STAGE, not deploy; refusing"
             exit 1
@@ -7786,7 +8017,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 22d503ea38f066ea60cb538ef29c2f769829ed6de5f1af03f2612683c8191946
+          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

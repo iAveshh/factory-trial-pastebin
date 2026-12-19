@@ -270,3 +270,6 @@ If error occurs, the worker returns status code different from `101`:
 ## GET `/ping`
 
 Returns the text `pong` with `Cache-Control: no-store`, for load balancers that compare a fixed string.
+## GET `/limits`
+
+Returns `maxExpirationSeconds` and `maxPasteBytes` as JSON with `Cache-Control: no-store`.
