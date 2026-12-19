@@ -71,6 +71,12 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       headers: JSON_NO_STORE_HEADERS,
     })
   }
+  if (request.method === "GET" && new URL(request.url).pathname === "/ping") {
+    return new Response("pong", {
+      status: 200,
+      headers: { "Content-Type": "text/plain;charset=UTF-8", "Cache-Control": "no-store" },
+    })
+  }
   if (request.method === "GET" && new URL(request.url).pathname === "/limits") {
     const maxExpirationSeconds = parseExpiration(env.MAX_EXPIRATION)
     const maxPasteBytes = parseSize(env.R2_MAX_ALLOWED)

@@ -267,6 +267,10 @@ If error occurs, the worker returns status code different from `101`:
 - `426`: the request is not a WebSocket upgrade.
 - `503`: the channel already has 64 peers.
 
+## GET `/ping`
+
+Returns the text `pong` with `Cache-Control: no-store`, for load balancers that compare a fixed string.
+
 ## GET `/limits`
 
 Returns `maxExpirationSeconds` and `maxPasteBytes` as JSON with `Cache-Control: no-store`.

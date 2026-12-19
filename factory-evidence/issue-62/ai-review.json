@@ -1,0 +1,94 @@
+{
+  "round": 5,
+  "codeSig": "0730f4a26ca00c4920f17a1d5d5aa466b557fad59185b4efb0c38adee57ac64c",
+  "at": "2026-12-19T00:53:19.519Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "file": "PR description",
+      "title": "Intentionally flaky test is part of the change",
+      "body": "On shared/test/flakyOnce.spec.ts:1 (not a file this change touches):\n\nThe flaky test file is no longer in the changed files or the diff; it has been removed.",
+      "status": "fixed"
+    }
+  ],
+  "e2e": {
+    "passed": 6,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "6bc058315c147d07a2edf7d9555cffb99f1972080cec1773dcf3989c0c311e99",
+      "at": "2026-12-18T23:40:16.201Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "dc7c2c7c5d9ec4814e12a1361999b5f7034774c6c0a479e0f77bdcf47e1485cd",
+      "at": "2026-12-19T00:09:38.538Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "6c789150d72f8694865a087d09b4737dc01fb18d6f72c89facd00530f1adccad",
+      "at": "2026-12-19T00:13:37.759Z",
+      "open": [
+        "shared/test/flakyOnce.spec.ts\u0000Intentionally flaky test is part of the change"
+      ],
+      "serious": [
+        "shared/test/flakyOnce.spec.ts\u0000Intentionally flaky test is part of the change"
+      ],
+      "counts": {
+        "high": 0,
+        "medium": 1,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 4,
+      "codeSig": "a48258335f9d033e98175feceddc9d046845cf1a85dfb0fee6845ecb17c14ca2",
+      "at": "2026-12-19T00:19:32.091Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 5,
+      "codeSig": "0730f4a26ca00c4920f17a1d5d5aa466b557fad59185b4efb0c38adee57ac64c",
+      "at": "2026-12-19T00:53:19.519Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}
