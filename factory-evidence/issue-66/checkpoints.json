@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-19T00:46:13.978Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS (minor). Applied: extend existing shared/constants import, no muted-foreground token so inherit colour, test asserts no positioning/fixed colour classes. Layout checked by markup review only.",
+    "at": "2026-12-19T00:46:33.390Z"
+  }
+]
