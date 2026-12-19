@@ -25,12 +25,59 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-concurrency:
-  group: factory-${{ (github.event_name == 'pull_request_review_comment' && !(github.event_name == 'pull_request_review_comment' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'factory/') && github.event.sender.type != 'Bot' && github.event.comment.in_reply_to_id && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) && format('ignored-{0}', github.run_id)) || github.event_name == 'schedule' && 'health' || github.event.pull_request.head.ref || (github.event.inputs.change && format('factory/{0}', github.event.inputs.change)) || (github.event.issue.pull_request && format('pr-{0}', github.event.issue.number)) || format('factory/issue-{0}', github.event.issue.number) }}
-  cancel-in-progress: false
 jobs:
-  run:
+  gate:
     if: (github.event_name == 'issues' && github.event.label.name == 'factory' && github.event.sender.type != 'Bot') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.sender.type != 'Bot' && (github.event.action == 'synchronize' || startsWith(github.event.label.name, 'factory:'))) || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.sender.type != 'Bot' && startsWith(github.event.comment.body, '/factory') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) || (github.event_name == 'pull_request_review_comment' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'factory/') && github.event.sender.type != 'Bot' && github.event.comment.in_reply_to_id && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.sender.type != 'Bot' && startsWith(github.event.comment.body, '/decide ') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')) || (github.event_name == 'workflow_dispatch')
+    permissions:
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      change: ${{ steps.gate.outputs.change }}
+    steps:
+      - id: gate
+        name: Find the change this event belongs to
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_CHANGE: ${{ github.event.inputs.change }}
+        run: |
+          set -euo pipefail
+          BRANCH_RE='^factory/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$'
+          NUM_RE='^[0-9]+$'
+          REF=""
+          case "$EVENT_NAME" in
+            issues) if [[ "$ISSUE_NUMBER" =~ $NUM_RE ]]; then REF="factory/issue-$ISSUE_NUMBER"; fi ;;
+            pull_request | pull_request_review_comment) REF="$PR_HEAD_REF" ;;
+            issue_comment)
+              if [[ "$ISSUE_NUMBER" =~ $NUM_RE ]]; then
+                for n in 1 2 3; do
+                  RC=0
+                  INFO="$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/pulls/$ISSUE_NUMBER" --jq '(.head.repo.full_name // "") + " " + .head.ref')" || RC=$?
+                  if [ "$RC" -eq 0 ]; then break; fi
+                  if [ "$n" -eq 3 ]; then echo "::error::pull request #$ISSUE_NUMBER could not be read; nothing was run. Comment /factory to try again."; exit 1; fi
+                  sleep "$((n * 5))"
+                done
+                if [ "${INFO%% *}" = "$GITHUB_REPOSITORY" ]; then REF="${INFO#* }"; fi
+              fi
+              ;;
+            workflow_dispatch) REF="factory/${DISPATCH_CHANGE:-}" ;;
+          esac
+          if [[ "$REF" =~ $BRANCH_RE ]]; then
+            echo "change=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::this event belongs to no factory change; nothing is run"
+          fi
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+  run:
+    needs: gate
+    if: needs.gate.outputs.change != ''
+    concurrency:
+      group: factory/${{ needs.gate.outputs.change }}
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -195,6 +242,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           DISPATCH_CHANGE: ${{ github.event.inputs.change }}
+          GATE_CHANGE: ${{ needs.gate.outputs.change }}
         run: |
           set -euo pipefail
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
@@ -337,6 +385,10 @@ jobs:
             ID="${BASH_REMATCH[1]}"
           fi
           [[ "$ID" =~ $ID_RE ]] || skip "invalid change id"
+          if [ "$ID" != "${GATE_CHANGE:-}" ]; then
+            echo "::error::this job was queued for another change than factory/$ID; nothing was run"
+            exit 1
+          fi
           BR="factory/$ID"
           if [ "$EVENT_NAME" = issue_comment ]; then
             K="$(node $RUNNER_TEMP/factory-trusted.mjs command classify --repo "$GITHUB_REPOSITORY" --pr "$PR" --comment "${COMMENT_ID:-0}")" || K=failed
@@ -1874,6 +1926,10 @@ jobs:
               echo "::error::no agent runs for a locally run change"
               return 1
             fi
+            if [ "$stage" = verify ] && [ -e "$EV/checkpoints.json" ] && ! tcli checkpoint drop --change "$ID" --id pre-deploy --config "$FACTORY_CONFIG" > /dev/null; then
+              comment "Factory stopped: $EV/checkpoints.json on factory/$ID cannot be read as a list of checkpoints (it was changed by hand or by the agent). The agent was not run. Restore the file from an earlier commit of the branch, or delete it, and comment /factory."
+              return 1
+            fi
             guard_before || return 1
             records_save || return 1
             work_open || return 1
@@ -2484,13 +2540,17 @@ jobs:
             printf '%s' "$f"
           }
           cmd_done() {
-            local changed=yes
+            local changed=yes at="$PERSISTED" c
             if [ "$HUMAN_FIX" = 1 ]; then
               [ "${PERSIST_CODE:-}" != "$TIP_CODE" ] || changed=no
+              if [ "$changed" = yes ]; then
+                c="$(FR=""; trap - EXIT; { fresh_repo && fgit fetch -q --no-tags "$ORIGIN_URL" "$PERSISTED" && base_full; } > /dev/null 2>&1 && fgit log -1 --format=%H "$PERSISTED" --not "$BASE_SHA" -- . ':(exclude)factory-evidence' 2> /dev/null || true; rm -rf -- "${FR:-/nonexistent}")"
+                if [[ "$c" =~ ^[0-9a-f]{40}$ ]]; then at="$c"; fi
+              fi
             elif [ "$(sha256sum < "$EV/${STAGE#draft-}.md" 2> /dev/null || true)" = "$CMD_SUM" ]; then changed=no; fi
             LAST=""
             if [[ "$PERSISTED" =~ ^[0-9a-f]{40}$ ]]; then
-              tcli command done --repo "$GITHUB_REPOSITORY" --pr "$PR" --kind "${CMD%% *}" --comment "${CMD#* }" --commit "$PERSISTED" --changed "$changed" --threads "$CMD_IN/threads.json" || echo "::warning::the answer to the /factory command could not be posted"
+              tcli command done --repo "$GITHUB_REPOSITORY" --pr "$PR" --kind "${CMD%% *}" --comment "${CMD#* }" --commit "$at" --changed "$changed" --threads "$CMD_IN/threads.json" || echo "::warning::the answer to the /factory command could not be posted"
             fi
             CMD=""
             CMD_IN=""
@@ -2523,7 +2583,7 @@ jobs:
                 UPD=merged
                 if ! fgit push -q --force-with-lease="refs/heads/factory/$ID:$RTIP" "$ORIGIN_URL" "$c:refs/heads/factory/$ID"; then
                   [ "$(own_sha)" = "$RTIP" ] || return 0
-                  comment "Factory stopped: the merge of $DEFAULT_BRANCH into factory/$ID could not be pushed (GitHub refuses workflow file changes pushed with the job token). The agent was not run. Merge $DEFAULT_BRANCH into factory/$ID yourself and push."
+                  comment "Factory stopped: the merge of $DEFAULT_BRANCH into factory/$ID could not be pushed (a refusal or a lost connection, see the workflow logs). The agent was not run. Comment /factory to try again, or merge $DEFAULT_BRANCH into factory/$ID yourself and push."
                   UPD=stop
                   return 0
                 fi
@@ -2533,6 +2593,7 @@ jobs:
                 tcli update done --repo "$GITHUB_REPOSITORY" --pr "$PR" --change "$ID" --default-branch "$DEFAULT_BRANCH" --commit "$c" --reason "$why" --behind "$n" --verified "$CODE_OK" || echo "::warning::the update comment could not be posted"
                 ;;
               conflicts) UPD=wait ;;
+              "refused posted") UPD=stop COMMENTED=1 ;;
               refused) UPD=stop ;;
             esac
             if [ -n "$cmd" ] && [ "$UPD" != merged ]; then
@@ -2853,8 +2914,14 @@ jobs:
           path: ${{ runner.temp }}/factory-evidence-artifact
           if-no-files-found: ignore
   deploy:
-    needs: run
+    needs:
+      - gate
+      - run
     if: needs.run.outputs.stage == 'deploy'
+    concurrency:
+      group: factory/${{ needs.gate.outputs.change }}
+      cancel-in-progress: false
+      queue: max
     environment: staging
     permissions:
       contents: write
@@ -3018,6 +3085,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           DISPATCH_CHANGE: ${{ github.event.inputs.change }}
+          GATE_CHANGE: ${{ needs.gate.outputs.change }}
         run: |
           set -euo pipefail
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
@@ -3160,6 +3228,10 @@ jobs:
             ID="${BASH_REMATCH[1]}"
           fi
           [[ "$ID" =~ $ID_RE ]] || skip "invalid change id"
+          if [ "$ID" != "${GATE_CHANGE:-}" ]; then
+            echo "::error::this job was queued for another change than factory/$ID; nothing was run"
+            exit 1
+          fi
           BR="factory/$ID"
           if [ "$EVENT_NAME" = issue_comment ]; then
             K="$(node $RUNNER_TEMP/factory-trusted.mjs command classify --repo "$GITHUB_REPOSITORY" --pr "$PR" --comment "${COMMENT_ID:-0}")" || K=failed
@@ -4316,6 +4388,7 @@ jobs:
             comment "Factory stopped: nothing was deployed (see the workflow logs). Either the deploy environment has no required reviewers or its protection rules could not be read: add required reviewers to it, or set deploy.approval: label in factory.yaml on the default branch. Or deploy.environment changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
           fi
+          PREDEPLOY=1
           [ -n "$PR" ] || { echo "::error::no pull request for $ID; refusing to deploy"; exit 1; }
           extract_trusted
           effective_tier
@@ -4326,6 +4399,11 @@ jobs:
           fi
           compute_facts
           compute_stage
+          if [ "$STAGE" = done ] && [ -n "${PREDEPLOY:-}" ]; then
+            echo "::notice::factory/$ID was already deployed by an earlier job; nothing to do"
+            echo "FACTORY_SKIP=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ "$STAGE" != deploy ]; then
             echo "::error::next-stage is $STAGE, not deploy; refusing"
             exit 1
@@ -5416,6 +5494,10 @@ jobs:
             LAST_RESULT="$result"
             if [ -n "${LOCAL_MODE:-}" ]; then
               echo "::error::no agent runs for a locally run change"
+              return 1
+            fi
+            if [ "$stage" = verify ] && [ -e "$EV/checkpoints.json" ] && ! tcli checkpoint drop --change "$ID" --id pre-deploy --config "$FACTORY_CONFIG" > /dev/null; then
+              comment "Factory stopped: $EV/checkpoints.json on factory/$ID cannot be read as a list of checkpoints (it was changed by hand or by the agent). The agent was not run. Restore the file from an earlier commit of the branch, or delete it, and comment /factory."
               return 1
             fi
             guard_before || return 1
@@ -7721,6 +7803,11 @@ jobs:
           fi
           compute_facts
           compute_stage
+          if [ "$STAGE" = done ] && [ -n "${PREDEPLOY:-}" ]; then
+            echo "::notice::factory/$ID was already deployed by an earlier job; nothing to do"
+            echo "FACTORY_SKIP=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ "$STAGE" != deploy ]; then
             echo "::error::next-stage is $STAGE, not deploy; refusing"
             exit 1
