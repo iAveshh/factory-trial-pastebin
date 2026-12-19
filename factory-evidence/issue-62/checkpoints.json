@@ -50,5 +50,11 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: /ping meets all acceptance criteria, placed after /version, tests and lint/tsc pass, review and security evidence consistent; doc/api.md section correct.",
     "at": "2026-12-19T00:18:16.303Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: /ping directly after /version, tests and lint/tsc pass (exit 0), review and security evidence consistent, evidence verify complete; no commits pending.",
+    "at": "2026-12-19T00:51:15.440Z"
   }
 ]
