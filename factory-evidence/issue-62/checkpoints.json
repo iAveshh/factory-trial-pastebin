@@ -37,5 +37,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: diff matches spec, tests and lint pass, review and security evidence accurate; residual risk is a paste keyed ping becoming unreachable, accepted in the spec.",
     "at": "2026-12-18T23:38:50.454Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-19T00:18:00.558Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: /ping meets all acceptance criteria, placed after /version, tests and lint/tsc pass, review and security evidence consistent; doc/api.md section correct.",
+    "at": "2026-12-19T00:18:16.303Z"
   }
 ]
