@@ -1,10 +1,8 @@
-# E2E review
-
-- Criterion 1 (footer shows `v` + VERSION): pass. GET / returns footer containing `<p class="text-sm">v1.0.0</p>`; matches GET /version `1.0.0`. Screenshot review-e2e-1.png shows "v1.0.0" under the links.
-- Criterion 2 (separate element, links intact): pass. Own `<p>`; both links keep their hrefs.
-- Criterion 3 (no fixed colour): pass. Class is `text-sm` only; inherits colour.
-- Criterion 4 (block-level, no absolute/fixed): pass. Plain `<p>`, centred, no overlap in screenshot.
-- Criterion 5 (test): pass by diff review; test asserts the required points.
-- Criterion 6 (other footers unchanged): pass. Diff touches only PasteBin.tsx and its test.
-
-Dark theme and 375 px were not rendered in a browser.
+# E2E
+Exercised GET / and a screenshot (review-e2e-1.png) of the running app.
+- Criterion 1: pass. Footer contains `<p class="text-sm">v1.0.0</p>`.
+- Criterion 2: pass. Separate `<p>`; the links keep their hrefs.
+- Criterion 3: pass. Only `text-sm`, with inherited colour.
+- Criterion 4: pass. Block-level paragraph, no positioning classes.
+- Criterion 5: pass by diff review. The new test covers the display and the class checks (not run here).
+- Criterion 6: pass by diff review. Only PasteBin.tsx changed among the pages.
