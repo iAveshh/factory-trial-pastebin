@@ -4,10 +4,7 @@ client: "trial-pastebin"
 # The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
 # The CI agent (trial of the stages run by GitHub Actions). A change labelled factory:local
 # still runs on a member's machine.
-agents:
-  - harness: claude-code
-    auth: anthropic-key
-    model: claude-sonnet-5-5
+agents: []
 localHarnesses: [claude-code]
 # Model for local runs (node .factory/factory.mjs run); a small one saves licence usage.
 localModel: claude-sonnet-5-5

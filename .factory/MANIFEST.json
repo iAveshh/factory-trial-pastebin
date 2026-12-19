@@ -1,5 +1,5 @@
 {
-  "cliSha256": "058cb0a50dab58a134f5231ae06fe4a7037659f02716bb5ebef2ea06dab669e0",
+  "cliSha256": "077bdf32caf10c0f788dcc2f94c52a1fa85c67317fb86bbfac3e5c4684c70b2a",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -11,7 +11,7 @@
     ".claude/skills/factory-review/SKILL.md": "f01844f90a51f875229ab761e5979451cd3b3061721d614bf15af06b4fb48a70",
     ".claude/skills/factory-verify/SKILL.md": "5da8bea7ebeaecc3f087c8f4e7e7b66538ec7539541fc8eae72ce6b0f074cc5f",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "ca1f020f2e92b6fb6f80a0fe7d79731255ad8457a05644939dc599272f2539d9",
-    ".github/workflows/factory.yml": "763dbcbc235d2a99376ddccef5b4a922d117907a7e9372ec54b50a7472c1c411"
+    ".github/workflows/factory.yml": "1c18f92b2d9e4f55be294ee880d10915d5b9fec99f17a2ca34229cf8f10eea35"
   },
   "harness": "claude-code",
   "thirdParty": [

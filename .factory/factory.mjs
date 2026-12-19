@@ -29505,6 +29505,9 @@ var DENIED = [
   "Bash(git show *--output*)",
   "Bash(git diff *--output*)",
   "Bash(git log *--output*)",
+  // The factory comments as the same bot: the agent adds comments and never changes or removes one.
+  "Bash(gh pr comment *--edit-last*)",
+  "Bash(gh pr comment *--delete-last*)",
   // Parity with the Copilot deny list: history rewriting, branch deletion/renaming and branch creation. Deny is
   // evaluated before allow, so these do not conflict with the `Bash(git branch *)`, `git commit *`, `git checkout *`
   // and `git switch *` allow entries. `Bash(git x -y *)` also matches the bare command (0.xv, --amend on 2.1.319).
@@ -32187,9 +32190,10 @@ if ! npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund play
 fi
 `;
 var EARLY_FAILURE_SCRIPT = `N="\${PR_NUMBER:-$ISSUE_NUMBER}"
+[ -n "$N" ] || N="$(gh pr list --head "factory/$GATE_CHANGE" --json number,isCrossRepository --jq 'map(select(.isCrossRepository|not))[0].number')"
 if [[ "$N" =~ ^[0-9]+$ ]]; then
-  gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "<!-- factory:stopped -->
-Factory stopped before it reached this change: a step that prepares the runner failed ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Nothing was run. To try again, comment /factory on the pull request; before there is one, remove the label factory from the ticket and add it again."
+  gh issue comment "$N" --body "<!-- factory:stopped -->
+Factory stopped before it reached this change: a step that prepares the job failed ($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID). This job started no agent and no deploy. Comment /factory to try again (no pull request yet: add the label factory to the ticket again)."
 fi
 `;
 var HEALTH_SCRIPT = `set -euo pipefail
@@ -35126,7 +35130,7 @@ function prepSteps(config3, adapter, withStale) {
       id: "early",
       name: "Say that the run stopped early",
       if: "failure() && steps.resolve.outcome == 'skipped' && steps.config.outputs.told != '1'",
-      env: { PR_NUMBER: "${{ github.event.pull_request.number }}", ISSUE_NUMBER: "${{ github.event.issue.number }}", GH_TOKEN: "${{ github.token }}" },
+      env: { PR_NUMBER: "${{ github.event.pull_request.number }}", ISSUE_NUMBER: "${{ github.event.issue.number }}", GATE_CHANGE: "${{ needs.gate.outputs.change }}", GH_REPO: "${{ github.repository }}", GH_TOKEN: "${{ github.token }}" },
       run: EARLY_FAILURE_SCRIPT
     },
     {
@@ -38296,12 +38300,13 @@ function capped(head, entries, tail2, sep5) {
   const out = join25(texts, note());
   return out.length > BODY_CAP3 ? sliceSafe(out, BODY_CAP3) : out;
 }
-function reviewPayload(rec, headSha, posted2 = /* @__PURE__ */ new Set(), inline = true, decisions2 = {}) {
+function reviewPayload(rec, headSha, posted2 = /* @__PURE__ */ new Set(), inline = true, decisions2 = {}, note) {
   const c = counts(all(rec));
   const total = rec.e2e.passed + rec.e2e.failed;
   const head = [
     `AI review \xB7 round ${rec.round} \xB7 ${c.high} high, ${c.medium} medium, ${c.low} low, ${c.decision} decision \xB7 e2e ${rec.e2e.passed}/${total}`,
-    `Reviewed commit ${headSha.slice(0, 12)}.`
+    `Reviewed commit ${headSha.slice(0, 12)}.`,
+    ...note === void 0 ? [] : [note]
   ];
   const answeredBy = answeredDecisions(rec, decisions2);
   const toPost = rec.findings.filter((f) => f.line !== void 0 && f.status === "open" && !posted2.has(f.id));
@@ -38497,14 +38502,14 @@ async function postReview(gh, pr, rec, replies2, o = {}) {
   const seen = (await gh.reviewBodies(pr)).some((r) => r.body.includes(marker) && log.isReview(r));
   if (!seen) {
     const c = await commit();
-    const p = reviewPayload(rec, c, visible, true, o.decisions);
+    const p = reviewPayload(rec, c, visible, true, o.decisions, o.note);
     try {
       log.review(await gh.createReview(pr, { commitId: c, ...p }), p.body, p.comments.map((x) => x.body));
     } catch (e) {
       if (p.comments.length === 0 || !unprocessable(e)) throw e;
       process.stderr.write(`review post: GitHub refused the inline comments (${e.message.split("\n", 1)[0]}); posting them in the review body
 `);
-      const q = reviewPayload(rec, c, visible, false, o.decisions);
+      const q = reviewPayload(rec, c, visible, false, o.decisions, o.note);
       log.review(await gh.createReview(pr, { commitId: c, ...q }), q.body, []);
       fellBack = true;
     }
@@ -38561,7 +38566,9 @@ ${m}`;
   if (rec.green && o.code !== void 0 && o.code === rec.codeSig) {
     const am = approvedMarker(rec.round);
     if (!comments.some((c) => c.body.includes(am) && log.isIssueComment(c))) {
-      await issueComment(`${approvedComment(rec, o.decisions)}
+      await issueComment(`${approvedComment(rec, o.decisions)}${o.note === void 0 ? "" : `
+
+${o.note}`}
 
 ${am}`);
       approved = true;
@@ -38602,7 +38609,7 @@ function pausedComment(rec, replies2, code) {
   }
   const tail2 = [
     "",
-    "Ways on: (1) push a fix to this branch; (2) comment `/factory` to have the builder try the open findings once more; (3) a person with write access adds the label `factory:ai-review-override`, which counts as green for the current code and records who added it.",
+    "Ways on: (1) push a fix to this branch; (2) comment `/factory` to have the builder try the open findings once more; (3) a person with write access adds the label `factory:ai-review-override`, which counts as green for the current code only (the pull request's history shows who added it).",
     "",
     PAUSED_MARKER,
     pausedCodeMarker(code)
@@ -38812,6 +38819,8 @@ async function reviewDecisions(argv) {
 `);
   return 0;
 }
+var browserMissing = () => !!process.env["FACTORY_PLAYWRIGHT_DIR"] && !existsSync12(process.env["FACTORY_PLAYWRIGHT_DIR"]);
+var BROWSER_MISSING_NOTE = "The browser checks configured for this repository (aiReview.e2e.use: browser) did not run: the browser could not be installed in this run (see the workflow logs). Nothing here was checked in a browser.";
 async function reviewPost(argv, gh) {
   const v = parse4(argv, { ...COMMON_OPTS, pr: { type: "string" }, repo: { type: "string" }, head: { type: "string" }, code: { type: "string" } });
   const folder = folderFor(v);
@@ -38824,7 +38833,7 @@ async function reviewPost(argv, gh) {
   const rec = latestRecord(folder);
   if (rec === null) throw new Blocked(`no ${REVIEW_RECORD}: nothing to post`, [`no ${REVIEW_RECORD}: nothing to post`]);
   const client4 = gh ?? ghClient(v);
-  const r = await postReview(client4, pr, rec, replies(folder), { headSha: head, code, log: postedLog(folder), decisions: decisions(folder) });
+  const r = await postReview(client4, pr, rec, replies(folder), { headSha: head, code, log: postedLog(folder), decisions: decisions(folder), ...browserMissing() ? { note: BROWSER_MISSING_NOTE } : {} });
   let kept = 0;
   if (Object.keys(r.answers).length > 0) kept = recordDecisions(folder, rec, r.answers).kept;
   process.stdout.write(`round ${rec.round}: ${r.posted ? "posted" : "already posted"}; ${r.resolved} resolved, ${r.replied} replies, ${r.approved ? "approved comment posted" : "no approved comment"}, ${kept} decision answers
@@ -41111,8 +41120,9 @@ ${q}`}`);
       if (has(key)) return "skipped";
       const failed = await askReview();
       const next = g.stage === "deploy" ? "It is ready for review; the deploy job runs next." : g.stage === "await-deploy-approval" ? "It is ready for review; the deploy waits for its approval (see the comment that follows)." : g.stage === "done" && g.deployed !== void 0 ? `It is ready for review and merge. The deployed code is older: commit ${g.deployed.slice(0, 12)} was deployed, and the code changed after that (a fix, or a merge of the default branch). A change deploys once, so the code verified here is not deployed. If a fix made after the deploy must be deployed, open a follow-up ticket.` : "Nothing else waits on the factory: it is ready for review and merge.";
+      const over = g.overridden === true ? " The AI review did not approve this code: a person overrode it with the label factory:ai-review-override (the history of this pull request shows who), so its open findings still stand. They are in its last comment." : "";
       return post(`${key}
-Change verified (code ${g.code ?? "unknown"}). ${next}${failed}`);
+Change verified (code ${g.code ?? "unknown"}). ${next}${over}${failed}`);
     }
     case "await-review": {
       const reviewers = [...new Set((g.reviewers ?? []).filter((l) => LOGIN_RE.test(l)))];
@@ -41326,10 +41336,11 @@ async function gateCmd(argv) {
     g.reviewers = cfg.reviewers;
     g.deployApproval = cfg.deploy.approval;
   }
-  if (kind === "deploy-approval") {
+  if (kind === "deploy-approval" || kind === "review-ready") {
     try {
       const f = JSON.parse(str("facts") ?? "");
       if (typeof f?.deployUpdatedAt === "string") g.since = f.deployUpdatedAt;
+      if (f?.aiReview?.overridden === true && f.aiReview.green !== true) g.overridden = true;
     } catch {
     }
   }
