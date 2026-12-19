@@ -1,0 +1,66 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:18:11.227Z",
+    "advisorError": "advisor not available in this harness run"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: design matches code and parsers return numbers; added explicit non-GET method and /limits/ test expectations to the criteria.",
+    "at": "2026-12-18T20:18:23.707Z"
+  },
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:21:55.061Z",
+    "advisorError": "advisor unavailable in non-interactive run"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE on revised spec; noted parseSize could return fractions, flagged for build to verify against shared/parsers; no spec change needed.",
+    "at": "2026-12-18T20:22:03.081Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T20:31:17.870Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Separate test and implementation commits left the tree red; merged them into one task and one commit. All acceptance criteria covered, commands compliant.",
+    "at": "2026-12-18T20:31:19.280Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: complete against spec, tests pass, no security issues",
+    "at": "2026-12-18T20:54:34.928Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: complete against spec after fix bd983f1, 304 tests pass, no security issues",
+    "at": "2026-12-18T23:45:02.646Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:54:09.328Z",
+    "advisorError": "No native advisor available in this harness run"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, change confined to worker/index.ts and its test, read-only /limits endpoint with fixed error message, no migrations or data changes, staging deploy is reversible by redeploying the previous version.",
+    "at": "2026-12-18T23:54:22.555Z"
+  }
+]
