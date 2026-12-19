@@ -3,6 +3,13 @@ name: Factory change
 description: A change for the software factory to build
 title: Add ...
 body:
+  - type: input
+    attributes:
+      label: Jira ticket
+      description: The Jira ticket id of this change, for example KAN-123.
+      placeholder: KAN-123
+    validations:
+      required: true
   - type: textarea
     attributes:
       label: Problem
