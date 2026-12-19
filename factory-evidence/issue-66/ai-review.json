@@ -9,11 +9,11 @@
       "id": "f-1",
       "severity": "medium",
       "file": "shared/test/flakyOnce.spec.ts",
+      "line": 1,
       "title": "Unrelated flaky test file is part of the change",
       "body": "shared/test/flakyOnce.spec.ts fails the first time on a machine and passes after. It is unrelated to the version footer (spec lists only PasteBin.tsx and index.spec.tsx), and its own comment says it is removed before the merge. It makes test:factory non-deterministic.",
-      "status": "open",
       "suggestion": "Delete shared/test/flakyOnce.spec.ts from this change.",
-      "line": 1
+      "status": "open"
     }
   ],
   "bodyOnly": [],
@@ -53,5 +53,9 @@
         "decision": 0
       }
     }
-  ]
+  ],
+  "fixNoop": {
+    "codeSig": "2d1d05266a67c7c48cbb0bc390b196eda78c4e3fc777d0a13b5d926a051b4b94",
+    "at": "2026-12-19T01:05:42.386Z"
+  }
 }
