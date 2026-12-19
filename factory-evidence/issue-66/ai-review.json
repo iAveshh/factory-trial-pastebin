@@ -1,0 +1,68 @@
+{
+  "round": 3,
+  "codeSig": "f5ee3a66c1ab445ac7ea8e1c754498aa5e2627d17f62011f933c2f2c4378f163",
+  "at": "2026-12-19T01:14:03.266Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "file": "PR description",
+      "title": "Unrelated flaky test file is part of the change",
+      "body": "On shared/test/flakyOnce.spec.ts:1 (not a file this change touches):\n\nThe file is no longer in the change (absent from changed-files.txt and the diff); it was removed.",
+      "status": "fixed"
+    }
+  ],
+  "e2e": {
+    "passed": 6,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "4bb726b366f987c5f60bd9173e2f8264461d424eeec9a11cc8680bb568ae5598",
+      "at": "2026-12-19T00:59:06.298Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "2d1d05266a67c7c48cbb0bc390b196eda78c4e3fc777d0a13b5d926a051b4b94",
+      "at": "2026-12-19T01:05:07.736Z",
+      "open": [
+        "shared/test/flakyOnce.spec.ts\u0000Unrelated flaky test file is part of the change"
+      ],
+      "serious": [
+        "shared/test/flakyOnce.spec.ts\u0000Unrelated flaky test file is part of the change"
+      ],
+      "counts": {
+        "high": 0,
+        "medium": 1,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "f5ee3a66c1ab445ac7ea8e1c754498aa5e2627d17f62011f933c2f2c4378f163",
+      "at": "2026-12-19T01:14:03.266Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}

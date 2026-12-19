@@ -1,0 +1,40 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-19T00:46:13.978Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS (minor). Applied: extend existing shared/constants import, no muted-foreground token so inherit colour, test asserts no positioning/fixed colour classes. Layout checked by markup review only.",
+    "at": "2026-12-19T00:46:33.390Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-19T00:49:27.649Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all criteria map to tasks, test-first order sound. Kept npm run test:factory/check:factory and no format step, as the run rules require; no plan change needed.",
+    "at": "2026-12-19T00:49:29.058Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: diff matches spec, tests and lint pass, no security findings; only browser rendering at 375px/dark theme unverified.",
+    "at": "2026-12-19T00:57:34.671Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change is one footer line plus test; evidence complete, no open findings or security issues. Earlier flaky run came from unrelated test removed in c0ca465; workflow reruns tests. Browser rendering unverified.",
+    "at": "2026-12-19T01:12:49.046Z"
+  }
+]
