@@ -1,0 +1,60 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:26:46.469Z",
+    "advisorError": "advisor unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec complete, testable, consistent with existing /health and /version routes. Minor optional notes (POST fallthrough) left unchanged.",
+    "at": "2026-12-18T23:26:53.886Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:29:56.073Z",
+    "advisorError": "advisor not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all acceptance criteria map to tasks, test-first, only allowed commands. Minor note: the route-ordering test is brittle; the plan already allows dropping it. No changes made.",
+    "at": "2026-12-18T23:29:57.783Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-18T23:38:38.962Z",
+    "advisorError": "advisor unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: diff matches spec, tests and lint pass, review and security evidence accurate; residual risk is a paste keyed ping becoming unreachable, accepted in the spec.",
+    "at": "2026-12-18T23:38:50.454Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-19T00:18:00.558Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: /ping meets all acceptance criteria, placed after /version, tests and lint/tsc pass, review and security evidence consistent; doc/api.md section correct.",
+    "at": "2026-12-19T00:18:16.303Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: tests and lint pass on final code, evidence complete and verified, no changes since pre-done approval; low-risk additive route, rollback by revert.",
+    "at": "2026-12-19T00:52:13.723Z"
+  }
+]
