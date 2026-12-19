@@ -15,6 +15,7 @@ stack:
   language: typescript
   testCommand: npm run test:factory
   buildCommand: npm run check:factory
+  formatCommand: npm run fmt
   # Dependency install, run by the workflow's trusted deps step with NO secrets (install scripts run repo code).
   installCommand: npx --yes pnpm@10 install --frozen-lockfile
 codeHost:
@@ -47,7 +48,7 @@ aiReview:
     start: npm run build:frontend && npm run dev
     ready: http://localhost:8787
     readyTimeoutSeconds: 180
-    use: [api]
+    use: [api, browser]
   rules:
     - paths: ["worker/**"]
       check: "Every handler validates its input and returns a clear status code and message for bad requests."
