@@ -51,6 +51,13 @@ aiReview:
       check: "Every handler validates its input and returns a clear status code and message for bad requests."
     - paths: ["frontend/**"]
       check: "User-facing messages are clear and name the field or action that is wrong."
+# Jira tickets (acceptance run, factory task 14): the e-mail comes from the JIRA_EMAIL secret (public repo).
+jira:
+  projectKey: KAN
+  tickets: true
+  site: aveshmishra123.atlassian.net
+  people:
+    "60e5b3804ee1be0071423bbf": iAveshh
 advisor:
   enabled: false
   model: claude-haiku-5-5
