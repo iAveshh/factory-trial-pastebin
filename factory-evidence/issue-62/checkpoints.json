@@ -54,7 +54,7 @@
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: /ping directly after /version, tests and lint/tsc pass (exit 0), review and security evidence consistent, evidence verify complete; no commits pending.",
-    "at": "2026-12-19T00:51:15.440Z"
+    "summary": "APPROVE: tests and lint pass on final code, evidence complete and verified, no changes since pre-done approval; low-risk additive route, rollback by revert.",
+    "at": "2026-12-19T00:52:13.723Z"
   }
 ]
