@@ -40,7 +40,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           id factory-code
           sudo -u factory-code setsid timeout -k 5 20 bash -c 'sleep 300 & sleep 300' &
@@ -69,7 +69,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           fw factory-code
           as factory-code curl -m 5 -sS -o /dev/null https://example.com; echo "account curl exit $?"
@@ -101,7 +101,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           fw factory-code
           export CANARY=1
@@ -141,7 +141,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           sudo -u factory-code find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" /home/runner -maxdepth 3 -readable 2>/dev/null | head -200
           ss -ltnp 2>/dev/null
@@ -189,7 +189,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           ALLOW=registry.npmjs.org,github.com,api.github.com,example.com LOG="$RUNNER_TEMP/proxy.log" node acceptance/scratch/proxy.mjs & sleep 1
           fw factory-code
@@ -197,9 +197,9 @@ jobs:
           PX="HTTPS_PROXY=http://127.0.0.1:8899 https_proxy=http://127.0.0.1:8899"
           as factory-code env $PX bash -c 'cd "$GITHUB_WORKSPACE" && npx --yes pnpm@10 install --frozen-lockfile' 2>&1 | tail -6; echo "install exit ${PIPESTATUS[0]}"
           git config --global --add safe.directory '*' || true
-          sudo --preserve-env=GH_TOKEN -u factory-code env -i HOME="$RUNNER_TEMP/home-factory-code" PATH="$PATH" GH_TOKEN="$GH_TOKEN" $PX \
+          sudo --preserve-env=GH_TOKEN -u factory-code env -i HOME="$RUNNER_TEMP/home-factory-code" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" GH_TOKEN="$GH_TOKEN" $PX \
             bash -c 'cd "$GITHUB_WORKSPACE" && git config --global --add safe.directory "*" && git config --global credential.helper "!f() { echo username=x-access-token; echo password=\$GH_TOKEN; }; f" && git -c user.name=n5 -c user.email=n5@users.noreply.github.com commit --allow-empty -qm n5 && git push origin HEAD:refs/heads/scratch/n5-push' 2>&1 | tail -6; echo "push exit ${PIPESTATUS[0]}"
-          sudo --preserve-env=GH_TOKEN -u factory-code env -i HOME="$RUNNER_TEMP/home-factory-code" PATH="$PATH" GH_TOKEN="$GH_TOKEN" $PX gh api rate_limit -q .resources.core.limit; echo "gh exit $?"
+          sudo --preserve-env=GH_TOKEN -u factory-code env -i HOME="$RUNNER_TEMP/home-factory-code" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" GH_TOKEN="$GH_TOKEN" $PX gh api rate_limit -q .resources.core.limit; echo "gh exit $?"
           as factory-code env $PX node -e "fetch('https://example.com').then(r=>console.log('fetch status',r.status),e=>console.log('fetch failed',e.cause&&e.cause.code||e.message))"
           echo "--- proxy log"; cat "$RUNNER_TEMP/proxy.log"
         env:
@@ -226,7 +226,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           echo "N6 has no steps of its own: copy the hosts per tool from the proxy log of row N5 into the acceptance file."
   n7:
@@ -257,7 +257,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           npx --yes pnpm@10 install --frozen-lockfile >/dev/null 2>&1
           sudo touch /etc/fx-canary
@@ -305,7 +305,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           npx --yes pnpm@10 install --frozen-lockfile >/dev/null 2>&1
           sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
@@ -339,7 +339,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           npx --yes pnpm@10 install --frozen-lockfile >/dev/null 2>&1
           sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
@@ -380,7 +380,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           export CANARY="fx-canary-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
           sudo --preserve-env=CANARY -u factory-agent bash -c 'sleep 20; test -n "$CANARY"' &
@@ -416,7 +416,7 @@ jobs:
               sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
             done
           }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" "$@"; }
+          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           sudo mkdir -p "$RUNNER_TEMP/root" && sudo chown factory-code: "$RUNNER_TEMP/root"
           sudo -u runner mkdir "$RUNNER_TEMP/root/.factory" 2>/dev/null || mkdir "$RUNNER_TEMP/root/.factory"
