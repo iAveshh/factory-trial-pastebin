@@ -31,6 +31,8 @@ export function DisplayPaste({ config }: { config: Env }) {
     contentType: string
   } | null>(null)
   const [metaFilename, setMetaFilename] = useState<string | undefined>(undefined)
+  // seeded synchronously so the first client render matches the server render
+  const [expireAt] = useState<string | undefined>(() => window.__PASTE_DATA__?.metadata.expireAt)
 
   const { ErrorModal, showModal, handleFailedResp } = useErrorModal()
   const url = new URL(location.toString())
@@ -211,6 +213,7 @@ export function DisplayPaste({ config }: { config: Env }) {
         pendingInfo={pendingInfo}
         mediaInfo={mediaInfo}
         metaFilename={metaFilename}
+        expireAt={expireAt}
         onLoadAnyway={() => void fetchPasteBody()}
       />
       <ErrorModal />
