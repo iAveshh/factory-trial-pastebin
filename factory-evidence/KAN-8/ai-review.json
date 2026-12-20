@@ -1,7 +1,7 @@
 {
-  "round": 1,
-  "codeSig": "fcc4f763e4bf85b483060c0ad48a51d9c0551bf10d54da741483ee0184466e01",
-  "at": "2026-12-20T18:10:50.583Z",
+  "round": 2,
+  "codeSig": "337afd0a9c9a65ed91605016dc488f6e455b9f030bfbc87b1b61e327331b77c2",
+  "at": "2026-12-20T18:14:03.443Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -11,7 +11,7 @@
       "severity": "decision",
       "file": "PR description",
       "title": "Show expiry on the client-only path (encrypted and large pastes)?",
-      "body": "On factory-evidence/KAN-8/spec.md (not a file this change touches):\n\nOpen question from the spec: should the client-only path (encrypted, over 1 MB, non-SSR pastes) also show the expiry? That needs a new response header (e.g. X-PB-Expire-At) plus a CORS exposed-header change. Options: (a) no, keep this ticket's scope (current, assumed); (b) add the header in a follow-up ticket; (c) add it in this ticket. An assumption is not an answer, so a person should decide.",
+      "body": "Spec open question (factory-evidence/KAN-8/spec.md): should the client-only path (encrypted, over 1 MB, non-SSR pastes) also show the expiry? That needs a new response header (e.g. X-PB-Expire-At) plus a CORS exposed-header change. Options: (a) no, keep this ticket's scope (current, assumed); (b) add the header in a follow-up ticket; (c) add it in this ticket. An assumption is not an answer, so a person should decide.",
       "status": "open"
     },
     {
@@ -19,10 +19,9 @@
       "severity": "low",
       "file": "worker/test/ssr.spec.ts",
       "title": "SSR test passes silently when the page is not server-rendered",
-      "body": "The assertions sit inside `if (html.includes(\"__PASTE_DATA__\"))`, so if SSR falls back to CSR the test passes with no assertion. Criterion 5 would then be untested. The running app did server-render the Expires line for a small paste, so the guard is probably unneeded.",
-      "status": "open",
-      "criterion": 5,
-      "suggestion": "Assert `html` contains `__PASTE_DATA__` unconditionally, then check the Expires text."
+      "body": "F​ixed: the test now asserts __PASTE_DATA__ unconditionally and checks the Expires text.",
+      "status": "fixed",
+      "criterion": 5
     }
   ],
   "e2e": {
@@ -43,6 +42,19 @@
         "high": 0,
         "medium": 0,
         "low": 1,
+        "decision": 1
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "337afd0a9c9a65ed91605016dc488f6e455b9f030bfbc87b1b61e327331b77c2",
+      "at": "2026-12-20T18:14:03.443Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
         "decision": 1
       }
     }

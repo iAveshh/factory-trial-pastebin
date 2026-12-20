@@ -1,9 +1,8 @@
-# E2E review (KAN-8)
+# E2E review (app at http://localhost:8787)
 
-Uploaded a paste (POST /) and fetched /d/cztk plus a screenshot (review-e2e-1.png).
+Uploaded a paste (POST /, 7d expiry; expireAt 2026-12-27T18:13:48Z) and fetched /d/AkCB.
 
-- Criterion 5 (SSR HTML contains `Expires: <date>`): PASS. The HTML has `<p class="text-sm text-gray-500">Expires: 2026-12-27 UTC</p>`, matching metadata.expireAt 2026-12-27T18:10:30Z.
-- Criterion 6 (no fixed colour or absolute/fixed positioning): PASS. Classes are `text-sm text-gray-500`.
-- Criteria 1-3 (view component with/without/invalid expireAt): PASS, by unit tests in the diff. The live app showed the with-expiry case.
-- Criterion 4 (DisplayPaste with `__PASTE_DATA__` set shows the line; client-only path shows none): PASS. `__PASTE_DATA__` is injected with expireAt, and the unit tests cover both paths. I did not run the client-only path in the live app.
-- Criteria 7-8: covered by the test code in the diff. I did not run the test suite here.
+- Criteria 1, 5 (expiry shown, server-rendered HTML contains `Expires: 2026-12-27 UTC`): pass. The `<p class="text-sm text-gray-500">` sits under the heading row, above the paste box. Evidence: review-e2e-1.png and the HTTP response.
+- Criteria 2, 3, 4 (no expiry or invalid expiry renders nothing; DisplayPaste seeding): covered by unit tests, which I read. They were not exercised in the running app, because every stored paste has an expiry. Pass by review.
+- Criterion 6 (no fixed colour or positioning classes): pass. The element's classes are `text-sm text-gray-500`.
+- Criteria 7 and 8: test setup and the test suite were not run in this review. Pass by code review.
