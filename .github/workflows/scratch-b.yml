@@ -195,10 +195,10 @@ jobs:
           fw factory-code
           sudo chown -R factory-code: "$GITHUB_WORKSPACE"
           PX="HTTPS_PROXY=http://127.0.0.1:8899 https_proxy=http://127.0.0.1:8899"
-          as factory-code env $PX bash -c 'cd "$GITHUB_WORKSPACE" && npx --yes pnpm@10 install --frozen-lockfile' >/dev/null 2>&1; echo "install exit $?"
+          as factory-code env $PX bash -c 'cd "$GITHUB_WORKSPACE" && npx --yes pnpm@10 install --frozen-lockfile' 2>&1 | tail -6; echo "install exit ${PIPESTATUS[0]}"
           git config --global --add safe.directory '*' || true
           sudo --preserve-env=GH_TOKEN -u factory-code env -i HOME="$RUNNER_TEMP/home-factory-code" PATH="$PATH" GH_TOKEN="$GH_TOKEN" $PX \
-            bash -c 'cd "$GITHUB_WORKSPACE" && git config --global --add safe.directory "*" && git config --global credential.helper "!f() { echo username=x-access-token; echo password=\$GH_TOKEN; }; f" && git commit --allow-empty -qm n5 && git push origin HEAD:refs/heads/scratch/n5-push' >/dev/null 2>&1; echo "push exit $?"
+            bash -c 'cd "$GITHUB_WORKSPACE" && git config --global --add safe.directory "*" && git config --global credential.helper "!f() { echo username=x-access-token; echo password=\$GH_TOKEN; }; f" && git -c user.name=n5 -c user.email=n5@users.noreply.github.com commit --allow-empty -qm n5 && git push origin HEAD:refs/heads/scratch/n5-push' 2>&1 | tail -6; echo "push exit ${PIPESTATUS[0]}"
           sudo --preserve-env=GH_TOKEN -u factory-code env -i HOME="$RUNNER_TEMP/home-factory-code" PATH="$PATH" GH_TOKEN="$GH_TOKEN" $PX gh api rate_limit -q .resources.core.limit; echo "gh exit $?"
           as factory-code env $PX node -e "fetch('https://example.com').then(r=>console.log('fetch status',r.status),e=>console.log('fetch failed',e.cause&&e.cause.code||e.message))"
           echo "--- proxy log"; cat "$RUNNER_TEMP/proxy.log"
