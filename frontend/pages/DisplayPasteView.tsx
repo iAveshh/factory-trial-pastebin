@@ -121,6 +121,7 @@ export function DisplayPasteView(props: DisplayPasteViewProps) {
   )
 
   const displayFilename = filename || metaFilename
+  const pasteSize = pasteFile?.size ?? pendingInfo?.sizeBytes ?? mediaInfo?.sizeBytes
   const placeholderName = displayFilename || (ext ? name + ext : name)
   const placeholderReason = (() => {
     if (!pendingInfo) return ""
@@ -216,6 +217,9 @@ export function DisplayPasteView(props: DisplayPasteViewProps) {
             )}
           </div>
         </div>
+        {!isLoading && pasteSize !== undefined && (
+          <div className="text-sm text-gray-500">{`Size: ${formatSize(pasteSize)}`}</div>
+        )}
         {expireDate && <p className="text-sm text-gray-500">{`Expires: ${expireDate} UTC`}</p>}
         <div className={isFullscreen ? `fixed inset-0 z-50 flex flex-col bg-background p-3 ${tst}` : "my-4"}>
           <div className={`w-full bg-default-100 rounded-lg p-3 relative ${tst} ${fill}`}>
