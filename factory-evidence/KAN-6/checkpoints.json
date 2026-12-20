@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:16:41.392Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Listed all formatSize call sites, pinned the Size line to every paste kind, noted utils.spec.ts expectations to update. Title id kept as the format requires.",
+    "at": "2026-12-20T14:17:07.619Z"
+  }
+]
