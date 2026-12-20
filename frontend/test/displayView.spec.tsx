@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach, afterAll } from "vitest"
+import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { DisplayPasteView } from "../pages/DisplayPasteView.js"
 
@@ -25,7 +25,7 @@ function renderView(extra: Partial<Parameters<typeof DisplayPasteView>[0]> = {})
       guessedEncoding={null}
       isDecrypted="not encrypted"
       forceShowBinary={false}
-      setForceShowBinary={() => {}}
+      setForceShowBinary={vi.fn()}
       isLoading={false}
       name="abcd"
       config={__WRANGLER_CONFIG__}
