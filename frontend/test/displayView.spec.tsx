@@ -48,7 +48,12 @@ describe("DisplayPasteView expiry", () => {
   })
 
   it("shows the expiry while loading with no paste file", () => {
-    renderView({ expireAt: "2026-12-27T10:00:00.000Z", isLoading: true, pasteFile: undefined, pasteContentBuffer: undefined })
+    renderView({
+      expireAt: "2026-12-27T10:00:00.000Z",
+      isLoading: true,
+      pasteFile: undefined,
+      pasteContentBuffer: undefined,
+    })
     expect(screen.getByText("Expires: 2026-12-27 UTC")).toBeInTheDocument()
   })
 

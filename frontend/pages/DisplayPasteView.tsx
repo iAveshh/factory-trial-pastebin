@@ -159,8 +159,7 @@ export function DisplayPasteView(props: DisplayPasteViewProps) {
   const buttonClasses = `${tst}`
 
   const expireTime = expireAt ? new Date(expireAt) : undefined
-  const expireDate =
-    expireTime && !Number.isNaN(expireTime.getTime()) ? expireTime.toISOString().slice(0, 10) : null
+  const expireDate = expireTime && !Number.isNaN(expireTime.getTime()) ? expireTime.toISOString().slice(0, 10) : null
 
   return (
     <main
