@@ -287,20 +287,21 @@ jobs:
             sudo chmod 700 "$RUNNER_TEMP/home-$u"
           done
           sudo chmod o+x /home/runner /home/runner/work "$RUNNER_TEMP"
-          fw() { # owner-matched rules for one account; extra accept args are passed as lo ports
-            u=$1
-            for ipt in iptables ip6tables; do
-              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -o lo -p tcp --dport 8899 -j ACCEPT
-              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j LOG --log-prefix "FXNET "
-              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
-            done
-          }
           as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
-
           npx --yes pnpm@10 install --frozen-lockfile >/dev/null 2>&1
           sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
-          fw factory-code
-          as factory-code bash -c 'cd "$GITHUB_WORKSPACE" && npm run test:factory' 2>&1 | tail -30; echo "tests exit ${PIPESTATUS[0]}"
+          t() { as factory-code bash -c 'cd "$GITHUB_WORKSPACE" && npm run test:factory' 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'Test Files|Tests |Errors|ERR_RUNTIME|EPERM|ECONNREFUSED|No such module' | sort | uniq -c | head -12; }
+          echo "=== A: no rules (control)"; t
+          for ipt in iptables ip6tables; do
+            sudo $ipt -A OUTPUT -m owner --uid-owner factory-code -o lo -p tcp --dport 8899 -j ACCEPT
+            sudo $ipt -A OUTPUT -m owner --uid-owner factory-code -j REJECT
+          done
+          echo "=== B: owner rules, loopback only port 8899"; t
+          sudo iptables -I OUTPUT 1 -m owner --uid-owner factory-code -o lo -j ACCEPT
+          sudo ip6tables -I OUTPUT 1 -m owner --uid-owner factory-code -o lo -j ACCEPT
+          for a in 127.0.0.53 127.0.0.54; do sudo iptables -I OUTPUT 1 -m owner --uid-owner factory-code -d $a -j REJECT; done
+          echo "=== C: fallback, loopback open except 127.0.0.53 and 127.0.0.54"; t
+          as factory-code curl -m 5 -sS -o /dev/null https://1.1.1.1; echo "direct call still refused, exit $?"
   n9:
     needs: pick
     if: needs.pick.outputs.row == 'N9'
