@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T23:21:43.966Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Added the fake-timer approach for tests and the 0 ms case to the spec.",
+    "at": "2026-12-20T23:21:57.267Z"
+  }
+]
