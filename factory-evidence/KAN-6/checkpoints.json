@@ -17,5 +17,31 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria map to tasks, tests first, only allowed commands, code facts verified. Added a note on the Size: 0 Bytes case when Content-Length is missing.",
     "at": "2026-12-20T14:37:50.763Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:44:00.606Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec criteria met and tested, tests exit 0, security review found nothing, scope matches changed files; minor open items accepted by spec.",
+    "at": "2026-12-20T14:44:10.491Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:44:17.408Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS limited to the fallback entry not yet being recorded (done now); evidence complete, tests exit 0, cosmetic and trivially reversible frontend change. No blocking risk.",
+    "at": "2026-12-20T14:44:30.047Z"
   }
 ]

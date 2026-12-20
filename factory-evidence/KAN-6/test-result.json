@@ -1,6 +1,6 @@
 {
   "command": "npm run test:factory && npm run check:factory",
   "exitCode": 0,
-  "durationMs": 24616,
-  "at": "2026-12-20T14:43:36.566Z"
+  "durationMs": 24947,
+  "at": "2026-12-20T14:45:05.779Z"
 }
