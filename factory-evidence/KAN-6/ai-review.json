@@ -1,0 +1,61 @@
+{
+  "round": 1,
+  "codeSig": "f9c967620e1a79177035a96dab0b7345fc4a9a9803b1a223da3c3edfb142f121",
+  "at": "2026-12-20T14:56:20.742Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "low",
+      "file": "frontend/utils/utils.ts",
+      "title": "Sizes just under 1 MiB render as \"1024.0 KB\"",
+      "body": "(1048575 / 1024).toFixed(1) gives \"1024.0 KB\", while 1048576 gives \"1 MB\". The spec notes this as acceptable, but it has no test and looks odd.",
+      "status": "open",
+      "suggestion": "Switch to the MB branch when the rounded KB value reaches 1024, and add a test for 1048575.",
+      "line": 30
+    },
+    {
+      "id": "f-2",
+      "severity": "low",
+      "file": "frontend/pages/DisplayPasteView.tsx",
+      "title": "Size is shown twice for file pastes",
+      "body": "In the running app, a file paste shows \"Size: 2.0 KB\" above the content and \"body.txt (2.0 KB)\" in the content header. This is allowed by the spec, but it is redundant.",
+      "status": "open",
+      "line": 215
+    }
+  ],
+  "bodyOnly": [
+    {
+      "id": "d-1",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Should text pastes get the \"Size:\" line?",
+      "body": "Open question in the spec: text pastes showed no size before. The change adds \"Size: ...\" to every paste kind (verified in the running app for a 2048-byte text paste: \"Size: 2.0 KB\"). Options: (a) keep it for every paste kind, as built; (b) show it only for file, media and placeholder pastes. No answer is recorded in ai-review-decisions.json.",
+      "status": "open"
+    }
+  ],
+  "e2e": {
+    "passed": 6,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "f9c967620e1a79177035a96dab0b7345fc4a9a9803b1a223da3c3edfb142f121",
+      "at": "2026-12-20T14:56:20.742Z",
+      "open": [
+        "frontend/utils/utils.ts\u0000Sizes just under 1 MiB render as \"1024.0 KB\"",
+        "frontend/pages/DisplayPasteView.tsx\u0000Size is shown twice for file pastes"
+      ],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 2,
+        "decision": 1
+      }
+    }
+  ]
+}
