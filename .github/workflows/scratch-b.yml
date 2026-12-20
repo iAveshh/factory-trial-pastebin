@@ -263,6 +263,7 @@ jobs:
             S=$(date +%s.%N)
             sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
             echo "round $round hand-over seconds: $(echo "$(date +%s.%N) - $S" | bc)"
+            echo "round $round link owners (the links themselves): $(stat -c '%U' "$GITHUB_WORKSPACE/link" "$GITHUB_WORKSPACE/dirlink" | tr '\n' ' ')"
             echo "round $round owners: canary $(stat -c %U /etc/fx-canary), dir $(stat -c %U /etc/fx-canary-dir), file in dir $(stat -c %U /etc/fx-canary-dir/f)"
             sudo pkill -KILL -u factory-code; sleep 1
           done
