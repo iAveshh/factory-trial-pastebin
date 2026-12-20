@@ -141,7 +141,12 @@ jobs:
 
           sudo -u factory-code find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" /home/runner -maxdepth 3 -readable 2>/dev/null | head -200
           ss -ltnp 2>/dev/null
-          as factory-code ls /home/runner/work >/dev/null; echo "ls work exit $?"
+          stat -c '%A %U %n' /home/runner /home/runner/work /home/runner/work/_temp "$GITHUB_WORKSPACE" /home/runner/.cache 2>&1
+          as factory-code test -x /home/runner/work/_temp; echo "pass-through _temp exit before grant $?"
+          as factory-code test -r /home/runner/work; echo "read work exit before grant $?"
+          sudo chmod o+x /home/runner /home/runner/work /home/runner/work/_temp
+          as factory-code test -x /home/runner/work/_temp; echo "pass-through _temp exit after grant (execute only) $?"
+          as factory-code ls /home/runner/work >/dev/null 2>&1; echo "list work exit after grant $?"
           as factory-code node -v; echo "node exit $?"
           sudo npm i -g @anthropic-ai/claude-code@2.1.319 >/dev/null 2>&1
           as factory-code claude --version; echo "claude exit $?"
