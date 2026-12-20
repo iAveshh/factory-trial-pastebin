@@ -32,16 +32,29 @@
     "at": "2026-12-20T14:44:10.491Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:58:17.862Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec criteria met, tests and checks passed, MB rollover fix for 1024.0 KB covered by a test, security review clean. Minor open item: no dedicated render test for the file paste kind.",
+    "at": "2026-12-20T14:58:33.386Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "advisor",
     "summary": "",
-    "at": "2026-12-20T14:44:17.408Z",
+    "at": "2026-12-20T14:58:44.100Z",
     "advisorError": "advisor tool unavailable in this harness"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "CONCERNS limited to the fallback entry not yet being recorded (done now); evidence complete, tests exit 0, cosmetic and trivially reversible frontend change. No blocking risk.",
-    "at": "2026-12-20T14:44:30.047Z"
+    "summary": "APPROVE: evidence complete, frontend-only display change, nothing risky or irreversible, rollback is a revert. The workflow's post-run test rerun covers the last commit.",
+    "at": "2026-12-20T14:58:55.761Z"
   }
 ]
