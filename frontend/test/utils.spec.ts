@@ -45,14 +45,24 @@ describe("formatSize", () => {
     expect(formatSize(500)).toBe("500 Bytes")
   })
 
-  it("trims trailing zeros in KB, MB and GB outputs", () => {
-    expect(formatSize(1024)).toBe("1 KB")
+  it("uses one decimal in KB and trims trailing zeros in MB and GB", () => {
+    expect(formatSize(1024)).toBe("1.0 KB")
     expect(formatSize(1048576)).toBe("1 MB")
     expect(formatSize(1073741824)).toBe("1 GB")
     expect(formatSize(1536)).toBe("1.5 KB")
     expect(formatSize(2 * 1024 * 1024)).toBe("2 MB")
     expect(formatSize(1.25 * 1024 ** 3)).toBe("1.25 GB")
-    expect(formatSize(1100)).toBe("1.07 KB")
+    expect(formatSize(1100)).toBe("1.1 KB")
+  })
+
+  it("formats 2048 as 2.0 KB and 1023 as Bytes", () => {
+    expect(formatSize(2048)).toBe("2.0 KB")
+    expect(formatSize(1023)).toBe("1023 Bytes")
+  })
+
+  it("leaves 1 MiB and above unchanged", () => {
+    expect(formatSize(1048576)).toBe("1 MB")
+    expect(formatSize(1572864)).toBe("1.5 MB")
   })
 
   it("keeps sizes under 1 TB in GB", () => {
