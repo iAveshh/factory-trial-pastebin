@@ -1,0 +1,88 @@
+{
+  "round": 4,
+  "codeSig": "8e83f4697235c74784a42c37c6c8890dcdc485c47d91558ee59f0094c67f26bb",
+  "at": "2026-12-20T22:49:06.540Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "d-1",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Show expiry on the client-only path (encrypted and large pastes)?",
+      "body": "Answered by iAveshh: (a) no, keep this ticket's scope. The code follows the answer: the client-only path shows no expiry.",
+      "status": "open"
+    },
+    {
+      "id": "f-1",
+      "severity": "low",
+      "file": "worker/test/ssr.spec.ts",
+      "title": "SSR test passes silently when the page is not server-rendered",
+      "body": "F​ixed: the test asserts __PASTE_DATA__ unconditionally and checks the Expires text.",
+      "status": "fixed",
+      "criterion": 5
+    }
+  ],
+  "e2e": {
+    "passed": 2,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "fcc4f763e4bf85b483060c0ad48a51d9c0551bf10d54da741483ee0184466e01",
+      "at": "2026-12-20T18:10:50.583Z",
+      "open": [
+        "worker/test/ssr.spec.ts\u0000SSR test passes silently when the page is not server-rendered"
+      ],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 1,
+        "decision": 1
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "337afd0a9c9a65ed91605016dc488f6e455b9f030bfbc87b1b61e327331b77c2",
+      "at": "2026-12-20T18:14:03.443Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "337afd0a9c9a65ed91605016dc488f6e455b9f030bfbc87b1b61e327331b77c2",
+      "at": "2026-12-20T18:17:20.493Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    },
+    {
+      "round": 4,
+      "codeSig": "8e83f4697235c74784a42c37c6c8890dcdc485c47d91558ee59f0094c67f26bb",
+      "at": "2026-12-20T22:49:06.540Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    }
+  ]
+}

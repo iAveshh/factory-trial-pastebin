@@ -8,7 +8,7 @@ import { CodeView } from "../components/CodeView.js"
 import { MediaElement, mediaKindOf, mediaKindOfType } from "../components/MediaElement.js"
 import { FullscreenToggle } from "../components/FullscreenToggle.js"
 import { LineWrapToggle, useLineWrap } from "../components/LineWrapToggle.js"
-import { formatSize } from "../utils/utils.js"
+import { formatDaysLeft, formatSize } from "../utils/utils.js"
 import { useFullscreen } from "../utils/useFullscreen.js"
 
 interface PendingInfo {
@@ -40,6 +40,7 @@ interface DisplayPasteViewProps {
   pendingInfo?: PendingInfo | null
   mediaInfo?: MediaInfo | null
   metaFilename?: string
+  expireAt?: string
   onLoadAnyway?: () => void
 }
 
@@ -61,6 +62,7 @@ export function DisplayPasteView(props: DisplayPasteViewProps) {
     pendingInfo,
     mediaInfo,
     metaFilename,
+    expireAt,
     onLoadAnyway,
   } = props
 
@@ -157,6 +159,10 @@ export function DisplayPasteView(props: DisplayPasteViewProps) {
 
   const buttonClasses = `${tst}`
 
+  const expireTime = expireAt ? new Date(expireAt) : undefined
+  const expireDate = expireTime && !Number.isNaN(expireTime.getTime()) ? expireTime.toISOString().slice(0, 10) : null
+  const daysLeft = expireDate && expireTime ? formatDaysLeft(expireTime, new Date()) : null
+
   return (
     <main
       className={`flex flex-col items-center min-h-screen transition-transform-background bg-background ${tst} text-foreground w-full p-2`}
@@ -214,6 +220,9 @@ export function DisplayPasteView(props: DisplayPasteViewProps) {
         </div>
         {!isLoading && pasteSize !== undefined && (
           <div className="text-sm text-gray-500">{`Size: ${formatSize(pasteSize)}`}</div>
+        )}
+        {expireDate && (
+          <p className="text-sm text-gray-500">{`Expires: ${expireDate} UTC${daysLeft ? ` (${daysLeft})` : ""}`}</p>
         )}
         <div className={isFullscreen ? `fixed inset-0 z-50 flex flex-col bg-background p-3 ${tst}` : "my-4"}>
           <div className={`w-full bg-default-100 rounded-lg p-3 relative ${tst} ${fill}`}>

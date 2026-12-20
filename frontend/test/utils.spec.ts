@@ -1,5 +1,28 @@
 import { describe, it, expect } from "vitest"
-import { formatSize, verifyManageUrl } from "../utils/utils.js"
+import { formatDaysLeft, formatSize, verifyManageUrl } from "../utils/utils.js"
+
+describe("formatDaysLeft", () => {
+  const now = new Date("2026-12-24T10:00:00.000Z")
+  const DAY = 86_400_000
+  const at = (ms: number) => new Date(now.getTime() + ms)
+
+  it("returns 'in 3 days' for 3 days ahead", () => {
+    expect(formatDaysLeft(at(3 * DAY), now)).toBe("in 3 days")
+  })
+  it("returns 'in 1 day' for exactly 24h", () => {
+    expect(formatDaysLeft(at(DAY), now)).toBe("in 1 day")
+  })
+  it("floors partial days", () => {
+    expect(formatDaysLeft(at(2.5 * DAY), now)).toBe("in 2 days")
+  })
+  it("returns 'today' under 24h", () => {
+    expect(formatDaysLeft(at(DAY - 1), now)).toBe("today")
+    expect(formatDaysLeft(at(0), now)).toBe("today")
+  })
+  it("returns null when already expired", () => {
+    expect(formatDaysLeft(at(-1), now)).toBeNull()
+  })
+})
 
 describe("verifyManageUrl", () => {
   const config = { DEPLOY_URL: "https://pb.example.com" } as Env
