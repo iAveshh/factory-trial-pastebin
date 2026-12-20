@@ -7,6 +7,7 @@ import { userEvent } from "@testing-library/user-event"
 import { setupServer } from "msw/node"
 import { http, HttpResponse } from "msw"
 import { encodeKey, encrypt, genKey } from "../utils/encryption.js"
+import { formatSize } from "../utils/utils.js"
 import { stubBrowerFunctions, unStubBrowerFunctions } from "./testUtils.js"
 import { MAX_AUTO_FETCH_BYTES } from "../../shared/constants.js"
 import type { SerializedPasteData } from "../../shared/interfaces.js"
@@ -58,6 +59,55 @@ describe("DisplayPaste", () => {
 
     const article = await screen.findByRole("article")
     expect(article.textContent).toStrictEqual(text)
+  })
+
+  it("shows the size of a text paste", async () => {
+    server.use(
+      ...mockPaste("abcd", {
+        body: new TextEncoder().encode("a".repeat(2048)).buffer,
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      }),
+    )
+    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+
+    render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+
+    expect(await screen.findByText("Size: 2.0 KB")).toBeInTheDocument()
+  })
+
+  it("shows the size of a placeholder paste", async () => {
+    const size = MAX_AUTO_FETCH_BYTES + 1
+    server.use(
+      http.head("/abcd", () => {
+        return new HttpResponse(null, {
+          headers: {
+            "Content-Type": "text/plain;charset=UTF-8",
+            "Content-Length": String(size),
+          },
+        })
+      }),
+    )
+    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+
+    render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+
+    expect(await screen.findByText("load anyway")).toBeInTheDocument()
+    expect(screen.getByText(`Size: ${formatSize(size)}`)).toBeInTheDocument()
+  })
+
+  it("shows the size of a raw media paste", async () => {
+    server.use(
+      http.head("/abcd", () => {
+        return new HttpResponse(null, {
+          headers: { "Content-Type": "image/png", "Content-Length": "12345" },
+        })
+      }),
+    )
+    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+
+    render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+
+    expect(await screen.findByText("Size: 12.1 KB")).toBeInTheDocument()
   })
 
   it("wraps long lines on demand and remembers the choice", async () => {
