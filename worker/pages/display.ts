@@ -85,6 +85,7 @@ export async function renderDisplayPage(
       name,
       ext: urlExt,
       filename: urlFilename,
+      expireAt: metaResponse.expireAt,
       config,
     }),
   )
