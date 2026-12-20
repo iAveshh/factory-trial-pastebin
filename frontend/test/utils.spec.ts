@@ -65,6 +65,11 @@ describe("formatSize", () => {
     expect(formatSize(1572864)).toBe("1.5 MB")
   })
 
+  it("switches to MB when the KB value would round to 1024.0", () => {
+    expect(formatSize(1048575)).toBe("1 MB")
+    expect(formatSize(1048524)).toBe("1023.9 KB")
+  })
+
   it("keeps sizes under 1 TB in GB", () => {
     expect(formatSize(1073741824)).toBe("1 GB")
     expect(formatSize(1098974756864)).toBe("1023.5 GB")

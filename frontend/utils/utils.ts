@@ -26,7 +26,7 @@ export function formatSize(size: number): string {
   if (size === 1) return "1 Byte"
   if (size < 1024) {
     return `${size} Bytes`
-  } else if (size < 1024 * 1024) {
+  } else if (size / 1024 < 1023.95) {
     return `${(size / 1024).toFixed(1)} KB`
   } else if (size < 1024 * 1024 * 1024) {
     return `${Number((size / 1024 / 1024).toFixed(2))} MB`
