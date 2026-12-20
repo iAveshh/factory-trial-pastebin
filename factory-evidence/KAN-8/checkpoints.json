@@ -17,5 +17,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer verdict CONCERNS, all applied: made the image-test case concrete (isLoading with no file), made renderToString the required first-render hydration check with a stated fallback, anchored the insertion point on text not line number. SSR test may fall back to CSR in the Workers test env; stated in the plan.",
     "at": "2026-12-20T18:01:37.585Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T18:08:48.686Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec criteria met with tests, tests exit 0, security review clean, change limited to the six listed files.",
+    "at": "2026-12-20T18:09:05.546Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, tests exit 0, reviews clean, low-risk presentational change, rollback is a plain revert.",
+    "at": "2026-12-20T18:09:30.048Z"
   }
 ]
