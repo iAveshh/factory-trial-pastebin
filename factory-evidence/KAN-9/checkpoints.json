@@ -17,5 +17,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS, minor. Criteria all mapped, tests first. Commit steps are required by the skill (commit message per task) and the factory formats files, so the plan is unchanged.",
     "at": "2026-12-20T23:26:47.950Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T23:32:23.383Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change meets the spec acceptance criteria, tests (337) and lint/typecheck pass, scope limited to the 5 changed files, security review found no issues; stale count on cached pages is an accepted risk.",
+    "at": "2026-12-20T23:32:36.054Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, frontend-only low-risk change, revert is the rollback; accepted risk is a stale day count on cached pages.",
+    "at": "2026-12-20T23:33:06.384Z"
   }
 ]
