@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T17:56:03.571Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Applied: expiry state seeded synchronously for hydration, one fixed placement under the heading row, test setup reuse noted. npm vs pnpm point left as the run prompt prescribes npm run test:factory.",
+    "at": "2026-12-20T17:56:25.860Z"
+  }
+]
