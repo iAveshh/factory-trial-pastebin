@@ -1,0 +1,40 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T17:56:03.571Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Applied: expiry state seeded synchronously for hydration, one fixed placement under the heading row, test setup reuse noted. npm vs pnpm point left as the run prompt prescribes npm run test:factory.",
+    "at": "2026-12-20T17:56:25.860Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer verdict CONCERNS, all applied: made the image-test case concrete (isLoading with no file), made renderToString the required first-render hydration check with a stated fallback, anchored the insertion point on text not line number. SSR test may fall back to CSR in the Workers test env; stated in the plan.",
+    "at": "2026-12-20T18:01:37.585Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T18:08:48.686Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec criteria met with tests, tests exit 0, security review clean, change limited to the six listed files.",
+    "at": "2026-12-20T18:09:05.546Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: tests exit 0, evidence verify passes, review and security clean, diff limited to the six expiry files, nothing to commit between approval and deploy.",
+    "at": "2026-12-20T22:47:43.833Z"
+  }
+]

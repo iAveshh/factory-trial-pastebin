@@ -22,6 +22,19 @@ describe("SSR Display Page", () => {
     expect(await canonicalOf(`${BASE_URL}/d/${enc}`)).toBe(`${BASE_URL}/d/${enc}`)
   })
 
+  test("shows the expiry date in the server-rendered page", async () => {
+    const name = new URL((await upload(ctx, { c: "expiry check" })).url).pathname.slice(1)
+    const html = await (await workerFetch(ctx, `${BASE_URL}/d/${name}`)).text()
+
+    expect(html).toContain("__PASTE_DATA__")
+    const match = /<script id="__PASTE_DATA__" type="application\/json">(.*?)<\/script>/.exec(html)
+    expect(match).toBeTruthy()
+    const data = JSON.parse(match![1]) as { metadata: { expireAt: string } }
+    const expireAt = data.metadata.expireAt
+    expect(Number.isNaN(new Date(expireAt).getTime())).toBe(false)
+    expect(html).toContain(`Expires: ${expireAt.slice(0, 10)} UTC`)
+  })
+
   test("should render display page HTML", async () => {
     // Upload a test paste
     const content = "Hello SSR World"

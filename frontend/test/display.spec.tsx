@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from "vitest"
 import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { renderToString } from "react-dom/server"
 import { DisplayPaste } from "../pages/DisplayPaste.js"
 
 import "@testing-library/jest-dom/vitest"
@@ -392,6 +393,58 @@ describe("DisplayPaste", () => {
     expect(article.textContent).toStrictEqual(text)
     const heading = await screen.findByRole("heading")
     expect(heading.textContent).toContain("ssr.txt")
+    expect(screen.queryByText(/Expires/)).toBeNull()
+  })
+
+  function injectedWithExpiry(): SerializedPasteData {
+    const text = "expiry hello"
+    return {
+      content: btoa(text),
+      name: "abcd",
+      isBinary: false,
+      guessedEncoding: "UTF-8",
+      metadata: {
+        lastModifiedAt: "",
+        createdAt: "",
+        expireAt: "2026-12-27T10:00:00.000Z",
+        sizeBytes: text.length,
+        location: "KV",
+      },
+    }
+  }
+
+  it("shows the expiry date from __PASTE_DATA__", async () => {
+    window.__PASTE_DATA__ = injectedWithExpiry()
+    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+
+    render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+
+    await screen.findByRole("article")
+    expect(screen.getByText("Expires: 2026-12-27 UTC")).toBeInTheDocument()
+  })
+
+  it("renders the expiry on the first render", () => {
+    window.__PASTE_DATA__ = injectedWithExpiry()
+    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+
+    // renderToString runs no effects, so the expiry must come from initial state
+    const html = renderToString(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+    expect(html).toContain("Expires: 2026-12-27 UTC")
+  })
+
+  it("shows no expiry on the client-only path", async () => {
+    server.use(
+      ...mockPaste("abcd", {
+        body: new TextEncoder().encode("hello world").buffer,
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      }),
+    )
+    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+
+    render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+
+    await screen.findByRole("article")
+    expect(screen.queryByText(/Expires/)).toBeNull()
   })
 
   it("fetches and renders content when user clicks load anyway on oversized text", async () => {
