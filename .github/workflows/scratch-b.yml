@@ -72,6 +72,8 @@ jobs:
           fw factory-code
           as factory-code curl -m 5 -sS -o /dev/null https://example.com; echo "account curl exit $?"
           curl -m 5 -sS -o /dev/null https://example.com; echo "runner curl exit $?"
+          as factory-code curl -m 5 -sS -o /dev/null https://1.1.1.1; echo "account curl by IP exit $?"
+          curl -m 5 -sS -o /dev/null https://1.1.1.1; echo "runner curl by IP exit $?"
           sudo dmesg | grep -c FXNET || true
           sudo iptables -L OUTPUT -v -x | head -20
           sudo ip6tables -L OUTPUT -v -x | head -20
