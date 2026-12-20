@@ -1,7 +1,7 @@
 {
-  "round": 2,
+  "round": 3,
   "codeSig": "655198f5565f1d69fdb9ff94f8c50e31dd6e417ecdd1d06fce19ada07bbe005a",
-  "at": "2026-12-20T15:00:27.958Z",
+  "at": "2026-12-20T15:35:38.949Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -11,7 +11,7 @@
       "severity": "low",
       "file": "frontend/utils/utils.ts",
       "title": "Sizes just under 1 MiB render as \"1024.0 KB\"",
-      "body": "F​ixed: the KB branch now applies only while size/1024 &lt; 1023.95, so 1048575 formats as \"1 MB\". Tests cover 1048575 and 1048524.",
+      "body": "F​ixed: KB branch applies only while size/1024 &lt; 1023.95; tests cover it.",
       "status": "fixed"
     },
     {
@@ -19,7 +19,7 @@
       "severity": "low",
       "file": "frontend/pages/DisplayPasteView.tsx",
       "title": "Size is shown twice for file pastes",
-      "body": "The builder replied that the spec allows the size in both places and that the display scope is the open decision d-1. Reply accepted.",
+      "body": "Builder reply accepted: the spec allows the size in both places.",
       "status": "accepted"
     },
     {
@@ -27,15 +27,15 @@
       "severity": "decision",
       "file": "PR description",
       "title": "Should text pastes get the \"Size:\" line?",
-      "body": "Open question in the spec: text pastes showed no size before. The change adds \"Size: ...\" to every paste kind. Options: (a) keep it for every paste kind, as built; (b) show it only for file, media and placeholder pastes. No answer is recorded in ai-review-decisions.json.",
-      "status": "open"
+      "body": "Answered by iAveshh: (a) keep the Size line for every paste kind. The code does this (text, file, media, placeholder), so the decision is settled.",
+      "status": "fixed"
     }
   ],
   "e2e": {
     "passed": 6,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -64,6 +64,19 @@
         "medium": 0,
         "low": 0,
         "decision": 1
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "655198f5565f1d69fdb9ff94f8c50e31dd6e417ecdd1d06fce19ada07bbe005a",
+      "at": "2026-12-20T15:35:38.949Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
       }
     }
   ]
