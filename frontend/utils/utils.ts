@@ -21,6 +21,15 @@ export function verifyFileSize(
   return [false, `File too large (${formatSize(size)} > ${formatSize(max)})`]
 }
 
+export function formatDaysLeft(expiry: Date, now: Date): string | null {
+  const day = 86_400_000
+  const ms = expiry.getTime() - now.getTime()
+  if (ms < 0) return null
+  if (ms < day) return "today"
+  const n = Math.floor(ms / day)
+  return `in ${n} day${n === 1 ? "" : "s"}`
+}
+
 export function formatSize(size: number): string {
   if (!size) return "0 Bytes"
   if (size === 1) return "1 Byte"

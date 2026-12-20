@@ -414,22 +414,34 @@ describe("DisplayPaste", () => {
   }
 
   it("shows the expiry date from __PASTE_DATA__", async () => {
-    window.__PASTE_DATA__ = injectedWithExpiry()
-    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-24T10:00:00.000Z"))
+    try {
+      window.__PASTE_DATA__ = injectedWithExpiry()
+      vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
 
-    render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+      render(<DisplayPaste config={__WRANGLER_CONFIG__} />)
 
-    await screen.findByRole("article")
-    expect(screen.getByText("Expires: 2026-12-27 UTC")).toBeInTheDocument()
+      await screen.findByRole("article")
+      expect(screen.getByText("Expires: 2026-12-27 UTC (in 3 days)")).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("renders the expiry on the first render", () => {
-    window.__PASTE_DATA__ = injectedWithExpiry()
-    vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-24T10:00:00.000Z"))
+    try {
+      window.__PASTE_DATA__ = injectedWithExpiry()
+      vi.stubGlobal("location", new URL("https://example.com/d/abcd"))
 
-    // renderToString runs no effects, so the expiry must come from initial state
-    const html = renderToString(<DisplayPaste config={__WRANGLER_CONFIG__} />)
-    expect(html).toContain("Expires: 2026-12-27 UTC")
+      // renderToString runs no effects, so the expiry must come from initial state
+      const html = renderToString(<DisplayPaste config={__WRANGLER_CONFIG__} />)
+      expect(html).toContain("Expires: 2026-12-27 UTC (in 3 days)")
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("shows no expiry on the client-only path", async () => {
