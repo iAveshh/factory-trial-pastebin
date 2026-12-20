@@ -1,5 +1,5 @@
 {
-  "cliSha256": "57f9c5c202cfca5e3f8c6c0802996d99ebed10fecf3a2f1a06c5ae35b4837026",
+  "cliSha256": "b1ba133a46245b516d8c697f197944c51f6164d0995e9a47d33df9f0734dafa5",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -13,7 +13,7 @@
     ".factory/jira-ticket-template.md": "510126679f77b7d2319057b624865940184c2e131c7b66715f6d297e7a93a118",
     ".factory/prelude.sh": "097637e316df2f83768a55fe7ae79a76f4bc46cd1d04a5a33eec890cee166e1e",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "e136dcb011527bd1b474e55350ef639d0c6f2a39a46b4a985c0c0b09440ca8e1"
+    ".github/workflows/factory.yml": "2436f0ea67900515fe7e0fb09d0dd5d8cf7df147fdd592a422fd653b75e9d6a5"
   },
   "harness": "claude-code",
   "thirdParty": [

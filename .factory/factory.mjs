@@ -31815,6 +31815,7 @@ var user = (v) => {
   return typeof o["accountId"] === "string" ? { accountId: o["accountId"], displayName: s(o["displayName"]) } : null;
 };
 var category = (status) => s(obj(obj(status)["statusCategory"])["key"]);
+var JIRA_404_HINT = " (it does not exist, the factory account cannot see it, or Jira did not accept the sign-in: the e-mail must be the one of the account that made the token)";
 function jiraClient(o) {
   const base = jiraBase(o);
   const f = o.fetch ?? ((url2, init) => fetch(url2, init));
@@ -31844,7 +31845,7 @@ function jiraClient(o) {
         continue;
       }
       if (res.status === 401 || res.status === 403) throw new JiraError("refused", JIRA_REFUSED);
-      if (res.status === 404) throw new JiraError("not-found", `Jira answered 404 for ${path.split("?")[0]}`);
+      if (res.status === 404) throw new JiraError("not-found", `Jira answered 404 for ${path.split("?")[0]}${JIRA_404_HINT}`);
       if (res.status >= 300 && res.status < 400) throw new JiraError("moved", `Jira redirected ${path.split("?")[0]} (HTTP ${res.status}); the factory does not follow redirects`);
       if (res.status === 429 || res.status >= 500) {
         last = `HTTP ${res.status}`;
@@ -32042,11 +32043,33 @@ async function postJiraOnce(jira, key, text) {
   await jira.addComment(key, text);
   return true;
 }
+function jiraEnvProblem(cfg, env) {
+  const j = cfg.jira;
+  if (j === void 0 || j.tickets !== true) return "jira.tickets is not on";
+  const parts = [];
+  if ((env["JIRA_API_TOKEN"] ?? "") === "") parts.push("the JIRA_API_TOKEN secret is empty or missing");
+  if (j.email === void 0) {
+    const e = (env["JIRA_EMAIL"] ?? "").trim();
+    if (e === "") parts.push("jira.email is not in factory.yaml and the JIRA_EMAIL secret is empty or missing");
+    else if (!JIRA_EMAIL_RE.test(e)) {
+      const why = [];
+      if (/\s/.test(e)) why.push("it has spaces");
+      if (/["'<>]/.test(e)) why.push("it has quotes or angle brackets");
+      const at = e.split("@").length - 1;
+      if (at !== 1) why.push(at === 0 ? "it has no @" : "it has more than one @");
+      else if (!/\.[^\s@]+$/.test(e.slice(e.indexOf("@")))) why.push("it has no dot after the @");
+      if (e.length > 320) why.push("it is too long");
+      parts.push(`the JIRA_EMAIL secret is not a plain e-mail address${why.length > 0 ? ` (${why.join(", ")})` : ""}; set it to the address alone, such as name@example.com`);
+    }
+  }
+  return parts.length > 0 ? parts.join("; ") : "the Jira sign-in settings are incomplete";
+}
+var JIRA_EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{1,63}$/;
 function jiraFromEnv(cfg, env, make) {
   const j = cfg.jira;
   const token = env["JIRA_API_TOKEN"] ?? "";
   const fromEnv = (env["JIRA_EMAIL"] ?? "").trim();
-  const email3 = j?.email ?? (/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{1,63}$/.test(fromEnv) ? fromEnv : "");
+  const email3 = j?.email ?? (JIRA_EMAIL_RE.test(fromEnv) ? fromEnv : "");
   if (j === void 0 || j.tickets !== true || token === "" || email3 === "") return null;
   return make({ site: j.site, cloudId: j.cloudId, email: email3, token, projectKey: j.projectKey });
 }
@@ -42083,7 +42106,7 @@ async function jiraReport(argv, deps = {}) {
   const env = deps.env ?? process.env;
   const jira = jiraFromEnv(cfg, env, deps.makeJira ?? jiraClient);
   if (jira === null) {
-    warn(`JIRA_API_TOKEN or the Jira e-mail (jira.email or the JIRA_EMAIL secret) is not set or is not an e-mail address; nothing was reported on ${key}`);
+    warn(`${jiraEnvProblem(cfg, env)}; nothing was reported on ${key}`);
     return 0;
   }
   try {
@@ -42118,7 +42141,8 @@ async function jiraCheck(argv, deps = {}) {
   }
   const jira = jiraFromEnv(cfg, deps.env ?? process.env, deps.makeJira ?? jiraClient);
   if (jira === null) {
-    process.stderr.write("::error::JIRA_API_TOKEN is empty, or the e-mail (jira.email or the JIRA_EMAIL secret) is not set or is not an e-mail address: the factory cannot read Jira tickets\n");
+    process.stderr.write(`::error::${jiraEnvProblem(cfg, deps.env ?? process.env)}: the factory cannot read Jira tickets
+`);
     return 1;
   }
   try {
@@ -42234,7 +42258,7 @@ FACTORY_JIRA_REASON=${reason}
     };
     try {
       const jira = jiraFromEnv(cfgJira, process.env, jiraClient);
-      if (jira === null) unread("JIRA_API_TOKEN or the Jira e-mail (jira.email or the JIRA_EMAIL secret) is not set or is not an e-mail address", "token");
+      if (jira === null) unread(jiraEnvProblem(cfgJira, process.env), "token");
       else {
         const t = await readJiraTicket(jira, cfgJira, id, (l) => gh.permission(l), warn2);
         if (t.stop?.kind === "unmarked") {
