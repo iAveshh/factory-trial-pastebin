@@ -334,20 +334,27 @@ jobs:
 
           npx --yes pnpm@10 install --frozen-lockfile >/dev/null 2>&1
           sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
-          fw factory-code; fw factory-agent
+          for u in factory-code factory-agent; do
+            for ipt in iptables ip6tables; do
+              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -o lo -p tcp --dport 8899 -j ACCEPT
+              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
+              sudo $ipt -I OUTPUT 1 -m owner --uid-owner "$u" -o lo -j ACCEPT
+            done
+            for a in 127.0.0.53 127.0.0.54; do sudo iptables -I OUTPUT 1 -m owner --uid-owner "$u" -d $a -j REJECT; done
+          done
           as factory-code bash -c 'cd "$GITHUB_WORKSPACE" && npm run build:frontend' >/dev/null 2>&1; echo "build exit $?"
           as factory-code bash -c 'cd "$GITHUB_WORKSPACE" && exec npm run dev' >"$RUNNER_TEMP/dev.log" 2>&1 &
           for i in $(seq 1 40); do curl -sf -o /dev/null http://localhost:8787 && break; sleep 2; done
           cd "$RUNNER_TEMP" && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          chmod -R a+rX "$RUNNER_TEMP/node_modules" /home/runner/.cache/ms-playwright 2>/dev/null
+          chmod -R a+rX "$RUNNER_TEMP/node_modules" "$HOME/.cache/ms-playwright" 2>/dev/null
           cat > "$RUNNER_TEMP/shot.mjs" <<'JS'
           import { chromium } from "playwright";
           const b = await chromium.launch(); const p = await b.newPage();
           await p.goto("http://localhost:8787"); await p.screenshot({ path: process.env.OUT }); await b.close();
           JS
-          chmod a+r "$RUNNER_TEMP/shot.mjs"; chmod a+rwx "$RUNNER_TEMP"
-          as factory-agent env OUT="$RUNNER_TEMP/shot.png" PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright node "$RUNNER_TEMP/shot.mjs"; echo "shot exit $?"
-          ls -l "$RUNNER_TEMP/shot.png"; file "$RUNNER_TEMP/shot.png"
+          chmod a+r "$RUNNER_TEMP/shot.mjs"
+          as factory-agent env OUT="$RUNNER_TEMP/home-factory-agent/shot.png" PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" node "$RUNNER_TEMP/shot.mjs"; echo "shot exit $?"
+          sudo ls -l "$RUNNER_TEMP/home-factory-agent/shot.png"; sudo file "$RUNNER_TEMP/home-factory-agent/shot.png"
           tail -5 "$RUNNER_TEMP/dev.log"
   n10:
     needs: pick
