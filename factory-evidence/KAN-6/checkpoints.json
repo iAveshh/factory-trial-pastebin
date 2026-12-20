@@ -1,0 +1,60 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:16:41.392Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Listed all formatSize call sites, pinned the Size line to every paste kind, noted utils.spec.ts expectations to update. Title id kept as the format requires.",
+    "at": "2026-12-20T14:17:07.619Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all criteria map to tasks, tests first, only allowed commands, code facts verified. Added a note on the Size: 0 Bytes case when Content-Length is missing.",
+    "at": "2026-12-20T14:37:50.763Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:44:00.606Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec criteria met and tested, tests exit 0, security review found nothing, scope matches changed files; minor open items accepted by spec.",
+    "at": "2026-12-20T14:44:10.491Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:58:17.862Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec criteria met, tests and checks passed, MB rollover fix for 1024.0 KB covered by a test, security review clean. Minor open item: no dedicated render test for the file paste kind.",
+    "at": "2026-12-20T14:58:33.386Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-20T14:58:44.100Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, frontend-only display change, nothing risky or irreversible, rollback is a revert. The workflow's post-run test rerun covers the last commit.",
+    "at": "2026-12-20T14:58:55.761Z"
+  }
+]
