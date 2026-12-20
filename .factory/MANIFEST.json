@@ -1,19 +1,27 @@
 {
-  "cliSha256": "b1ba133a46245b516d8c697f197944c51f6164d0995e9a47d33df9f0734dafa5",
+  "cliSha256": "735c2fe4afb7040e84ce00acb41923cacb6d7e8ce1548d91acd55e42a05d35b4",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
-    ".claude/skills/factory-build/SKILL.md": "1ba4ac66cf29460631bd597395287c730559c3f26ac2b2ade08ceb773420cbfb",
+    ".claude/skills/factory-build/SKILL.md": "d5f4ebbce29610e4dc37d11f77863f410ef247e7b681f5be2a244df12becf1e0",
     ".claude/skills/factory-checkpoint/SKILL.md": "0518e6af5a411e640014a2188286fc58cc9a032525d4fa29da655b5471dc054f",
     ".claude/skills/factory-deploy/SKILL.md": "7040d887f1cfb7969a30ba820bfed838f84c01f18a8d8699dcd9fed4e6efbd40",
     ".claude/skills/factory-intake/SKILL.md": "daeb0b286bc19c850ee48b0332706c805ad54a9dbbe1fa39998d29b4aa63d703",
-    ".claude/skills/factory-plan/SKILL.md": "eb18eb49c66614d0826094d91a608c48ef743a74de94d5c5ea10a7c5fd77c9d7",
+    ".claude/skills/factory-plan/SKILL.md": "0ba7db66373d959657db5c19bc5ba85344bf80e54804c8ec49c41fc7935bba1c",
     ".claude/skills/factory-review/SKILL.md": "f01844f90a51f875229ab761e5979451cd3b3061721d614bf15af06b4fb48a70",
     ".claude/skills/factory-verify/SKILL.md": "5da8bea7ebeaecc3f087c8f4e7e7b66538ec7539541fc8eae72ce6b0f074cc5f",
     ".factory/jira-ticket-template.md": "510126679f77b7d2319057b624865940184c2e131c7b66715f6d297e7a93a118",
-    ".factory/prelude.sh": "097637e316df2f83768a55fe7ae79a76f4bc46cd1d04a5a33eec890cee166e1e",
+    ".factory/packs/azurite/README.md": "c5d361c4273b36e3a030d18d9c12b9941a20f792f49c2075963c50c1fea2b04d",
+    ".factory/packs/azurite/pack.yaml": "c3bf18fbf489dc2098bb393ed39075eb25fdd7646f0b33c92e3951817e2be917",
+    ".factory/packs/container/README.md": "e4730ff95ccfe3a1c0883622c3e2cb983e93296ea6634ff524afa3802c620103",
+    ".factory/packs/container/pack.yaml": "fec955bfeb12f29495390587855b13143707e8d81b49dcef3a8b7aac98fde8e8",
+    ".factory/packs/gcp-emulators/README.md": "0394200619ff5230ab87826885a2a65abbdc685b1c63341f6b1797c921bf49ee",
+    ".factory/packs/gcp-emulators/pack.yaml": "24bd3040671c1d382eab8e7691159d6ff434af6bfbf1575902082c3b5af00777",
+    ".factory/packs/localstack/README.md": "3cafa026022a72036ace97aa8e60435139b0730bb8a34842f47bae046149ce14",
+    ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
+    ".factory/prelude.sh": "101307951901b651534c46a447d45a2343219a1e45f25d91ef37f81acf73531e",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "2436f0ea67900515fe7e0fb09d0dd5d8cf7df147fdd592a422fd653b75e9d6a5"
+    ".github/workflows/factory.yml": "f44b0a603076f982a94661d5250e2b4d756305aee3118e54f874759f94c02a31"
   },
   "harness": "claude-code",
   "thirdParty": [
@@ -37,6 +45,13 @@
       "reviewedAt": "2026-12-09",
       "source": "https://www.npmjs.com/package/picomatch/v/4.0.7",
       "version": "4.0.7"
+    },
+    {
+      "license": "Apache-2.0",
+      "name": "image:gcr.io/google.com/cloudsdktool/google-cloud-cli",
+      "reviewedAt": "2026-12-20",
+      "source": "https://github.com/GoogleCloudPlatform/cloud-sdk-docker/blob/master/LICENSE",
+      "version": "sha256:ddf9865dc8322104d50cf7b59988ca53c08c0953cee082d0536f35df51a90d38"
     }
   ]
 }
