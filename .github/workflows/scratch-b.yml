@@ -244,38 +244,27 @@ jobs:
           node-version: '22'
       - run: |
           set +e -u
-          for u in factory-code factory-agent; do
-            sudo useradd -m -d "$RUNNER_TEMP/home-$u" -s /bin/bash "$u"
-            sudo chmod 700 "$RUNNER_TEMP/home-$u"
-          done
+          sudo useradd -m -d "$RUNNER_TEMP/home-factory-code" -s /bin/bash factory-code
+          sudo chmod 700 "$RUNNER_TEMP/home-factory-code"
           sudo chmod o+x /home/runner /home/runner/work "$RUNNER_TEMP"
-          fw() { # owner-matched rules for one account; extra accept args are passed as lo ports
-            u=$1
-            for ipt in iptables ip6tables; do
-              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -o lo -p tcp --dport 8899 -j ACCEPT
-              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j LOG --log-prefix "FXNET "
-              sudo $ipt -A OUTPUT -m owner --uid-owner "$u" -j REJECT
-            done
-          }
-          as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
-
           npx --yes pnpm@10 install --frozen-lockfile >/dev/null 2>&1
-          sudo touch /etc/fx-canary
-          for round in 1 2; do
-            sudo chown -R runner: "$GITHUB_WORKSPACE" 2>/dev/null || true
-            fw_done=1
-            as factory-code bash -c 'cd "$GITHUB_WORKSPACE" 2>/dev/null; ln -sfn /etc/fx-canary link' || sudo ln -sfn /etc/fx-canary "$GITHUB_WORKSPACE/link"
-            sudo chown -h factory-code: "$GITHUB_WORKSPACE/link"
-            if [ "$round" = 2 ]; then
-              mkdir -p "$GITHUB_WORKSPACE/swap"; sudo chown factory-code: "$GITHUB_WORKSPACE/swap"
-              sudo -u factory-code bash -c 'while :; do rm -rf "$0/swap"; ln -s /etc/fx-canary "$0/swap"; rm -f "$0/swap"; mkdir "$0/swap"; done' "$GITHUB_WORKSPACE" &
-              SW=$!; sleep 1
+          echo "files in tree: $(find "$GITHUB_WORKSPACE" | wc -l)"
+          sudo mkdir /etc/fx-canary-dir; sudo touch /etc/fx-canary /etc/fx-canary-dir/f
+          S=$(date +%s.%N)
+          sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
+          echo "first hand-over seconds: $(echo "$(date +%s.%N) - $S" | bc)"
+          for round in plain race killed; do
+            sudo -u factory-code bash -c 'cd "$0"; ln -sfn /etc/fx-canary link; ln -sfn /etc/fx-canary-dir dirlink; mkdir -p swap' "$GITHUB_WORKSPACE"
+            if [ "$round" != plain ]; then
+              sudo -u factory-code bash -c 'cd "$0"; while :; do rm -rf swap; ln -s /etc/fx-canary-dir swap; rm -f swap; mkdir swap; touch swap/x; done' "$GITHUB_WORKSPACE" >/dev/null 2>&1 &
+              sleep 1
             fi
-            sudo pkill -KILL -u factory-code 2>/dev/null; sleep 1
+            if [ "$round" = killed ]; then sudo pkill -KILL -u factory-code; sleep 1; fi
             S=$(date +%s.%N)
             sudo chown -hR -P factory-code: "$GITHUB_WORKSPACE"
-            echo "round $round chown seconds: $(echo "$(date +%s.%N) - $S" | bc)"
-            echo "round $round canary owner: $(stat -c %U /etc/fx-canary)"
+            echo "round $round hand-over seconds: $(echo "$(date +%s.%N) - $S" | bc)"
+            echo "round $round owners: canary $(stat -c %U /etc/fx-canary), dir $(stat -c %U /etc/fx-canary-dir), file in dir $(stat -c %U /etc/fx-canary-dir/f)"
+            sudo pkill -KILL -u factory-code; sleep 1
           done
   n8:
     needs: pick
