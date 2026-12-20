@@ -26,16 +26,13 @@ describe("SSR Display Page", () => {
     const name = new URL((await upload(ctx, { c: "expiry check" })).url).pathname.slice(1)
     const html = await (await workerFetch(ctx, `${BASE_URL}/d/${name}`)).text()
 
-    // Same known limitation as below: when SSR falls back to CSR there is no
-    // server-rendered text to check, and Task-level unit tests cover the view.
-    if (html.includes("__PASTE_DATA__")) {
-      const match = /<script id="__PASTE_DATA__" type="application\/json">(.*?)<\/script>/.exec(html)
-      expect(match).toBeTruthy()
-      const data = JSON.parse(match![1]) as { metadata: { expireAt: string } }
-      const expireAt = data.metadata.expireAt
-      expect(Number.isNaN(new Date(expireAt).getTime())).toBe(false)
-      expect(html).toContain(`Expires: ${expireAt.slice(0, 10)} UTC`)
-    }
+    expect(html).toContain("__PASTE_DATA__")
+    const match = /<script id="__PASTE_DATA__" type="application\/json">(.*?)<\/script>/.exec(html)
+    expect(match).toBeTruthy()
+    const data = JSON.parse(match![1]) as { metadata: { expireAt: string } }
+    const expireAt = data.metadata.expireAt
+    expect(Number.isNaN(new Date(expireAt).getTime())).toBe(false)
+    expect(html).toContain(`Expires: ${expireAt.slice(0, 10)} UTC`)
   })
 
   test("should render display page HTML", async () => {
