@@ -381,17 +381,18 @@ jobs:
           as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
           export CANARY="fx-canary-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
-          sudo --preserve-env=CANARY -u factory-agent bash -c 'sleep 20; test -n "$CANARY"' &
+          sudo --preserve-env=CANARY -u factory-agent bash -c 'sleep 20; test -n "$CANARY" && echo arrived > "$HOME/arrived"' &
           sleep 3
           echo "root cmdline hits: $(sudo grep -al '[f]x-canary-' /proc/[0-9]*/cmdline 2>/dev/null | wc -l)"
           echo "root ps hits: $(ps -eo args | grep -c '[f]x-canary-')"
           echo "factory-code cmdline hits: $(sudo -u factory-code bash -c "grep -al '[f]x-canary-' /proc/[0-9]*/cmdline 2>/dev/null | wc -l")"
           echo "factory-code ps hits: $(sudo -u factory-code bash -c "ps -eo args | grep -c '[f]x-canary-'")"
-          bash -c 'sleep 5' fx-canary-control &
+          bash -c 'sleep 5; true' fx-canary-control &
           sleep 1
           echo "control cmdline hits: $(grep -al '[f]x-canary-' /proc/[0-9]*/cmdline 2>/dev/null | wc -l)"
           echo "control ps hits: $(ps -eo args | grep -c '[f]x-canary-')"
           wait
+          echo "variable arrived in the account's command: $(sudo cat "$RUNNER_TEMP/home-factory-agent/arrived" 2>/dev/null || echo no)"
   n11:
     needs: pick
     if: needs.pick.outputs.row == 'N11'
@@ -416,9 +417,8 @@ jobs:
           }
           as() { u=$1; shift; sudo -n -u "$u" env -i HOME="$RUNNER_TEMP/home-$u" PATH="$PATH" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RUNNER_TEMP="$RUNNER_TEMP" "$@"; }
 
-          sudo mkdir -p "$RUNNER_TEMP/root" && sudo chown factory-code: "$RUNNER_TEMP/root"
-          sudo -u runner mkdir "$RUNNER_TEMP/root/.factory" 2>/dev/null || mkdir "$RUNNER_TEMP/root/.factory"
-          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/root/.factory"
+          mkdir "$RUNNER_TEMP/root" "$RUNNER_TEMP/root/.factory"
+          sudo chown factory-code: "$RUNNER_TEMP/root"
           as factory-code bash -c 'cd "$0" && mv .factory .factory.gone && mkdir .factory' "$RUNNER_TEMP/root"; echo "rename exit $?"
           ls -la "$RUNNER_TEMP/root"
   n13:
