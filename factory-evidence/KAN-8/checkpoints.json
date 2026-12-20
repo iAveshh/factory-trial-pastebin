@@ -34,7 +34,7 @@
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: spec criteria met with tests, tests exit 0, security review clean, change limited to display view, page, SSR wiring and tests.",
-    "at": "2026-12-20T18:12:43.916Z"
+    "summary": "APPROVE: tests exit 0, evidence verify passes, review and security clean, diff limited to the six expiry files, nothing to commit between approval and deploy.",
+    "at": "2026-12-20T22:47:43.833Z"
   }
 ]
