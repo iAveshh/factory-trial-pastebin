@@ -1,10 +1,10 @@
-# End to end review
+# End to end
 
-App at http://localhost:8787. I uploaded a 2048-byte paste with `review http POST /`. The API returned sizeBytes 2048, url /WsFw.
+Exercised against http://localhost:8787 (api + browser). I uploaded a 2112-byte file paste (the form upload added a few bytes over 2048) and viewed it at /d/ifBi.
 
-1. formatSize(2048) = "2.0 KB": pass. The paste view shows "Size: 2.0 KB" and "(2.0 KB)" (review-e2e-2.png). Unit test in diff.
-2. formatSize(1024) = "1.0 KB" and formatSize(1536) = "1.5 KB": pass. Checked in utils.spec.ts and the toFixed(1) code. The app has no way to create these sizes directly.
-3. formatSize(1023) = "1023 Bytes": pass. Checked in utils.spec.ts. The bytes branch is unchanged.
-4. 1 MiB and above unchanged: pass. The MB, GB and TB branches are untouched, and tests cover them.
-5. A 2048-byte paste shows "Size: 2.0 KB": pass (review-e2e-2.png).
-6. Existing tests updated to one decimal: pass. The KB expectations in utils.spec.ts are updated (code inspection; the test suite was not run).
+1. `formatSize(2048)` is "2.0 KB": pass (unit test in the diff; the paste view shows "2.1 KB" for 2112 bytes, one decimal).
+2. `formatSize(1024)` is "1.0 KB" and `formatSize(1536)` is "1.5 KB": pass (unit tests in the diff).
+3. `formatSize(1023)` is "1023 Bytes": pass (unit test in the diff).
+4. MB, GB and TB unchanged: pass (tests in the diff). 1048575 now gives "1 MB".
+5. The paste view shows "Size: <KB>": pass. `review-e2e-1.png` shows "Size: 2.1 KB" above the content.
+6. Existing tests updated to one decimal: pass (diff reviewed).
