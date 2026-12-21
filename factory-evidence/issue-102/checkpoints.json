@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T14:44:11.031Z",
+    "advisorError": "advisor tool unavailable (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Applied its point: criterion 4 now also covers a top-level null or array body. Left the pnpm vs npm note to plan/build (the run prompt names npm run test:factory).",
+    "at": "2026-12-21T14:44:27.944Z"
+  }
+]
