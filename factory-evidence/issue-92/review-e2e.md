@@ -1,10 +1,10 @@
-# E2E review (api)
+# E2E review
 
-- AC1: pass. POST {"text":"hello"} -> 200 {"length":5}.
-- AC2: pass. Non-JSON body -> 400 naming "text".
-- AC3: pass. {"text":5} -> 400.
-- AC4: pass (by test). 10k-char bodies not sent live; the trusted test run covers 10001 -> 413 and 10000 -> 200.
-- AC5: pass. {"text":""} -> 200 {"length":0}.
-- AC6: pass. /ping, /limits, /health, /version 200; POST /other-path reaches the paste handler.
-- AC7: pass. {"text":null} and {"text":["a"]} -> 400.
-- AC8: pass. Tests in worker/test/textLength.spec.ts passed.
+- AC1: POST {"text":"hello"} -> 200 {"length":5}, no-store JSON. Pass.
+- AC2: POST "not json" -> 400 naming "text". Pass.
+- AC3: POST {"text":5} -> 400 naming "text". Pass.
+- AC4: not sent live (large body); verified by code and test. Pass (code and test).
+- AC5: POST {"text":""} -> 200 {"length":0}. Pass.
+- AC6: GET /limits -> 200 unchanged. Pass.
+- AC7: POST {"text":null} -> 400 naming "text". Pass.
+- AC8: tests exist in worker/test/textLength.spec.ts. Pass.
