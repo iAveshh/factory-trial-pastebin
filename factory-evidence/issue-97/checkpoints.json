@@ -11,5 +11,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE; added that extra bytes, other values or close without reply fail the live test; Shared project glob to be confirmed at build.",
     "at": "2026-12-21T12:57:39.518Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Applied: bad-URL test inputs must contain the password so the leak check means something. Kept: no format step (factory formats), no timeout unit test (optional).",
+    "at": "2026-12-21T13:13:20.250Z"
   }
 ]
