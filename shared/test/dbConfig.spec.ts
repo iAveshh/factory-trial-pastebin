@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest"
+import { parseDbUrl } from "../dbConfig.js"
+
+describe("parseDbUrl", () => {
+  it("parses a full URL", () => {
+    expect(parseDbUrl("postgres://user:pass@host:5432/dbname")).toEqual({ host: "host", port: 5432, database: "dbname" })
+    expect(parseDbUrl("postgresql://user:pass@host:6543/dbname")).toEqual({
+      host: "host",
+      port: 6543,
+      database: "dbname",
+    })
+  })
+
+  it("defaults the port to 5432", () => {
+    expect(parseDbUrl("postgres://u:p@host/dbname").port).toBe(5432)
+  })
+
+  it("decodes the database name", () => {
+    expect(parseDbUrl("postgres://u:p@host/my%20db").database).toBe("my db")
+  })
+
+  it("strips IPv6 brackets", () => {
+    expect(parseDbUrl("postgres://u:p@[::1]:5432/db").host).toBe("::1")
+  })
+
+  it("refuses bad input without echoing it", () => {
+    const bad = [
+      "not a url s3cretpw",
+      "mysql://u:s3cretpw@host:3306/db",
+      "postgres://u:s3cretpw@/db",
+      "postgres:///db?x=s3cretpw",
+      "postgres://u:s3cretpw@host:5432/",
+    ]
+    for (const input of bad) {
+      let error: unknown
+      try {
+        parseDbUrl(input)
+      } catch (e) {
+        error = e
+      }
+      expect(error).toBeInstanceOf(Error)
+      const message = (error as Error).message
+      expect(message.length).toBeGreaterThan(0)
+      expect(message).not.toContain("s3cretpw")
+      expect(message).not.toContain(input)
+    }
+  })
+})
