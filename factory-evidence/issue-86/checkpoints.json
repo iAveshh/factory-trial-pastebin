@@ -32,16 +32,15 @@
     "at": "2026-12-21T07:15:11.045Z"
   },
   {
-    "id": "pre-deploy",
-    "source": "advisor",
-    "summary": "",
-    "at": "2026-12-21T07:15:22.724Z",
-    "advisorError": "no advisor tool available on this harness"
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS: change is complete and small, test-only; open finding for a human: CI-only skip in 1c226bf contradicts the spec's never-skipped criterion. Workflow reruns tests after this run.",
+    "at": "2026-12-21T07:28:57.222Z"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: evidence complete, test-only change, nothing irreversible; live test needs the DB variables set by design.",
-    "at": "2026-12-21T07:15:31.274Z"
+    "summary": "CONCERNS, not STOP: test-only change, no runtime or deploy impact; evidence complete; the CI-only skip is an open finding for the human reviewer.",
+    "at": "2026-12-21T07:28:59.709Z"
   }
 ]

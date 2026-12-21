@@ -233,77 +233,87 @@ dist/frontend/assets/live-Ir3X-3eQ.js                    80.28 kB │ gzip: 30.2
 dist/frontend/assets/mathematica-FGVCSpsQ.js            109.85 kB │ gzip: 35.06 kB
 dist/frontend/assets/client-wwaJ_AHf.js                 211.13 kB │ gzip: 65.87 kB
 
-[32m✓ built in 350ms[39m
+[32m✓ built in 437ms[39m
 
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90m/home/runner/work/factory-trial-pastebin/factory-trial-pastebin[39m
 
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/display.spec.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 765[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/live.spec.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 1337[2mms[22m[39m
-     [33m[2m✓[22m[39m delivers posts to peers online at the time [33m 310[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/crypto.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 259[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/htmlPreview.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 605[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/index.spec.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 3021[2mms[22m[39m
-     [33m[2m✓[22m[39m can upload [33m 1675[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/displayView.spec.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 185[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/encryptedMarkdown.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 121[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/display.spec.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 992[2mms[22m[39m
+     [33m[2m✓[22m[39m auto-fetches and highlights small plain text [33m 315[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/live.spec.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 1626[2mms[22m[39m
+     [33m[2m✓[22m[39m delivers posts to peers online at the time [33m 319[2mms[22m[39m
+     [33m[2m✓[22m[39m posts text and files from the editor [33m 322[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/htmlPreview.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 744[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/crypto.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 459[2mms[22m[39m
+     [33m[2m✓[22m[39m should encode and decode keys correctly [33m 442[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/index.spec.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 3644[2mms[22m[39m
+     [33m[2m✓[22m[39m can upload [33m 1830[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the raw URL of an unencrypted paste outside More [33m 412[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/displayView.spec.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 246[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/encryptedMarkdown.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 153[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/highlight.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 20[2mms[22m[39m
 [90mstdout[2m | shared/test/dbping.spec.ts[2m > [22m[2mtest database[2m > [22m[2mthe test database answers an SSLRequest
 [22m[39mdbping: read FACTORY_DB_HOST, FACTORY_DB_PORT
 
- [32m✓[39m [30m[42m Shared [49m[39m shared/test/dbping.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 242[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/highlight.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32m✓[39m [30m[42m Shared [49m[39m shared/test/markdown.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
- [32m✓[39m [30m[42m Shared [49m[39m shared/test/uploadPaste.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 52[2mms[22m[39m
- [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/utils.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m [30m[42m Shared [49m[39m shared/test/parser.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m [30m[42m Shared [49m[39m shared/test/verify.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m Shared [49m[39m shared/test/dbping.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 279[2mms[22m[39m
+ [32m✓[39m [30m[42m Shared [49m[39m shared/test/uploadPaste.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+ [32m✓[39m [30m[42m Shared [49m[39m shared/test/markdown.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[42m Shared [49m[39m shared/test/parser.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[43m Frontend [49m[39m frontend/test/utils.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[42m Shared [49m[39m shared/test/mime.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 12[2mms[22m[39m
  [32m✓[39m [30m[42m Shared [49m[39m shared/test/regexEscape.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m [30m[42m Shared [49m[39m shared/test/mime.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/compression.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 1196[2mms[22m[39m
-     [33m[2m✓[22m[39m stores incompressible content as is [33m 720[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/basicAuth.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 1393[2mms[22m[39m
-     [33m[2m✓[22m[39m should allow accessing index without auth [33m 382[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/live.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 388[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/basic.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 374[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/mpu.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2821[2mms[22m[39m
-   [33m[2m✓[22m[39m uploadMPU [33m 2490[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/assets.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 236[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/docPages.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 289[2mms[22m[39m
-A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"ZScRZ4WtAf3cBBcBNGkQ3WJ4","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x5a\x53\x63\x52\x5a\x34\x57\x74\x41\x66\x33\x63\x42\x42\x63\x42\x4e\x47\x6b\x51\x33\x57\x4a\x34\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
-A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"ZScRZ4WtAf3cBBcBNGkQ3WJ4","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x5a\x53\x63\x52\x5a\x34\x57\x74\x41\x66\x33\x63\x42\x42\x63\x42\x4e\x47\x6b\x51\x33\x57\x4a\x34\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
-A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"ZScRZ4WtAf3cBBcBNGkQ3WJ4","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x5a\x53\x63\x52\x5a\x34\x57\x74\x41\x66\x33\x63\x42\x42\x63\x42\x4e\x47\x6b\x51\x33\x57\x4a\x34\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
-A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"ZScRZ4WtAf3cBBcBNGkQ3WJ4","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x5a\x53\x63\x52\x5a\x34\x57\x74\x41\x66\x33\x63\x42\x42\x63\x42\x4e\x47\x6b\x51\x33\x57\x4a\x34\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/controlHeaders.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 313[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/roles.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 108[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/displayTitle.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 218[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/mpuErrors.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 150[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/ssr.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 152[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/htmlPreview.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 75[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/uploadOptions.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 53[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/writeErrors.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m [30m[42m Shared [49m[39m shared/test/verify.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/compression.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 1427[2mms[22m[39m
+     [33m[2m✓[22m[39m decompresses for the pages built from the paste [33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m stores incompressible content as is [33m 898[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/basicAuth.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 1731[2mms[22m[39m
+     [33m[2m✓[22m[39m should allow accessing index without auth [33m 521[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/basic.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 723[2mms[22m[39m
+   [33m[2m✓[22m[39m static pages [33m 584[2mms[22m[39m
+A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"jjwJ4GHzHN3BPdjtnpfHnGTb","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x6a\x6a\x77\x4a\x34\x47\x48\x7a\x48\x4e\x33\x42\x50\x64\x6a\x74\x6e\x70\x66\x48\x6e\x47\x54\x62\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
+A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"jjwJ4GHzHN3BPdjtnpfHnGTb","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x6a\x6a\x77\x4a\x34\x47\x48\x7a\x48\x4e\x33\x42\x50\x64\x6a\x74\x6e\x70\x66\x48\x6e\x47\x54\x62\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
+A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"jjwJ4GHzHN3BPdjtnpfHnGTb","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x6a\x6a\x77\x4a\x34\x47\x48\x7a\x48\x4e\x33\x42\x50\x64\x6a\x74\x6e\x70\x66\x48\x6e\x47\x54\x62\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
+A header value for "CF-KV-Metadata" contains non-ASCII characters: "{"schemaVersion":1,"location":"KV","filename":"りんご たいへん.jpg","passwd":"jjwJ4GHzHN3BPdjtnpfHnGTb","lastModifiedAtUnix":2051136000,"createdAtUnix":2051136000,"willExpireAtUnix":2051740800,"accessCounter":0,"sizeBytes":1024}" (raw bytes: "\x7b\x22\x73\x63\x68\x65\x6d\x61\x56\x65\x72\x73\x69\x6f\x6e\x22\x3a\x31\x2c\x22\x6c\x6f\x63\x61\x74\x69\x6f\x6e\x22\x3a\x22\x4b\x56\x22\x2c\x22\x66\x69\x6c\x65\x6e\x61\x6d\x65\x22\x3a\x22\xe3\x82\x8a\xe3\x82\x93\xe3\x81\x94\x20\xe3\x81\x9f\xe3\x81\x84\xe3\x81\xb8\xe3\x82\x93\x2e\x6a\x70\x67\x22\x2c\x22\x70\x61\x73\x73\x77\x64\x22\x3a\x22\x6a\x6a\x77\x4a\x34\x47\x48\x7a\x48\x4e\x33\x42\x50\x64\x6a\x74\x6e\x70\x66\x48\x6e\x47\x54\x62\x22\x2c\x22\x6c\x61\x73\x74\x4d\x6f\x64\x69\x66\x69\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x63\x72\x65\x61\x74\x65\x64\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x31\x33\x36\x30\x30\x30\x2c\x22\x77\x69\x6c\x6c\x45\x78\x70\x69\x72\x65\x41\x74\x55\x6e\x69\x78\x22\x3a\x32\x30\x35\x31\x37\x34\x30\x38\x30\x30\x2c\x22\x61\x63\x63\x65\x73\x73\x43\x6f\x75\x6e\x74\x65\x72\x22\x3a\x30\x2c\x22\x73\x69\x7a\x65\x42\x79\x74\x65\x73\x22\x3a\x31\x30\x32\x34\x7d"). As a quirk to support Unicode, we are encoding values as UTF-8 in the header, but in a browser this would likely result in a TypeError exception. Consider encoding this string in ASCII for compatibility with browser implementations of the Fetch specification.
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/controlHeaders.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 522[2mms[22m[39m
+   [33m[2m✓[22m[39m cache control [33m 421[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/mpu.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 4479[2mms[22m[39m
+   [33m[2m✓[22m[39m uploadMPU [33m 3908[2mms[22m[39m
+     [33m[2m✓[22m[39m handles specified name [33m 318[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/live.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 670[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/docPages.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 489[2mms[22m[39m
+     [33m[2m✓[22m[39m serves the SPA to browsers on / [33m 346[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/assets.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 401[2mms[22m[39m
+     [33m[2m✓[22m[39m index page [33m 324[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/ssr.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 292[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/displayTitle.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 302[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/mpuErrors.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 231[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/htmlPreview.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/roles.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 150[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/uploadOptions.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 67[2mms[22m[39m
 [90mstdout[2m | worker/test/r2.spec.ts[2m > [22m[2mr2 schedule
 [22m[39m0 R2 objects cleaned
 
 [90mstdout[2m | worker/test/r2.spec.ts[2m > [22m[2mr2 schedule
 [22m[39m2 R2 objects cleaned
 
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/r2.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 67[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/head.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 83[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/markdownSanitize.spec.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/r2.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/head.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 156[2mms[22m[39m
 [90mstdout[2m | worker/test/storage.spec.ts[2m > [22m[2mcleanExpiredInR2[2m > [22m[2mcleans up R2 objects without custom expiration metadata when their KV record is gone
 [22m[39m2 R2 objects cleaned
 
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/storage.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 56[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/accessCounter.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 25[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/limits.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/health.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/version.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/common.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m [30m[42m Workers [49m[39m worker/test/ping.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/storage.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/markdownSanitize.spec.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/writeErrors.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/accessCounter.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/limits.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/health.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/version.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/common.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m Workers [49m[39m worker/test/ping.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m41 passed[39m[22m[90m (41)[39m
 [2m      Tests [22m [1m[32m348 passed[39m[22m[90m (348)[39m
-[2m   Start at [22m 07:15:45
-[2m   Duration [22m 16.48s[2m (transform 1.76s, setup 0ms, import 8.99s, tests 14.77s, environment 5.88s)[22m
+[2m   Start at [22m 07:29:12
+[2m   Duration [22m 23.63s[2m (transform 2.33s, setup 0ms, import 15.51s, tests 20.43s, environment 8.19s)[22m
 
 
 [stderr]
