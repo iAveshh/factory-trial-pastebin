@@ -4,6 +4,10 @@ export const MAX_TEXT_LENGTH = 10000
 
 const BAD_BODY = 'request body must be JSON with a string field "text"'
 
+/**
+ * Returns the length of `text` in UTF-16 code units (JS string length), so an
+ * emoji counts as 2. The MAX_TEXT_LENGTH limit uses the same measure.
+ */
 export async function handleTextLength(request: Request): Promise<Response> {
   const raw = await request.text()
   let parsed: unknown
