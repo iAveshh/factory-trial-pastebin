@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: spec matches worker/index.ts and ping.spec.ts. Changed wording to 'handler does not touch storage' and made /health a plain-text mention.",
     "at": "2026-12-21T12:39:46.517Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T12:42:38.993Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all 5 criteria map to tasks, values match worker/index.ts and ping.spec.ts. Minor note on pnpm vs npm run; the run prompt mandates npm run test:factory, so kept.",
+    "at": "2026-12-21T12:42:41.321Z"
   }
 ]
