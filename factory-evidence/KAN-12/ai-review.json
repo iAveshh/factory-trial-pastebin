@@ -1,0 +1,127 @@
+{
+  "round": 4,
+  "codeSig": "d6f750cfbade23f61028bd7df8a8bc8f5c3b037e80fd88ef2b98d2ac025e2ffe",
+  "at": "2026-12-21T08:51:05.859Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "file": "PR description",
+      "title": "Change could not be checked against the running app",
+      "body": "The app ran this round and the change was exercised end to end: the footer shows 'Version: 1.0.0'. F​ixed.",
+      "status": "fixed"
+    },
+    {
+      "id": "e2e-port-in-use",
+      "severity": "high",
+      "file": "PR description",
+      "title": "The app's port was already in use",
+      "body": "Something answered at http://localhost:8787 before the app was started, so another process holds the port and the review would not test this change. The app was not started and the reviewer was not given access to http://localhost:8787. Stop that process and run the review again.",
+      "status": "open"
+    },
+    {
+      "id": "e2e-none-ran",
+      "severity": "high",
+      "file": "PR description",
+      "title": "No end-to-end check ran",
+      "body": "End-to-end checks are configured (use: api, browser), but no request reached the app and no e2e command ran, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one.",
+      "status": "fixed"
+    },
+    {
+      "id": "e2e-install-failed",
+      "severity": "high",
+      "file": "PR description",
+      "title": "The dependency install failed",
+      "body": "The install command (stack.installCommand) exited -1 before the app was started, so the app was not started and the change was not exercised. Last 40 log lines:\n\n$ npx --yes pnpm@​​10 install --frozen-lockfile\n\nspawn failed: spawn sh ENOENT\n[exit -1]",
+      "status": "open"
+    }
+  ],
+  "e2e": {
+    "passed": 3,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "0a135289ea3026a8e1d2fd073ce06c1cb054e7668fe88b9a59ba7ec9c9cbcb65",
+      "at": "2026-12-21T08:01:49.745Z",
+      "open": [
+        "PR description\u0000The dependency install failed"
+      ],
+      "serious": [
+        "PR description\u0000The dependency install failed"
+      ],
+      "counts": {
+        "high": 1,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "29f91223283e1b23f3a7756298e4cb2065dde5b3c3a0f82e7d5cd0397bdbcd7b",
+      "at": "2026-12-21T08:25:39.856Z",
+      "open": [
+        "PR description\u0000Change could not be checked against the running app",
+        "PR description\u0000No end-to-end check ran",
+        "PR description\u0000The dependency install failed"
+      ],
+      "serious": [
+        "PR description\u0000Change could not be checked against the running app",
+        "PR description\u0000No end-to-end check ran",
+        "PR description\u0000The dependency install failed"
+      ],
+      "counts": {
+        "high": 2,
+        "medium": 1,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 3,
+      "codeSig": "b0c0218aa8a01a01febaf8c66e4b4dcc613eac813152a94978f0d8877b775adf",
+      "at": "2026-12-21T08:40:47.136Z",
+      "open": [
+        "PR description\u0000The app's port was already in use",
+        "PR description\u0000Change could not be checked against the running app",
+        "PR description\u0000The dependency install failed"
+      ],
+      "serious": [
+        "PR description\u0000The app's port was already in use",
+        "PR description\u0000Change could not be checked against the running app",
+        "PR description\u0000The dependency install failed"
+      ],
+      "counts": {
+        "high": 2,
+        "medium": 1,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 4,
+      "codeSig": "d6f750cfbade23f61028bd7df8a8bc8f5c3b037e80fd88ef2b98d2ac025e2ffe",
+      "at": "2026-12-21T08:51:05.859Z",
+      "open": [
+        "PR description\u0000The app's port was already in use",
+        "PR description\u0000The dependency install failed"
+      ],
+      "serious": [
+        "PR description\u0000The app's port was already in use",
+        "PR description\u0000The dependency install failed"
+      ],
+      "counts": {
+        "high": 2,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}

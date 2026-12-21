@@ -1,0 +1,47 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T07:35:56.166Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Clarified the live page non-goal and that the drift test must read package.json under the vitest setup.",
+    "at": "2026-12-21T07:36:11.434Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all criteria map to tasks. Changed: made the drift-test failure check mandatory, named the worker project, told the build to re-run the grep.",
+    "at": "2026-12-21T07:41:33.099Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T07:55:15.606Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: footer text, tests and drift test match the spec; tests exit 0; no open findings in review or security.",
+    "at": "2026-12-21T07:55:30.005Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T08:44:13.637Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, tests exit 0, low-risk reversible footer text change with tests; no open findings.",
+    "at": "2026-12-21T08:44:29.358Z"
+  }
+]

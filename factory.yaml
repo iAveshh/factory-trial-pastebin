@@ -66,21 +66,22 @@ advisor:
   model: claude-haiku-5-5
 telemetry:
   optIn: false
-# Local services for the tests (cloud runbook rows E1-1 and E1-4, factory PR 11).
+# Local services for the tests: db through the local-only profile (runbook E1b-1), events direct (E1-4).
 environments:
+  profile: local-only
+  profileSha256: b632aae99c9f123d4d7f408a7f9f4314accfac560fd1b710c73b4ac18b80c8d6
+  needs:
+    db: { type: postgres }
   resources:
-    db:
-      local:
-        pack: container@1
-        image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
-        port: 5432
-        env: { POSTGRES_PASSWORD: postgres }
-        health: pg_isready -U postgres
-        outputs: { url: "postgres://postgres:postgres@localhost:{port}/postgres" }
     events:
       local:
         pack: gcp-emulators@1
         services: [pubsub]
+# The client's own CI as a judge (cloud runbook rows C1-*): the PR Tests workflow's "test" job must pass.
+ci:
+  enabled: true
+  # requiredChecks unset for runbook row C1-6 (read from the branch rules); put back after
+  waitMinutes: 10
 # Registry entries this install ships (from the factory's third-party.json).
 thirdParty:
   - name: zod

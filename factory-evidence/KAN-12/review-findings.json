@@ -1,0 +1,12 @@
+{
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "file": "PR description",
+      "title": "Change could not be checked against the running app",
+      "body": "The app ran this round and the change was exercised end to end: the footer shows 'Version: 1.0.0'. Fixed.",
+      "status": "fixed"
+    }
+  ]
+}

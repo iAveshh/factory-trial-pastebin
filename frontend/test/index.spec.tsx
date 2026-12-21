@@ -282,7 +282,8 @@ describe("Pastebin", () => {
   it("shows the service version in the footer", () => {
     render(<PasteBin config={__WRANGLER_CONFIG__} />)
     const footer = screen.getByRole("contentinfo")
-    const el = within(footer).getByText(`v${VERSION}`)
+    const el = within(footer).getByText(`Version: ${VERSION}`)
+    expect(within(footer).queryByText(`v${VERSION}`)).toBeNull()
     expect(el.tagName).toBe("P")
     expect(el.querySelector("a")).toBeNull()
 
