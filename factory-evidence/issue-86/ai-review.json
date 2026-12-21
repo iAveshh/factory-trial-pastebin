@@ -1,16 +1,28 @@
 {
-  "round": 1,
-  "codeSig": "01165803dfde10d427bcf2a6f1c651be6ea0796634e98629cc291ca2fd814546",
-  "at": "2026-12-21T07:16:50.950Z",
+  "round": 2,
+  "codeSig": "ae4fccca8f413b7fd32b7c8d5510ca46b2df6070cb523eeafed0b8acfdd0d728",
+  "at": "2026-12-21T07:30:32.739Z",
   "depth": "balanced",
   "restarts": 0,
-  "findings": [],
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "file": "shared/test/dbping.spec.ts",
+      "title": "Live test is skipped when FACTORY_DB_HOST is unset in CI, contradicting the spec",
+      "body": "Acceptance criterion 2 and the spec's Alternatives say the test is never skipped and that a missing FACTORY_DB_HOST must fail with a message naming it. The live test calls ctx.skip() when FACTORY_DB_HOST is empty and CI === 'true'. A misconfigured CI environment therefore passes silently, which is the case the spec rejects. The skip was added after the spec was approved, and the spec was not updated.",
+      "status": "open",
+      "criterion": 2,
+      "suggestion": "Remove the CI skip branch so readDbConfig throws and names FACTORY_DB_HOST. If the skip is wanted, amend the spec and its criterion through the gate.",
+      "line": 175
+    }
+  ],
   "bodyOnly": [],
   "e2e": {
-    "passed": 7,
-    "failed": 0
+    "passed": 6,
+    "failed": 1
   },
-  "green": true,
+  "green": false,
   "history": [
     {
       "round": 1,
@@ -21,6 +33,23 @@
       "counts": {
         "high": 0,
         "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "ae4fccca8f413b7fd32b7c8d5510ca46b2df6070cb523eeafed0b8acfdd0d728",
+      "at": "2026-12-21T07:30:32.739Z",
+      "open": [
+        "shared/test/dbping.spec.ts\u0000Live test is skipped when FACTORY_DB_HOST is unset in CI, contradicting the spec"
+      ],
+      "serious": [
+        "shared/test/dbping.spec.ts\u0000Live test is skipped when FACTORY_DB_HOST is unset in CI, contradicting the spec"
+      ],
+      "counts": {
+        "high": 0,
+        "medium": 1,
         "low": 0,
         "decision": 0
       }
