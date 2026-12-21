@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T12:57:28.192Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE; added that extra bytes, other values or close without reply fail the live test; Shared project glob to be confirmed at build.",
+    "at": "2026-12-21T12:57:39.518Z"
+  }
+]
