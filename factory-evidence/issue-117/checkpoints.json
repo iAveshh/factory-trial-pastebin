@@ -11,5 +11,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS (stale overwrite race with PUT/DELETE, getPaste scheduling change on R2 miss, CDN cache and 304 limits). Added a re-check before the write, the scheduling note, the known limits and AC7.",
     "at": "2026-12-21T19:16:42.868Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Real PUT within the same second would not change lastModifiedAtUnix so the AC7 test would not fail/pass as planned; AC7 was not test-first. Changed: stale-check moved to Task 3 after failing tests, which change KV directly with lastModifiedAtUnix+1; R2-miss test seeding and failing reason made explicit.",
+    "at": "2026-12-21T19:23:56.578Z"
   }
 ]
