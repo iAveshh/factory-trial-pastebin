@@ -243,6 +243,18 @@ jobs:
             exit 1
           fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: harness-setup
+        name: Install and check the harness
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        env:
+          NPM_CONFIG_USERCONFIG: /dev/null
+          NPM_CONFIG_GLOBALCONFIG: /nonexistent/factory-npmrc
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install -g @anthropic-ai/claude-code@2.1.319
+          node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: env-start
         name: Start local emulators (trusted, before any repository code)
         if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
@@ -825,7 +837,7 @@ jobs:
           exit "$rc"
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: harness
-        name: Run the factory harness (no CI agent)
+        name: Run the factory harness
         if: env.FACTORY_SKIP != '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -833,9 +845,15 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: 5acef923ee71bc5e25db9887343298cd16c035a802923db872c03dbf8a417caf
-          FACTORY_CREDENTIAL_ENV: ""
+          FACTORY_SIGN_IN: 310e369474349e382d072dce0c7adc9b5817305fe2a3a60618c9cd820ebf7839
+          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
           FACTORY_CI: "1"
+          ANTHROPIC_API_KEY: ${{ env.FACTORY_LOCAL != '1' && secrets.ANTHROPIC_API_KEY || '' }}
+          CLAUDE_CODE_DISABLE_CRON: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
+          FACTORY_PLAYWRIGHT_DIR: ${{ runner.temp }}/factory-tools/node_modules/playwright
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/factory-tools/browsers
           FACTORY_ANSWER_RUN: ${{ github.event_name == 'pull_request_review_comment' || (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/decide ')) }}
           FACTORY_DISMISS_RUN: ${{ github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/dismiss ') }}
           FACTORY_DB_HOST: localhost
@@ -848,6 +866,7 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
+          [ "${FACTORY_LOCAL:-0}" = 1 ] || [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           FORMAT_NOTE=' Formatting: the factory formats the change'\''s files after the build and verify runs; do not plan a formatting step, and do not list formatting as unverified. Local services: the tests run with these variables set: FACTORY_DB_HOST, FACTORY_DB_PORT, FACTORY_DB_URL, FACTORY_EVENTS_FIRESTORE_HOST, FACTORY_EVENTS_PROJECT, FACTORY_EVENTS_PUBSUB_HOST. Read them from the environment; do not start services yourself and do not hard-code their values.'
           FX_AI=1
           TRUSTED_RECORDS=(ticket.md baseline.json ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json)
@@ -1240,7 +1259,7 @@ jobs:
             if [ "$stage" = ai-review ]; then
               setsid timeout -k 30 "$HARNESS_TIMEOUT" env -u GH_TOKEN -u GITHUB_TOKEN GIT_CONFIG_GLOBAL=/dev/null "${REVIEW_CMD[@]}" > "$result" &
             else
-              setsid timeout -k 30 "$HARNESS_TIMEOUT" false > "$result" &
+              setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run check:factory *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./factory-packs/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-sonnet-5-5 > "$result" &
             fi
             pid=$!
             wait "$pid"
@@ -1375,7 +1394,12 @@ jobs:
             fi
           }
 
-          LOCAL_MODE=1
+          LOCAL_MODE=""
+          if [ "${FACTORY_LOCAL:-0}" = 1 ]; then LOCAL_MODE=1; fi
+          if [ -n "$LOCAL_MODE" ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+            echo "::error::the agent credential reached the step of a locally run change; refusing"
+            exit 1
+          fi
           LOCAL_MARK='<!-- factory:local-ready -->'
           local_ready() {
             local tip n text jq
@@ -1674,7 +1698,7 @@ jobs:
             comment "Factory stopped: the agent was not run. agents (or harness) in factory.yaml on the default branch changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
           fi
-          UNSET_FOR_TESTS=""
+          UNSET_FOR_TESTS="ANTHROPIC_API_KEY"
           REQUESTERS=""
           if [[ "${FACTORY_REQUESTERS:-}" =~ ^([A-Za-z0-9][A-Za-z0-9-]{0,38}( |$)){0,5}$ ]]; then REQUESTERS="${FACTORY_REQUESTERS:-}"; fi
           gate() {
@@ -2474,6 +2498,18 @@ jobs:
             exit 1
           fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: harness-setup
+        name: Install and check the harness
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        env:
+          NPM_CONFIG_USERCONFIG: /dev/null
+          NPM_CONFIG_GLOBALCONFIG: /nonexistent/factory-npmrc
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install -g @anthropic-ai/claude-code@2.1.319
+          node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: env-start
         name: Start local emulators (trusted, before any repository code)
         if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
@@ -2906,7 +2942,7 @@ jobs:
           eval "$FX_PRELUDE"
           unset FX_PRELUDE
 
-          NO_CI_AGENT=1
+          NO_CI_AGENT=""
           if ! tcli deploy-gate --repo "$GITHUB_REPOSITORY" --config "$FACTORY_CONFIG" --environment="${FACTORY_JOB_ENVIRONMENT:-}"; then
             comment "Factory stopped: nothing was deployed (see the workflow logs). Either the deploy environment has no required reviewers or its protection rules could not be read: add required reviewers to it, or set deploy.approval: label in factory.yaml on the default branch. Or deploy.environment changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
@@ -2954,6 +2990,273 @@ jobs:
             exit 1
           else
             echo "need_agent=1" >> "$GITHUB_OUTPUT"
+          fi
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: harness
+        name: Run the factory harness
+        if: env.FACTORY_SKIP != '1' && steps.predeploy.outputs.need_agent == '1' && env.FACTORY_LOCAL != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
+          FACTORY_STATE_DIR: ${{ runner.temp }}
+          FACTORY_TICKET: ${{ runner.temp }}/ticket.md
+          FACTORY_SIGN_IN: 310e369474349e382d072dce0c7adc9b5817305fe2a3a60618c9cd820ebf7839
+          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
+          FACTORY_CI: "1"
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_CRON: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
+          FACTORY_DB_HOST: localhost
+          FACTORY_DB_PORT: "5432"
+          FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+          FACTORY_EVENTS_FIRESTORE_HOST: localhost:8086
+          FACTORY_EVENTS_PROJECT: factory-local
+          FACTORY_EVENTS_PUBSUB_HOST: localhost:8085
+          FACTORY_ENV_NAMES: FACTORY_DB_HOST FACTORY_DB_PORT FACTORY_DB_URL FACTORY_EVENTS_FIRESTORE_HOST FACTORY_EVENTS_PROJECT FACTORY_EVENTS_PUBSUB_HOST
+        run: |
+          set -euo pipefail
+          PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
+          [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
+          FORMAT_NOTE=' Local services: the tests run with these variables set: FACTORY_DB_HOST, FACTORY_DB_PORT, FACTORY_DB_URL, FACTORY_EVENTS_FIRESTORE_HOST, FACTORY_EVENTS_PROJECT, FACTORY_EVENTS_PUBSUB_HOST. Read them from the environment; do not start services yourself and do not hard-code their values.'
+          FX_AI=1
+          TRUSTED_RECORDS=(ticket.md baseline.json ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json)
+          if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
+            echo "::error::trusted tool paths are missing (the config step resolves them)"
+            exit 1
+          fi
+          export PATH="$FACTORY_TRUSTED_PATH"
+          if [ "$(sha256sum -- "$FACTORY_GH" "$FACTORY_GIT" "$FACTORY_NODE" | cut -d' ' -f1 | tr '\n' ' ')" != "${FACTORY_TOOL_SUMS:-}" ]; then
+            echo "::error::a trusted tool binary (gh, git or node) changed since the config step; refusing"
+            exit 1
+          fi
+          DIRTY_GH=""
+          DIRTY_GIT=""
+          DIRTY_NODE=""
+          tools_dirty() {
+            DIRTY_GH=1
+            DIRTY_GIT=1
+            DIRTY_NODE=1
+          }
+          tool_ok() {
+            local v="DIRTY_$1" p i
+            [ -n "${!v:-}" ] || return 0
+            case "$1" in GH) p="$FACTORY_GH" i=1 ;; GIT) p="$FACTORY_GIT" i=2 ;; *) p="$FACTORY_NODE" i=3 ;; esac
+            if [ "$(sha256sum -- "$p" | cut -d' ' -f1)" != "$(printf '%s' "$FACTORY_TOOL_SUMS" | cut -d' ' -f"$i")" ]; then
+              echo "::error::a trusted tool binary (gh, git or node) changed during this step; refusing"
+              exit 1
+            fi
+            printf -v "$v" '%s' ""
+          }
+          gh() {
+            tool_ok GH
+            "$FACTORY_GH" "$@"
+          }
+          git() {
+            tool_ok GIT
+            tool_ok GH
+            if [ -n "${NET_LIMIT:-}" ]; then timeout -k 5 "$NET_LIMIT" "$FACTORY_GIT" "$@"; else "$FACTORY_GIT" "$@"; fi
+          }
+          node() {
+            tool_ok NODE
+            tool_ok GIT
+            tool_ok GH
+            "$FACTORY_NODE" "$@"
+          }
+          FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "20f85db407b1b6a3469d5ae7f4aee1a9fe6e11f580d35e6e19cb0ebbae241fed" ]; then
+            echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
+            exit 1
+          fi
+          eval "$FX_PRELUDE"
+          unset FX_PRELUDE
+          work_close() {
+            if [ -d factory-work ] && [ ! -L factory-work ]; then find factory-work -type d -exec chmod u+rwx {} \; 2> /dev/null || true; fi
+            rm -rf -- factory-work
+          }
+          work_open() {
+            if [ -n "$(tgit ls-tree --name-only HEAD -- factory-work)" ]; then
+              comment "Factory stopped: factory-work/ is tracked by git. It is reserved for a run's temporary files; remove it from factory/$ID (and from $DEFAULT_BRANCH). The agent was not run."
+              return 1
+            fi
+            if ! { work_close && mkdir factory-work && printf '*\n' > factory-work/.gitignore && cp -- "$FACTORY_TICKET" factory-work/ticket.md \
+              && { [ ! -f "$RUNNER_TEMP/feature.md" ] || cp -- "$RUNNER_TEMP/feature.md" factory-work/feature.md; }; }; then
+              comment "Factory stopped: could not prepare factory-work/. The agent was not run."
+              return 1
+            fi
+            if ! tgit diff --name-only --no-renames "$BASE_SHA...HEAD" -- . ':(exclude)factory-evidence' > factory-work/changed-files.txt; then
+              comment "Factory stopped: could not list the files this change touches. The agent was not run."
+              return 1
+            fi
+          }
+          REC_HOLD=""
+          records_save() {
+            local n
+            REC_HOLD="$(mktemp -d "$RUNNER_TEMP/rechold.XXXXXX")" || return 1
+            for n in "${TRUSTED_RECORDS[@]}"; do
+              if [ -f "$EV/$n" ] && [ ! -L "$EV/$n" ]; then cp -- "$EV/$n" "$REC_HOLD/$n" || return 1; fi
+            done
+          }
+          records_restore() {
+            local n
+            [ -n "$REC_HOLD" ] || return 0
+            if [ -L "$EV" ] || [ ! -d "$EV" ]; then return 0; fi
+            for n in "${TRUSTED_RECORDS[@]}"; do
+              rm -rf -- "${EV:?}/$n"
+              if [ -f "$REC_HOLD/$n" ]; then cp -- "$REC_HOLD/$n" "$EV/$n" || return 1; fi
+            done
+          }
+          run_harness() {
+            local stage="$1" skill="$2" result rc=0 bad=0 viol=0 pid pok attempt why built raced
+            result="$RUNS/run-$ITER-$stage.json"
+            LAST_RESULT="$result"
+            if [ -n "${LOCAL_MODE:-}" ]; then
+              echo "::error::no agent runs for a locally run change"
+              return 1
+            fi
+            if [ "$stage" = verify ] && [ -e "$EV/checkpoints.json" ] && ! tcli checkpoint drop --change "$ID" --id pre-deploy --config "$FACTORY_CONFIG" > /dev/null; then
+              comment "Factory stopped: $EV/checkpoints.json on factory/$ID cannot be read as a list of checkpoints (it was changed by hand or by the agent). The agent was not run. Restore the file from an earlier commit of the branch, or delete it, and comment /factory."
+              return 1
+            fi
+            guard_before || return 1
+            records_save || return 1
+            work_open || return 1
+            if [ -n "${CMD_IN:-}" ]; then
+              { [ ! -f "$CMD_IN/feedback.md" ] || cp -- "$CMD_IN/feedback.md" factory-work/; } && { [ ! -f "$CMD_IN/human-findings.json" ] || { mkdir -p factory-work/review && cp -- "$CMD_IN/human-findings.json" factory-work/review/; }; } && { [ ! -f "$CMD_IN/ci-results.md" ] || cp -- "$CMD_IN/ci-results.md" factory-work/; } || return 1
+            fi
+            export FACTORY_STAGE="$stage"
+            FACTORY_PROMPT="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool.$FORMAT_NOTE${CMD_NOTE:-}"
+            rf_snap
+            REWIND_PENDING=1
+            set +e
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run check:factory *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./factory-packs/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-sonnet-5-5 > "$result" &
+            pid=$!
+            wait "$pid"
+            rc=$?
+            set -e
+            kill_session "$pid" || viol=1
+            work_close || viol=1
+            tools_dirty
+            rf_restore || true
+            guard_after || viol=1
+            extract_trusted
+            records_restore || viol=1
+            if [ "$rc" -ne 0 ]; then bad=1; fi
+            if ! node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));if(o.length===0||o.some((x)=>x.is_error===true||x.type==="error"||x.level==="error"||x.status==="error"||(typeof x.error==="string"&&x.error!=="")||(typeof x.error==="object"&&x.error!==null)))process.exit(1)' "$result" 2> /dev/null; then bad=1; fi
+            if [ "$bad" -ne 0 ]; then
+              echo "::error::the $stage agent run failed (exit status $rc); what it reported follows"
+              node -e 'const E=process.env;const S=Object.entries(E).filter(([k,v])=>v&&v.length>=4&&(/TOKEN|KEY|SECRET|PASSWORD/.test(k)||k===E.FACTORY_CREDENTIAL_ENV)).flatMap((e)=>[e[1],JSON.stringify(e[1]).slice(1,-1)]);const red=(t)=>{const m=[];for(const v of S)for(let i=t.indexOf(v);i>=0;i=t.indexOf(v,i+1))m.push([i,i+v.length]);m.sort((a,b)=>a[0]-b[0]);let o="",at=0;for(const [a,b] of m){if(b<=at)continue;if(a>=at)o+=t.slice(at,a)+"[REDACTED]";at=b}return o+t.slice(at)};const say=(s)=>console.log("agent: "+red(String(s)).replace(/##\[|::|[\u0000-\u001f]/g," ").slice(0,600));const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));if(!t.trim())say("no output");else if(!o.length)say("output was not JSON: "+t);else{const b=o.filter((x)=>x.is_error===true||x.type==="error"||x.level==="error"||x.status==="error"||x.error);if(!b.length)say("no error event; the last event was "+JSON.stringify(o[o.length-1].type));for(const x of b.slice(-5))say(JSON.stringify({type:x.type,subtype:x.subtype,status:x.status,error:x.error,errors:x.errors,result:x.is_error?x.result:undefined}))}' "$result" 2> /dev/null || echo "agent: no readable output"
+            fi
+            if ! tcli cost record --change "$ID" --from "$result" --config "$FACTORY_CONFIG"; then
+              if [ "$bad" -eq 0 ] && [ "$viol" -eq 0 ]; then
+                echo "::error::cost record failed after a successful run"
+                bad=1
+              else
+                echo "::warning::cost record refused the failed run (its message says whether the cost was recorded); the failure stands"
+              fi
+            fi
+            if [ "$viol" -ne 0 ]; then
+              rewind_unpersisted "the agent run could not be contained"
+              return 1
+            fi
+            TESTS_RAN=""
+            TESTED_SIG=""
+            TESTS_FAILED=""
+            SYNC_FAILED=""
+            if [ "$stage" = build ] || [ "$stage" = verify ]; then
+              if ! sync_to_pushed; then
+                SYNC_FAILED=1
+                echo "::warning::the work tree could not be brought to the pushed code"
+              elif [ -n "$DISCARDED" ]; then
+                comment "Factory: before the trusted tests of stage $stage the work tree was brought to the code pushed to factory/$ID. These uncommitted, unpushed or untracked files were discarded (push them if they were meant to be part of the change): $DISCARDED"
+              fi
+              built=1
+              if [ "$stage" = build ] && { [ "$bad" -ne 0 ] || ! branch_has_code; }; then built=""; fi
+              if [ "$stage" = verify ]; then tested_code; fi
+              if [ "$stage" = verify ] && [ -n "${DEPS_STALE:-}" ]; then
+                TESTED_SIG=""
+                echo "::warning::$DEFAULT_BRANCH was merged in this job and the dependencies could not be installed again; no verification is recorded"
+              fi
+
+              if [ -z "$built" ]; then
+                echo "::warning::the build run failed or left no code on factory/$ID; it is not counted as built"
+              elif ! trusted_tests; then
+                TESTED_SIG=""
+                TESTS_FAILED=1
+                echo "::warning::tests failed or produced no result; recorded in test-result.json"
+              fi
+            fi
+            pok=0
+            raced=""
+            PERSIST_SENT=-
+            for attempt in 1 2 3; do
+              if persist_evidence "$stage" "${PRE_REMOTE_TIP:-$BASE_SHA}"; then
+                pok=1
+                break
+              fi
+              if [ -n "$PERSIST_LEASE_FAIL" ]; then
+                raced=1
+                echo "::warning::a concurrent push raced the evidence persist (attempt $attempt); retrying on top of the new tip"
+              elif [ -n "${PERSIST_NET_FAIL:-}" ]; then
+                echo "::warning::the evidence could not be pushed and the branch is unchanged (attempt $attempt of 3)"
+              else
+                break
+              fi
+            done
+            PERSIST_SENT=""
+            if [ "$pok" -eq 1 ] && [ -n "$raced" ]; then
+              comment "Factory: a concurrent push to factory/$ID raced the evidence persist of stage $stage; the evidence was persisted on top of it (nothing was forced), so any spec or plan change in that range makes the matching approval stale."
+            fi
+            if [ "$pok" -eq 0 ]; then
+              echo "::error::could not persist the evidence"
+              if [ -n "$PERSIST_LEASE_FAIL" ]; then
+                concurrent_push_stop "$stage"
+              elif [ -n "${PERSIST_HANDLED:-}" ]; then
+                rewind_unpersisted "a commit pushed during the run carries a Factory-Command-Handled or Factory-Ticket-Sig line, which only the factory's own commits may carry"
+              else
+                rewind_unpersisted "could not persist the evidence of stage $stage"
+              fi
+              return 1
+            fi
+            if ! remote_settled; then
+              rewind_unpersisted "the remote branch is not covered by a trusted evidence commit after stage $stage"
+              return 1
+            fi
+            REWIND_PENDING=""
+            FORGED_WHY="a commit pushed during the run carries a Factory-Verified-Code line, which only the factory's own evidence commits may carry (or the commits pushed during the run could not be read); it was not trusted and the code is verified again by a later run"
+            if [ "$stage" != verify ] && [ -n "${PERSIST_FORGED:-}" ]; then
+              comment "Factory: the verification record of stage $stage was cleared: $FORGED_WHY."
+            fi
+            if [ "$stage" = verify ] && [ "${PERSIST_VCODE:-none}" = none ]; then
+              if [ -n "${DEPS_STALE:-}" ]; then why="$DEFAULT_BRANCH was merged in this job and stack.installCommand failed afterwards, so the tests ran on the dependencies of the earlier code"
+              elif [ -n "${PERSIST_FORGED:-}" ]; then why="$FORGED_WHY"
+              elif [ -n "${LINKS_BAD:-}" ]; then why="the tree has a symlink that resolves into factory-evidence/, or a symlink inside it ($LINKS_BAD); remove it (code must not reach the evidence folder) and push again"
+              elif [ -n "$TESTS_FAILED" ]; then why="the trusted tests failed (see factory-evidence/$ID/test-output.txt)"
+              elif [ -n "$SYNC_FAILED" ] || [ -z "$TESTED_SIG" ]; then why="the work tree could not be brought to, or compared with, the code pushed to factory/$ID"
+              else why="code was pushed during the verify run, so the tested code is no longer the code on factory/$ID; comment /factory to verify the new code"; fi
+              comment "Factory: the verification of stage verify was not recorded: $why."
+            fi
+            if [ "$bad" -ne 0 ]; then
+              comment "Factory run failed at stage $stage (iteration $ITER). See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              return 1
+            fi
+          }
+
+          if ! tcli sign-in-check --config "$FACTORY_CONFIG" --fingerprint="${FACTORY_SIGN_IN:-}"; then
+            comment "Factory stopped: the agent was not run. agents (or harness) in factory.yaml on the default branch changed since the workflow was installed: re-run the factory install and commit the workflow."
+            exit 1
+          fi
+          [ -n "$PR" ] || { echo "::error::no pull request for $ID; refusing to deploy"; exit 1; }
+          effective_tier
+          evidence_times
+          compute_facts
+          ITER=1
+          run_harness deploy factory-deploy
+          extract_trusted
+          if ! tcli checkpoint check --change "$ID" --before deploy --config "$FACTORY_CONFIG"; then
+            comment "Factory stopped: the pre-deploy checkpoint was not recorded."
+            exit 1
           fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: restore
