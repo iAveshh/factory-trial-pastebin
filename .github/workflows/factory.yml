@@ -116,7 +116,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 51211d18888a10a6ebd15840ae2a981a8f397783f931abc64ddea32e6422b1a2
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
           FACTORY_PRELUDE: 20f85db407b1b6a3469d5ae7f4aee1a9fe6e11f580d35e6e19cb0ebbae241fed
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
@@ -1119,7 +1119,7 @@ jobs:
             cp -- "$RD/changed-files.txt" factory-work/changed-files.txt || return 1
             REVIEW_INTEGRITY="$(tcli review integrity --patch-file "$RD/diff.patch")" || REVIEW_INTEGRITY=unknown
             [[ "$REVIEW_INTEGRITY" =~ ^[0-9]+,[0-9]+,[0-9]+,[0-9]+$ ]] || REVIEW_INTEGRITY=unknown
-            j="$(tcli harness-args --stage ai-review --harness claude-code --config "$FACTORY_CONFIG" ${TIER:+--tier "$TIER"} ${FACTORY_CREDENTIAL_ENV:+--secret-env "$FACTORY_CREDENTIAL_ENV"})" || return 1
+            j="$(tcli harness-args --stage ai-review --harness claude-code --config "$FACTORY_CONFIG" ${FACTORY_CREDENTIAL_ENV:+--secret-env "$FACTORY_CREDENTIAL_ENV"})" || return 1
             REVIEW_HARNESS="$j"
             REVIEW_APP_STARTED=yes
             REVIEW_START_FINDING=""
@@ -1129,7 +1129,7 @@ jobs:
           }
           review_prompt() {
             local facts argv
-            facts="$(tcli review facts --change "$ID" --app-started "$REVIEW_APP_STARTED" --config "$FACTORY_CONFIG" ${TIER:+--tier "$TIER"} --integrity "$REVIEW_INTEGRITY")" || return 1
+            facts="$(tcli review facts --change "$ID" --app-started "$REVIEW_APP_STARTED" --config "$FACTORY_CONFIG" --integrity "$REVIEW_INTEGRITY")" || return 1
             [ -n "$facts" ] || return 0
             argv="$(mktemp "$RUNNER_TEMP/argv.XXXXXX")" || return 1
             printf '%s' "$REVIEW_HARNESS" | FACTORY_PROMPT="$FACTORY_PROMPT $facts" node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));const ok=(s)=>typeof s==="string"&&!s.includes("\0");const e=j&&j.env&&typeof j.env==="object"?Object.entries(j.env):[];if(!j||!/^[A-Za-z0-9._-]+$/.test(j.command)||!Array.isArray(j.args)||!j.args.every(ok)||!e.every(([k,v])=>/^[A-Z_][A-Z0-9_]*$/.test(k)&&ok(v)))process.exit(1);const out=[...e.map(([k,v])=>k+"="+v),j.command,...j.args.map((a)=>a==="__FACTORY_PROMPT__"?process.env.FACTORY_PROMPT:a)];process.stdout.write(out.map((x)=>x+"\0").join(""))' > "$argv" || { rm -f -- "$argv"; echo "::error::harness-args gave no usable reviewer command"; return 1; }
@@ -1202,7 +1202,7 @@ jobs:
             [ -f "$RD/e2e.json" ] || printf '{"passed":0,"failed":0}\n' > "$RD/e2e.json"
             if [ "${1:-}" = local ]; then facts=(--local-facts); else facts=(--reviewer-changed-files "$changed" --app-started "$REVIEW_APP_STARTED" --start-findings "$RD/start-findings.json"); rm -f -- "$RD/start-findings.json"; if [ "$REVIEW_APP_STARTED" = no ] && [ -n "$REVIEW_START_FINDING" ]; then printf '%s\n' "$REVIEW_START_FINDING" > "$RD/start-findings.json" || return 1; fi; fi
             [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no CODE SIG of the reviewed code"; return 1; }
-            tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG" ${TIER:+--tier "$TIER"} --e2e-log "$RD/review-log.jsonl" "${facts[@]}"
+            tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG" --e2e-log "$RD/review-log.jsonl" "${facts[@]}"
           }
           review_fix_noop() {
             local tip now
@@ -2371,7 +2371,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 51211d18888a10a6ebd15840ae2a981a8f397783f931abc64ddea32e6422b1a2
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
           FACTORY_PRELUDE: 20f85db407b1b6a3469d5ae7f4aee1a9fe6e11f580d35e6e19cb0ebbae241fed
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
@@ -3586,7 +3586,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 51211d18888a10a6ebd15840ae2a981a8f397783f931abc64ddea32e6422b1a2
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -3798,7 +3798,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 51211d18888a10a6ebd15840ae2a981a8f397783f931abc64ddea32e6422b1a2
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -4012,7 +4012,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: 51211d18888a10a6ebd15840ae2a981a8f397783f931abc64ddea32e6422b1a2
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
