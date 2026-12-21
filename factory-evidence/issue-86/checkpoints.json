@@ -17,5 +17,31 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all acceptance criteria map to tasks, tasks ordered green, no placeholders. Applied the note to assert the error code by pattern for the unresolvable-host test.",
     "at": "2026-12-21T07:06:33.141Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T07:14:55.167Z",
+    "advisorError": "no advisor tool available on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: all spec acceptance criteria met, tests and lint pass, no leaks of host or port, only one test file changed.",
+    "at": "2026-12-21T07:15:11.045Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T07:15:22.724Z",
+    "advisorError": "no advisor tool available on this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, test-only change, nothing irreversible; live test needs the DB variables set by design.",
+    "at": "2026-12-21T07:15:31.274Z"
   }
 ]

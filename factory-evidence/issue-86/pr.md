@@ -1,21 +1,25 @@
-# Check that the test database answers (issue-86)
+# Check that the test database answers
 
 ## Why
 
-Nothing checks that the Postgres the test environment provides answers at the given host and port, using only Node built-ins.
+The test environment can provide a Postgres through FACTORY_DB_HOST and FACTORY_DB_PORT, but no test proved that a database really answers at that endpoint. A misconfigured or unreachable database should fail clearly instead of going unnoticed.
 
 ## What changed
 
-Planned: one new test, `shared/test/dbping.spec.ts`, in the `Shared` vitest project. It reads `FACTORY_DB_HOST` and `FACTORY_DB_PORT`, sends a Postgres SSLRequest over `node:net`, and expects a single byte `N` or `S`. It fails (never skips) when a variable is missing, times out after 10 seconds with a clear message, and logs variable names only.
+One new test file, `shared/test/dbping.spec.ts`, picked up by the existing Shared vitest project. It uses only `node:net` and vitest. It reads FACTORY_DB_HOST and FACTORY_DB_PORT and fails, naming the variable, if one is missing, empty or (for the port) not an integer in 1-65535. It sends the 8-byte Postgres SSLRequest and passes only on a single `N` or `S` byte. It fails on any other answer, on a refused or unresolvable connection (reported by error code only) and when nothing answers within 10 seconds, after which the socket is destroyed. It logs one line naming the variables, never their values. No production code, dependency, config or CI change.
 
 ## How verified
 
-Not built yet. Plan: run `npm run test:factory` with the database variables set and check the new test passes, plus the missing-variable and timeout paths.
+- `npm run test:factory`: exit 0, 41 files and 348 tests passed, including the new test against the live test database.
+- `npm run check:factory` (eslint and tsc): exit 0.
+- Helper behaviour is covered with local stub servers: bytes sent, N and S accepted, other bytes and two-byte answers rejected, timeout with socket close, refused connection, unresolvable host, and no host or port values in messages.
+- Review and security review found no open issues. An independent reviewer approved.
+- Not verified: the full 10 second timeout against the real database (the timeout is tested with a 200 ms override). The factory formats the change's files.
 
 ## Risk and rollback
 
-Test-only change with no new dependency. Roll back by deleting the test file.
+Test-only change with no runtime, deploy or data impact. The test fails by design when the database is down or the variables are missing, including in local runs without them. Rollback: delete `shared/test/dbping.spec.ts`.
 
 ## Out of scope
 
-Anything in `worker/` or `frontend/`, queries or authentication, and changes to configuration or CI.
+Authenticating, running queries, using FACTORY_DB_URL, adding a Postgres client dependency, and any change to worker/, frontend/, vitest config, factory.yaml or CI.
