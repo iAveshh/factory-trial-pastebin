@@ -44,8 +44,13 @@ tiers:
 aiReview:
   enabled: true
   depth: balanced
+  levelByTier: { low: low, high: max }
+  levels:
+    low: { model: claude-haiku-5-5 }
+    max: { model: claude-sonnet-5-5 }
   e2e:
-    start: npm run build:frontend && npm run dev
+    # TEST (AI reviewer acceptance, 2026-12-21): the app start fails on purpose; restore "npm run dev" after the row is seen.
+    start: npm run build:frontend && npm run dev-does-not-exist
     ready: http://localhost:8787
     readyTimeoutSeconds: 180
     use: [api, browser]
