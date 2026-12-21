@@ -1,0 +1,20 @@
+{
+  "findings": [
+    {
+      "id": "e2e-port-in-use",
+      "severity": "high",
+      "file": "PR description",
+      "title": "The app's port was already in use",
+      "status": "open",
+      "body": "Something answered at http://localhost:8787 before the app was started, so another process holds the port and the review would not test this change. The app was not started and the reviewer was not given access to http://localhost:8787. Stop that process and run the review again."
+    },
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "file": "PR description",
+      "title": "Change could not be checked against the running app",
+      "body": "The app did not start this round either, so the change was not exercised end to end. The code was reviewed by reading the diff only. The footer text, the removal of the old v1.0.0 text, the links and the VERSION vs package.json test are all correct as read. Nothing in the code needs fixing; a person can add the factory:ai-review-override label to accept this.",
+      "status": "open"
+    }
+  ]
+}
