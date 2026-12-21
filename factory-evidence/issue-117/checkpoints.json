@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T19:16:09.731Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS (stale overwrite race with PUT/DELETE, getPaste scheduling change on R2 miss, CDN cache and 304 limits). Added a re-check before the write, the scheduling note, the known limits and AC7.",
+    "at": "2026-12-21T19:16:42.868Z"
+  }
+]
