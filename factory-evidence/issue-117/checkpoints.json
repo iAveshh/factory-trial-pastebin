@@ -17,5 +17,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS. Real PUT within the same second would not change lastModifiedAtUnix so the AC7 test would not fail/pass as planned; AC7 was not test-first. Changed: stale-check moved to Task 3 after failing tests, which change KV directly with lastModifiedAtUnix+1; R2-miss test seeding and failing reason made explicit.",
     "at": "2026-12-21T19:23:56.578Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches the spec, every acceptance criterion has a test, tests and checks pass, no leak of the address found. Residual risks accepted in the spec: small KV race window, CDN-cached reads not recorded, raw IP stored by ticket decision.",
+    "at": "2026-12-21T19:32:39.116Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence verify passes, tests and checks exit 0, no schema or deploy config change, rollback is a plain revert. Nothing risky or irreversible found.",
+    "at": "2026-12-21T19:32:53.068Z"
   }
 ]
