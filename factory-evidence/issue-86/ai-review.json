@@ -1,26 +1,27 @@
 {
-  "round": 3,
-  "codeSig": "01165803dfde10d427bcf2a6f1c651be6ea0796634e98629cc291ca2fd814546",
-  "at": "2026-12-21T07:33:39.166Z",
+  "round": 4,
+  "codeSig": "b131b63f992e45fbb7622bd3a320491822fae9972f4782976aa65143c58fdc94",
+  "at": "2026-12-21T11:32:17.225Z",
   "depth": "balanced",
   "restarts": 0,
-  "findings": [],
-  "bodyOnly": [
+  "findings": [
     {
       "id": "f-1",
-      "severity": "medium",
+      "severity": "low",
       "file": "shared/test/dbping.spec.ts",
-      "title": "Live test is skipped when FACTORY_DB_HOST is unset in CI, contradicting the spec",
-      "body": "The CI skip branch is gone; the live test now calls readDbConfig(process.env), which throws naming FACTORY_DB_HOST or FACTORY_DB_PORT. No skip remains.",
-      "status": "fixed",
-      "criterion": 2
+      "title": "Unresolvable-host test depends on real DNS and the default 5 s timeout",
+      "body": "pingDb defaults to a 10 s timeout, but vitest's default per-test timeout is 5 s. In a sandbox where DNS lookups hang instead of failing fast with ENOTFOUND, this test would fail with vitest's timeout and not the intended message.",
+      "status": "open",
+      "suggestion": "Pass a short timeout, e.g. pingDb(\"nonexistent.invalid\", 5432, 2000), and accept either the mapped error or the timeout message.",
+      "line": 163
     }
   ],
+  "bodyOnly": [],
   "e2e": {
     "passed": 7,
     "failed": 0
   },
-  "green": true,
+  "green": false,
   "history": [
     {
       "round": 1,
@@ -62,6 +63,21 @@
         "high": 0,
         "medium": 0,
         "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 4,
+      "codeSig": "b131b63f992e45fbb7622bd3a320491822fae9972f4782976aa65143c58fdc94",
+      "at": "2026-12-21T11:32:17.225Z",
+      "open": [
+        "shared/test/dbping.spec.ts\u0000Unresolvable-host test depends on real DNS and the default 5 s timeout"
+      ],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 1,
         "decision": 0
       }
     }
