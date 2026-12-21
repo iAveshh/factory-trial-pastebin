@@ -17,5 +17,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS. Tasks 1 and 2 were committed red; merged into one green commit. Dropped the vague GET test 10; tightened the AC map. Commands and AC coverage were fine.",
     "at": "2026-12-21T15:19:28.668Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T15:24:51.594Z",
+    "advisorError": "no advisor tool available on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: all nine acceptance criteria met and tested, tests and checks exit 0, security review found nothing blocking.",
+    "at": "2026-12-21T15:25:05.783Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, stateless worker route, low risk, rollback by revert. Noted: POST /api/truncate no longer creates a paste (documented in spec).",
+    "at": "2026-12-21T15:25:29.583Z"
   }
 ]
