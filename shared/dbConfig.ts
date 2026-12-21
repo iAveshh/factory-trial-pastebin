@@ -4,6 +4,12 @@ export interface DbConfig {
   database: string
 }
 
+export function readDbConfigFromEnv(env: Record<string, string | undefined> = process.env): DbConfig {
+  const value = env.FACTORY_DB_URL
+  if (!value) throw new Error("FACTORY_DB_URL is not set")
+  return parseDbUrl(value)
+}
+
 /** Parse a Postgres URL into host, port and database. Error messages never include the input (it holds a password). */
 export function parseDbUrl(url: string): DbConfig {
   let u: URL

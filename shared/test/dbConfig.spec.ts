@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest"
-import { parseDbUrl } from "../dbConfig.js"
+import { parseDbUrl, readDbConfigFromEnv } from "../dbConfig.js"
+
+describe("readDbConfigFromEnv", () => {
+  it("throws naming the variable when unset or empty", () => {
+    expect(() => readDbConfigFromEnv({})).toThrow(/FACTORY_DB_URL/)
+    expect(() => readDbConfigFromEnv({ FACTORY_DB_URL: "" })).toThrow(/FACTORY_DB_URL/)
+  })
+
+  it("returns the parsed config", () => {
+    expect(readDbConfigFromEnv({ FACTORY_DB_URL: "postgres://u:p@h:5433/d" })).toEqual({
+      host: "h",
+      port: 5433,
+      database: "d",
+    })
+  })
+})
 
 describe("parseDbUrl", () => {
   it("parses a full URL", () => {
