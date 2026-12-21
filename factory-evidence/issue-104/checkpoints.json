@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T15:14:20.012Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Minor notes (export or return headers from handler; non-finite max tested) left for the plan; spec unchanged.",
+    "at": "2026-12-21T15:14:30.914Z"
+  }
+]
