@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T18:39:55.728Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Tightened: deterministic Math.random stub for counter rewrite, 64-char cap boundary test, display page and PUT /mpu/complete in criteria.",
+    "at": "2026-12-21T18:40:17.201Z"
+  }
+]
