@@ -83,5 +83,8 @@
       "verdict": "met",
       "evidence": "test-result.json: npm run test:factory && npm run check:factory exit 0; worker/test/readerIp.spec.ts is in the changed files."
     }
-  ]
+  ],
+  "decideReadTo": {
+    "review": 5006982743
+  }
 }
