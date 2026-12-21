@@ -1,19 +1,20 @@
 {
-  "cliSha256": "b1ba133a46245b516d8c697f197944c51f6164d0995e9a47d33df9f0734dafa5",
+  "cliSha256": "9efae68a379d01a08a5509785eba3bc704672728ba619b6abefdd6eea0ff7745",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
-    ".claude/skills/factory-build/SKILL.md": "1ba4ac66cf29460631bd597395287c730559c3f26ac2b2ade08ceb773420cbfb",
+    ".claude/skills/factory-build/SKILL.md": "c3c7a88c0578e274a6efde746f376d5008f4512a481498870139e66f1e76ec0a",
     ".claude/skills/factory-checkpoint/SKILL.md": "0518e6af5a411e640014a2188286fc58cc9a032525d4fa29da655b5471dc054f",
     ".claude/skills/factory-deploy/SKILL.md": "7040d887f1cfb7969a30ba820bfed838f84c01f18a8d8699dcd9fed4e6efbd40",
-    ".claude/skills/factory-intake/SKILL.md": "daeb0b286bc19c850ee48b0332706c805ad54a9dbbe1fa39998d29b4aa63d703",
+    ".claude/skills/factory-intake/SKILL.md": "3323d042fbb49408f7e57613efc03a9d00a4855098675ef27a16075c0b3f2252",
     ".claude/skills/factory-plan/SKILL.md": "eb18eb49c66614d0826094d91a608c48ef743a74de94d5c5ea10a7c5fd77c9d7",
-    ".claude/skills/factory-review/SKILL.md": "f01844f90a51f875229ab761e5979451cd3b3061721d614bf15af06b4fb48a70",
-    ".claude/skills/factory-verify/SKILL.md": "5da8bea7ebeaecc3f087c8f4e7e7b66538ec7539541fc8eae72ce6b0f074cc5f",
+    ".claude/skills/factory-review/SKILL.md": "f977a506fd559bf7f0454f18587325250f8874cc9db00c3bc5ee1b3221921892",
+    ".claude/skills/factory-second-look/SKILL.md": "8480b0fca4b1832d0caaa36a9269ebbb2c7bba600dbbba90d5c96e2473525d26",
+    ".claude/skills/factory-verify/SKILL.md": "5c09f3d282252f331800f991f4bdec9da69e28b1df61d28675ff3cf02f751642",
     ".factory/jira-ticket-template.md": "510126679f77b7d2319057b624865940184c2e131c7b66715f6d297e7a93a118",
     ".factory/prelude.sh": "097637e316df2f83768a55fe7ae79a76f4bc46cd1d04a5a33eec890cee166e1e",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "2436f0ea67900515fe7e0fb09d0dd5d8cf7df147fdd592a422fd653b75e9d6a5"
+    ".github/workflows/factory.yml": "f5c6f319dc32e249c55918631299d94ea7ae1f9d0b03e42f4ed1dfcb8b9796ce"
   },
   "harness": "claude-code",
   "thirdParty": [
