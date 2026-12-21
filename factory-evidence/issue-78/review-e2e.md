@@ -1,11 +1,14 @@
-# End to end
+# E2E review
 
-The change adds only test files and dev dependencies, so the running app has no new behaviour. The acceptance criteria are checked by reading the code.
+The change adds only tests and dev dependencies, so the running app is unchanged. I sent `GET /` (200, home page renders) and took `review-e2e-1.png` to confirm the app is up. The criteria were checked against the code and the trusted test output.
 
-- Criteria 1-2 (missing variable fails, naming it): pass. `requireEnv` throws a message naming the variable, and the tests do not skip.
-- Criterion 3 (services.spec.ts passes): pass by code reading. It runs `select 1 as one` and checks the topic list after the PUT, accepting 200 or 409.
-- Criterion 4 (testcontainers.spec.ts): pass by code reading. It uses the pinned image, has a 120 s timeout and stops the container in `afterAll`.
-- Criterion 5 (logs name only): pass.
-- Criterion 6 (dependencies and lockfile): pass.
-- Criterion 7 (no hard-coded URL or password): pass.
-- Criterion 8 (nothing under worker/ or frontend/ changes): pass. `GET /` on the app returned 200 and the page rendered normally. No screenshot was taken.
+- AC1: pass. `requireEnv` throws with the variable name, no skip.
+- AC2: pass. Same helper, applied to `FACTORY_EVENTS_PUBSUB_HOST`.
+- AC3: pass. services.spec.ts passed in test-output.txt (3 tests).
+- AC4: pass. testcontainers.spec.ts passed; the timeouts are 120 s.
+- AC5: pass. The log lines hold names only.
+- AC6: pass. The dev dependencies and lockfile are updated.
+- AC7: pass. No hard-coded password or URL.
+- AC8: pass. Only 4 files changed, none under worker/ or frontend/ (GET / returned 200, screenshot review-e2e-1.png).
+
+The spec's "Open questions" section reads "None.", so no decision finding was raised.

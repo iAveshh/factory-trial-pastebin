@@ -1,7 +1,7 @@
 {
-  "round": 2,
-  "codeSig": "a4dc8f5feb260d73eb3ea0771569b0ede50a6edbea61330e6a8a519db3f32653",
-  "at": "2026-12-21T06:38:46.191Z",
+  "round": 3,
+  "codeSig": "a1a9c84e8191b7a77bdba53e6ca9c1d9ec78bd9d11b77e4acb186c368ff909fe",
+  "at": "2026-12-21T17:18:15.420Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -48,6 +48,61 @@
         "low": 0,
         "decision": 0
       }
+    },
+    {
+      "round": 3,
+      "codeSig": "a1a9c84e8191b7a77bdba53e6ca9c1d9ec78bd9d11b77e4acb186c368ff909fe",
+      "at": "2026-12-21T17:18:15.420Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "services.spec.ts:14 calls requireEnv(\"FACTORY_DB_URL\") first; requireEnv (l.4-10) throws 'Missing required environment variable &lt;name>' on unset/empty, so the test fails (no skip). Helper test 'requireEnv names the missing variable' passed in test-output.txt."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "services.spec.ts:27 calls requireEnv(\"FACTORY_EVENTS_PUBSUB_HOST\") first; same throwing helper, no skip. Helper test passed in test-output.txt."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "test-output.txt: services.spec.ts 3 tests passed (reaches Postgres, reaches the Pub/Sub emulator); code accepts 200/409 on PUT and checks topic list contains projects/&lt;project>/topics/pastes-created (l.31-40)."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "testcontainers.spec.ts uses the digest-pinned postgres:16.16 image, select 1 as one, stops in afterAll, 120_000 ms timeouts (l.12,16,27); test-output.txt shows it passed (4266ms)."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "services.spec.ts l.15 logs 'services: read FACTORY_DB_URL' and l.29 logs the two variable names; no value is logged."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "package.json diff adds @​testcontainers/postgresql, @​types/pg and pg to devDependencies; pnpm-lock.yaml importers list all three with matching versions."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "services.spec.ts has no password or full URL literal: only the 'http://${host}/v1/projects/${project}' template and topic name pastes-created; connection string comes from the env."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "changed-files.txt lists only package.json, pnpm-lock.yaml and the two spec files; nothing under worker/ or frontend/. App GET / returned 200 at localhost:8787 (unchanged app)."
     }
   ]
 }
