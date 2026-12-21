@@ -37,5 +37,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all ACs map to tasks, tests first. Minor: headers inlined rather than reusing private JSON_NO_STORE_HEADERS; kept inline, no change.",
     "at": "2026-12-21T14:54:44.341Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T15:02:08.156Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches spec, tests pass, security review clean; body read before cap is accepted in spec.",
+    "at": "2026-12-21T15:02:19.043Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete (tests, review, security, cost, pr.md verified); change is a single reversible route with no storage or auth impact.",
+    "at": "2026-12-21T15:02:30.734Z"
   }
 ]
