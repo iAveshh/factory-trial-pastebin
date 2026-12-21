@@ -34075,6 +34075,9 @@ sync_to_pushed() {
 branch_has_code() {
   local rc=0
   [ -n "$RTIP" ] || return 1
+  # The fresh repo holds only factory/<id>: when the default branch moved ahead and was never merged in, BASE_SHA is
+  # not there and the three-dot diff (which needs the merge base) would fail with 128.
+  base_full || return 1
   fgit diff --quiet "$BASE_SHA...$RTIP" -- . ':(exclude)factory-evidence' > /dev/null 2>&1 || rc=$?
   [ "$rc" -eq 1 ]
 }
@@ -42872,7 +42875,7 @@ async function signInCheckCmd(argv) {
   const cfg = config2(v);
   if (typeof v["commands"] === "string") {
     if (v["commands"] !== commandsFingerprint(cfg)) {
-      const m = "this workflow was not installed for the stack commands factory.yaml configures now (testCommand, buildCommand, installCommand or formatCommand, or aiReview: on, e2e start, command or browser); re-run the factory install and commit the workflow";
+      const m = "this workflow was not installed for the stack commands factory.yaml configures now (testCommand, buildCommand, installCommand or formatCommand, aiReview: on, e2e start, command or browser, environments, or ci.enabled); re-run the factory install and commit the workflow";
       throw new Blocked(m, [m]);
     }
     process.stdout.write("ok: the workflow was installed for the configured stack commands\n");

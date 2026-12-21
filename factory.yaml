@@ -77,6 +77,11 @@ environments:
       local:
         pack: gcp-emulators@1
         services: [pubsub]
+# The client's own CI as a judge (cloud runbook rows C1-*): the PR Tests workflow's "test" job must pass.
+ci:
+  enabled: true
+  requiredChecks: [test]
+  waitMinutes: 10
 # Registry entries this install ships (from the factory's third-party.json).
 thirdParty:
   - name: zod
