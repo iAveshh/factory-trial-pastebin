@@ -78,6 +78,14 @@ jobs:
       group: factory/${{ needs.gate.outputs.change }}
       cancel-in-progress: false
       queue: max
+    services:
+      fx-db:
+        image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -102,8 +110,8 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
-          FACTORY_PRELUDE: dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971
+          FACTORY_COMMANDS: d8bb2c0813d26c7f4104ba2fa0c64e5c98d06d5a32841bd13ee83d4554888a5d
+          FACTORY_PRELUDE: 06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -239,6 +247,19 @@ jobs:
           cd "$RUNNER_TEMP"
           npm install -g @anthropic-ai/claude-code@2.1.319
           node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: env-start
+        name: Start local emulators (trusted, before any repository code)
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        run: |
+          set -euo pipefail
+          docker run -d --name fx-events-pubsub -p 8085:8085 gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.1-emulators@sha256:ddf9865dc8322104d50cf7b59988ca53c08c0953cee082d0536f35df51a90d38 gcloud beta emulators pubsub start --host-port=0.0.0.0:8085 --project=factory-local
+          ok=0
+          for _ in $(seq 1 60); do
+            if (exec 3<> "/dev/tcp/127.0.0.1/8085") 2> /dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then echo "::error::local resource fx-events-pubsub did not start"; exit 1; fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: review-tools
         name: Install the reviewer browser (outside the repository)
@@ -816,11 +837,18 @@ jobs:
           FACTORY_PLAYWRIGHT_DIR: ${{ runner.temp }}/factory-tools/node_modules/playwright
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/factory-tools/browsers
           FACTORY_ANSWER_RUN: ${{ github.event_name == 'pull_request_review_comment' || (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/decide ')) }}
+          FACTORY_DB_HOST: localhost
+          FACTORY_DB_PORT: "5432"
+          FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+          FACTORY_EVENTS_FIRESTORE_HOST: localhost:8086
+          FACTORY_EVENTS_PROJECT: factory-local
+          FACTORY_EVENTS_PUBSUB_HOST: localhost:8085
+          FACTORY_ENV_NAMES: FACTORY_DB_HOST FACTORY_DB_PORT FACTORY_DB_URL FACTORY_EVENTS_FIRESTORE_HOST FACTORY_EVENTS_PROJECT FACTORY_EVENTS_PUBSUB_HOST
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
           [ "${FACTORY_LOCAL:-0}" = 1 ] || [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
-          FORMAT_NOTE=' Formatting: the factory formats the change'\''s files after the build and verify runs; do not plan a formatting step, and do not list formatting as unverified.'
+          FORMAT_NOTE=' Formatting: the factory formats the change'\''s files after the build and verify runs; do not plan a formatting step, and do not list formatting as unverified. Local services: the tests run with these variables set: FACTORY_DB_HOST, FACTORY_DB_PORT, FACTORY_DB_URL, FACTORY_EVENTS_FIRESTORE_HOST, FACTORY_EVENTS_PROJECT, FACTORY_EVENTS_PUBSUB_HOST. Read them from the environment; do not start services yourself and do not hard-code their values.'
           FX_AI=1
           TRUSTED_RECORDS=(ticket.md baseline.json ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json)
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
@@ -866,7 +894,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -1202,7 +1230,7 @@ jobs:
             if [ "$stage" = ai-review ]; then
               setsid timeout -k 30 "$HARNESS_TIMEOUT" env -u GH_TOKEN -u GITHUB_TOKEN GIT_CONFIG_GLOBAL=/dev/null "${REVIEW_CMD[@]}" > "$result" &
             else
-              setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run check:factory *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-sonnet-5-5 > "$result" &
+              setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run check:factory *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./factory-packs/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-sonnet-5-5 > "$result" &
             fi
             pid=$!
             wait "$pid"
@@ -2184,6 +2212,14 @@ jobs:
       pull-requests: write
       issues: write
       actions: read
+    services:
+      fx-db:
+        image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -2200,8 +2236,8 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
-          FACTORY_PRELUDE: dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971
+          FACTORY_COMMANDS: d8bb2c0813d26c7f4104ba2fa0c64e5c98d06d5a32841bd13ee83d4554888a5d
+          FACTORY_PRELUDE: 06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -2337,6 +2373,19 @@ jobs:
           cd "$RUNNER_TEMP"
           npm install -g @anthropic-ai/claude-code@2.1.319
           node -e 'const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
+        shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+      - id: env-start
+        name: Start local emulators (trusted, before any repository code)
+        if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.head.ref, 'factory/')
+        run: |
+          set -euo pipefail
+          docker run -d --name fx-events-pubsub -p 8085:8085 gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.1-emulators@sha256:ddf9865dc8322104d50cf7b59988ca53c08c0953cee082d0536f35df51a90d38 gcloud beta emulators pubsub start --host-port=0.0.0.0:8085 --project=factory-local
+          ok=0
+          for _ in $(seq 1 60); do
+            if (exec 3<> "/dev/tcp/127.0.0.1/8085") 2> /dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then echo "::error::local resource fx-events-pubsub did not start"; exit 1; fi
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
       - id: resolve
         name: Resolve change id and check out factory branch
@@ -2739,7 +2788,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -2810,11 +2859,18 @@ jobs:
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
+          FACTORY_DB_HOST: localhost
+          FACTORY_DB_PORT: "5432"
+          FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+          FACTORY_EVENTS_FIRESTORE_HOST: localhost:8086
+          FACTORY_EVENTS_PROJECT: factory-local
+          FACTORY_EVENTS_PUBSUB_HOST: localhost:8085
+          FACTORY_ENV_NAMES: FACTORY_DB_HOST FACTORY_DB_PORT FACTORY_DB_URL FACTORY_EVENTS_FIRESTORE_HOST FACTORY_EVENTS_PROJECT FACTORY_EVENTS_PUBSUB_HOST
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
           [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
-          FORMAT_NOTE=''
+          FORMAT_NOTE=' Local services: the tests run with these variables set: FACTORY_DB_HOST, FACTORY_DB_PORT, FACTORY_DB_URL, FACTORY_EVENTS_FIRESTORE_HOST, FACTORY_EVENTS_PROJECT, FACTORY_EVENTS_PUBSUB_HOST. Read them from the environment; do not start services yourself and do not hard-code their values.'
           FX_AI=1
           TRUSTED_RECORDS=(ticket.md baseline.json ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json)
           if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
@@ -2860,7 +2916,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -2925,7 +2981,7 @@ jobs:
             rf_snap
             REWIND_PENDING=1
             set +e
-            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run check:factory *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-sonnet-5-5 > "$result" &
+            setsid timeout -k 30 "$HARNESS_TIMEOUT" claude -p "$FACTORY_PROMPT" --output-format json --permission-mode dontAsk --allowedTools 'Read,Edit,Write,Glob,Grep,Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git commit *),Bash(git checkout *),Bash(git switch *),Bash(git branch *),Bash(git push origin HEAD),Bash(gh pr create *),Bash(gh pr view *),Bash(gh pr checks *),Bash(gh pr comment *),Bash(gh pr edit *),Bash(node .factory/factory.mjs evidence write *),Bash(node .factory/factory.mjs evidence verify *),Bash(node .factory/factory.mjs checkpoint record *),Bash(node .factory/factory.mjs checkpoint check *),Bash(npm run test:factory *),Bash(npm run check:factory *),Bash(npx --yes pnpm@10 install --frozen-lockfile *)' --disallowedTools 'Edit(.git/**),Edit(./.claude/**),Edit(./.factory/**),Edit(./factory-packs/**),Edit(./.github/workflows/**),Edit(./factory.yaml),Edit(./CODEOWNERS),Edit(./.github/CODEOWNERS),Edit(./.npmrc),Edit(./.gitattributes),Edit(./.gitmodules),Edit(~/.gitconfig),Edit(~/.config/git/**),Edit(~/.npmrc),Edit(~/.config/gh/**),Edit(~/.config/npm/**),Edit(~/.bashrc),Edit(~/.profile),Edit(~/.bash_profile),Edit(~/.zshrc),Read(~/.ssh/**),Read(~/.config/gh/**),Read(//proc/**),Bash(git show *--output*),Bash(git diff *--output*),Bash(git log *--output*),Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(git branch -D *),Bash(git branch -d *),Bash(git branch -m *),Bash(git branch --delete *),Bash(git commit --amend *),Bash(git checkout -- *),Bash(git push --delete *),Bash(git switch -c *),Bash(git checkout -b *),Bash(git switch --create *),Bash(git push --force *),Bash(git reset *),Bash(git config *),Bash(gh pr merge *),Bash(gh api *),Bash(gh secret *),Bash(git worktree *),ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor' --max-turns 60 --max-budget-usd 10 --model claude-sonnet-5-5 > "$result" &
             pid=$!
             wait "$pid"
             rc=$?
@@ -3114,7 +3170,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3235,6 +3291,13 @@ jobs:
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
           FACTORY_VERIFIED_TIP: ${{ steps.predeploy.outputs.tip }}
           FACTORY_VERIFIED_CODE: ${{ needs.run.outputs.code }}
+          FACTORY_DB_HOST: localhost
+          FACTORY_DB_PORT: "5432"
+          FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+          FACTORY_EVENTS_FIRESTORE_HOST: localhost:8086
+          FACTORY_EVENTS_PROJECT: factory-local
+          FACTORY_EVENTS_PUBSUB_HOST: localhost:8085
+          FACTORY_ENV_NAMES: FACTORY_DB_HOST FACTORY_DB_PORT FACTORY_DB_URL FACTORY_EVENTS_FIRESTORE_HOST FACTORY_EVENTS_PROJECT FACTORY_EVENTS_PUBSUB_HOST
         run: |
           set -euo pipefail
           PROJECT_COMMANDS=''
@@ -3284,7 +3347,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "dfb07fe0764e8496b5745140464d9a8f6bd671f2550ae6b4a9326205a20a7971" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "06569713c0fdf082b5b5f2fdd54ab5abacf18226dee9f328d74ec756c8fa1d3f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3371,7 +3434,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
+          FACTORY_COMMANDS: d8bb2c0813d26c7f4104ba2fa0c64e5c98d06d5a32841bd13ee83d4554888a5d
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -3583,7 +3646,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
+          FACTORY_COMMANDS: d8bb2c0813d26c7f4104ba2fa0c64e5c98d06d5a32841bd13ee83d4554888a5d
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -3797,7 +3860,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: e58adeea3f77b9e7dab12f037ee6ba736438fe0fd1f4b1f75b3d795563d123c5
+          FACTORY_COMMANDS: d8bb2c0813d26c7f4104ba2fa0c64e5c98d06d5a32841bd13ee83d4554888a5d
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

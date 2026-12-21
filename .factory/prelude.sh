@@ -168,8 +168,8 @@ TDIR=""
 HARNESS_TIMEOUT=1200
 # Paths the agent must never change; nonexistent ones are fine as pathspecs.
 # The OpenCode paths stay although its support was removed (2026-12-16): a member's local OpenCode would read them.
-PROTECTED=(.factory .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
-PROTECTED_RE=$'\t(\\.factory/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
+PROTECTED=(.factory factory-packs .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
+PROTECTED_RE=$'\t(\\.factory/|factory-packs/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
 # TRUST MODEL: the workspace .git object database is untrusted after the first agent run. Trust anchors are captured
 # BEFORE any agent run, in shell variables only: the default-branch commit, the origin URL, .git/config, and the
 # blob ids of the protected files at BASE_SHA. Every later trusted read comes from an authenticated fresh repo.
@@ -338,6 +338,8 @@ evidence_times() {
   TICKET_SNAP=""
   TICKET_DIFF=""
   TICKET_CHANGED_AT=""
+  CI_COMMITS=""
+  CI_ROUNDS=0
   fresh_repo
   own="$(own_sha)" || return 1
   if [ -n "$own" ]; then
@@ -356,7 +358,34 @@ evidence_times() {
       VERIFIED_AT="$(verified_since "$TIP_CODE")"
     fi
     review_commits
+    # The client's CI (FACTORY_CI=1): the commits whose checks count, and the fix rounds spent.
+    if [ "${FACTORY_CI:-}" = 1 ] && [ "$CODE_OK" = yes ]; then
+      ci_commits
+      ci_rounds
+    fi
   fi
+}
+# The client's CI: CI_COMMITS (comma-separated, newest first, at most 50): the first-parent commits of the remote tip that
+# carry the tip's CODE SIG, up to the first commit with other code. So an evidence-only factory commit, or a person's empty
+# commit that starts the client's CI, keeps the checks of the code they were made for.
+ci_commits() {
+  local c s list=""
+  CI_COMMITS=""
+  while IFS= read -r c; do
+    [[ "$c" =~ ^[0-9a-f]{40}$ ]] || continue
+    s="$(code_sig "$c")" || break
+    [ "$s" = "$TIP_CODE" ] || break
+    list="$list,$c"
+  done < <(fgit rev-list --first-parent --max-count=50 refs/remotes/tip --not "$BASE_SHA" 2> /dev/null || true)
+  CI_COMMITS="${list#,}"
+}
+# CI_ROUNDS: the Factory-Ci-Fix claims on this change's own commits (every claim counts, also two for one code). In local
+# mode no round is automatic: 2 means the rounds are used up, so the stage is await-ci and /factory fix runs the round.
+ci_rounds() {
+  CI_ROUNDS="$(fgit log --format=%B refs/remotes/tip --not "$BASE_SHA" 2> /dev/null | grep -Ec '^Factory-Ci-Fix: [0-9a-f]{64}$' || true)"
+  [[ "$CI_ROUNDS" =~ ^[0-9]{1,6}$ ]] || CI_ROUNDS=2
+  if [ "$CI_ROUNDS" -gt 99 ]; then CI_ROUNDS=99; fi
+  if [ -n "${LOCAL_MODE:-}" ]; then CI_ROUNDS=2; fi
 }
 # High tier: the commits PR reviews were made on (REST commit_id) whose CODE SIG equals TIP_CODE, comma-separated in
 # REVIEW_COMMITS (facts --review-commits). A commit is read from the fresh repo (fetched by SHA when it is not on the
@@ -384,6 +413,8 @@ review_commits() {
 compute_facts() {
   local args=(--change "$ID" --tier "$TIER" --config "$FACTORY_CONFIG" --code-verified "$CODE_OK")
   if [ -n "$PR" ]; then args+=(--pr "$PR" --repo "$GITHUB_REPOSITORY" --review-commits "$REVIEW_COMMITS"); fi
+  # The client's CI: without commits the CI fact is unknown (never green).
+  if [ "${FACTORY_CI:-}" = 1 ] && [ -n "$PR" ] && [ -n "${CI_COMMITS:-}" ]; then args+=(--ci-commits "$CI_COMMITS" --ci-rounds "${CI_ROUNDS:-0}" --ci-waited "${CI_WAITED:-no}"); fi
   if [ -n "$SPEC_AT" ]; then args+=(--spec-updated-at "$SPEC_AT"); fi
   if [ -n "$PLAN_AT" ]; then args+=(--plan-updated-at "$PLAN_AT"); fi
   # Without a verification time no deploy approval counts (facts sets no deployUpdatedAt; fail closed).
