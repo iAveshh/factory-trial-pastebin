@@ -78,5 +78,8 @@
       "verdict": "met",
       "evidence": "worker/test/textLength.spec.ts has 12 tests covering AC1-AC7; trusted test-output.txt shows it passed (350 tests, 41 files all passed)."
     }
-  ]
+  ],
+  "decideReadTo": {
+    "issue": 7911570696
+  }
 }
