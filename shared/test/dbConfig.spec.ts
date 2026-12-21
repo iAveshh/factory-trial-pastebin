@@ -1,3 +1,4 @@
+import { connect } from "node:net"
 import { describe, expect, it } from "vitest"
 import { parseDbUrl, readDbConfigFromEnv } from "../dbConfig.js"
 
@@ -13,6 +14,49 @@ describe("readDbConfigFromEnv", () => {
       port: 5433,
       database: "d",
     })
+  })
+})
+
+describe("test database", () => {
+  it("answers an SSLRequest with N or S", { timeout: 15000 }, async () => {
+    const { host, port } = readDbConfigFromEnv()
+    console.log("FACTORY_DB_URL")
+    const reply = await new Promise<Buffer>((resolve, reject) => {
+      const chunks: Buffer[] = []
+      let settled = false
+      let grace: ReturnType<typeof setTimeout> | undefined
+      const socket = connect({ host, port })
+      const finish = (err?: Error) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        if (grace) clearTimeout(grace)
+        socket.destroy()
+        if (err) reject(err)
+        else resolve(Buffer.concat(chunks))
+      }
+      const timer = setTimeout(
+        () => finish(new Error(`nothing answered from ${host}:${port} within 10 seconds`)),
+        10000,
+      )
+      socket.on("connect", () => {
+        const req = Buffer.alloc(8)
+        req.writeUInt32BE(8, 0)
+        req.writeUInt32BE(80877103, 4)
+        socket.write(req)
+      })
+      socket.on("data", (d) => {
+        chunks.push(d)
+        grace ??= setTimeout(() => finish(), 200)
+      })
+      socket.on("error", () => finish(new Error(`connection to ${host}:${port} failed`)))
+      socket.on("close", () => {
+        if (chunks.length === 0) finish(new Error(`${host}:${port} closed without answering`))
+        else finish()
+      })
+    })
+    expect(reply.length).toBe(1)
+    expect(["N", "S"]).toContain(reply.toString("latin1"))
   })
 })
 
