@@ -64,6 +64,10 @@ jobs:
       FACTORY_DB_HOST: localhost
       FACTORY_DB_PORT: "5432"
       FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # The same Pub/Sub emulator the factory starts (factory.yaml environments: events, pack gcp-emulators@1).
+      FACTORY_EVENTS_PUBSUB_HOST: localhost:8085
+      FACTORY_EVENTS_FIRESTORE_HOST: localhost:8086
+      FACTORY_EVENTS_PROJECT: factory-local
 
     steps:
       - name: "Forced failure (runbook only)"
@@ -72,6 +76,13 @@ jobs:
           REASON: ${{ inputs.force_fail }}
         run: |
           echo "::error title=Forced failure::This run was started by hand to fail on purpose: $REASON"
+          exit 1
+
+      - name: "Start the Pub/Sub emulator"
+        run: |
+          docker run -d --name fx-pubsub -p 8085:8085 gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.1-emulators@sha256:ddf9865dc8322104d50cf7b59988ca53c08c0953cee082d0536f35df51a90d38 gcloud beta emulators pubsub start --host-port=0.0.0.0:8085 --project=factory-local
+          for i in $(seq 1 60); do curl -sf http://localhost:8085 >/dev/null && exit 0; sleep 2; done
+          docker logs fx-pubsub
           exit 1
 
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
