@@ -11,5 +11,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Added: map connection errors to fixed message by code (no host/port leak); failure paths testable with a local node:net stub server.",
     "at": "2026-12-21T06:58:02.614Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all acceptance criteria map to tasks, tasks ordered green, no placeholders. Applied the note to assert the error code by pattern for the unresolvable-host test.",
+    "at": "2026-12-21T07:06:33.141Z"
   }
 ]
