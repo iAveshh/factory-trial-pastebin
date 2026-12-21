@@ -1,6 +1,14 @@
 name: PR Tests
 on:
   pull_request:
+  # Runbook rows C1-4 and C1-7 (adaptive software factory): a person starts this on a factory branch with
+  # force_fail set, which turns the required check `test` red on that commit without changing the code.
+  workflow_dispatch:
+    inputs:
+      force_fail:
+        description: "Make the test job fail on purpose (runbook C1-4 / C1-7); leave empty for a normal run"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -58,6 +66,14 @@ jobs:
       FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
 
     steps:
+      - name: "Forced failure (runbook only)"
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.force_fail != '' }}
+        env:
+          REASON: ${{ inputs.force_fail }}
+        run: |
+          echo "::error title=Forced failure::This run was started by hand to fail on purpose: $REASON"
+          exit 1
+
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: ${{ github.ref }}
@@ -98,6 +114,7 @@ jobs:
 
   report-coverage:
     needs: test
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
