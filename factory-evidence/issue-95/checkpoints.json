@@ -24,5 +24,17 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all 5 criteria map to tasks, values match worker/index.ts and ping.spec.ts. Minor note on pnpm vs npm run; the run prompt mandates npm run test:factory, so kept.",
     "at": "2026-12-21T12:42:41.321Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: doc-only change to the /ping section matches worker/index.ts and ping.spec.ts; tests exit 0; no open findings in review.md or security.md.",
+    "at": "2026-12-21T12:47:38.441Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: documentation-only change, evidence complete, nothing risky or irreversible; revert rolls it back.",
+    "at": "2026-12-21T12:47:46.370Z"
   }
 ]
