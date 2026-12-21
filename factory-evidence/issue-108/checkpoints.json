@@ -24,5 +24,31 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria mapped, tests first, concrete. No plan changes needed.",
     "at": "2026-12-21T17:55:00.823Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T18:08:35.237Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: code matches spec, all acceptance criteria tested, tests and checks exit 0, no worker/frontend/dependency changes, no security concerns.",
+    "at": "2026-12-21T18:08:50.100Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T18:08:53.664Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, change is a new pure function with no callers, low risk and fully reversible.",
+    "at": "2026-12-21T18:09:10.169Z"
   }
 ]
