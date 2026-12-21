@@ -17,5 +17,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria map to tasks. Changed: made the drift-test failure check mandatory, named the worker project, told the build to re-run the grep.",
     "at": "2026-12-21T07:41:33.099Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T07:55:15.606Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: footer text, tests and drift test match the spec; tests exit 0; no open findings in review or security.",
+    "at": "2026-12-21T07:55:30.005Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence is complete and verified; a text-only frontend change that is trivially reversible, with nothing risky about the deploy.",
+    "at": "2026-12-21T07:55:39.937Z"
   }
 ]
