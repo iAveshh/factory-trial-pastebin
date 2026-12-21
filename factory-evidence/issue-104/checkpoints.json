@@ -11,5 +11,11 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Minor notes (export or return headers from handler; non-finite max tested) left for the plan; spec unchanged.",
     "at": "2026-12-21T15:14:30.914Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Tasks 1 and 2 were committed red; merged into one green commit. Dropped the vague GET test 10; tightened the AC map. Commands and AC coverage were fine.",
+    "at": "2026-12-21T15:19:28.668Z"
   }
 ]
