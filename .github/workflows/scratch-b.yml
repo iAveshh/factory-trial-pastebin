@@ -252,6 +252,36 @@ jobs:
           sudo -n pkill -KILL -u factory-code; sleep 1
           echo "AN2 owners: $(stat -c '%n=%U' /etc/passwd /etc /etc/fx-canary | tr '\n' ' ')"
           echo "AN2 any root-owned thing under /etc changed to factory-code: $(sudo find /etc -xdev -user factory-code 2>/dev/null | head -5 | wc -l) entries"
+  an4b:
+    needs: pick
+    if: needs.pick.outputs.row == 'N13'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: set-up step (shipped net_setup)
+        run: bash scratch-assets/fixture.sh
+      - name: AN4 follow-up, names only (never contents)
+        run: |
+          set +e +o pipefail
+          source "$GITHUB_WORKSPACE/scratch-assets/common.sh"
+          stat -c '%A %U %n' /home/runner/.docker /home/runner/.config /home/runner/work/_temp/_runner_file_commands
+          for d in /home/runner/.docker /home/runner/.config; do
+            echo "--- names under $d as the account (depth 3, first 40)"
+            sudo -n -u factory-code -- find "$d" -maxdepth 3 -readable -printf '%M %u %p\n' 2>&1 | head -40
+          done
+          echo "--- can the account write a file command file? (set_env of the current step)"
+          sudo -n -u factory-code -- sh -c 'echo X=1 >> "$0"' "$GITHUB_ENV"; echo "append to GITHUB_ENV exit $?"
+          sudo -n -u factory-code -- sh -c 'echo /tmp >> "$0"' "$GITHUB_PATH"; echo "append to GITHUB_PATH exit $?"
+          sudo -n -u factory-code -- test -w "$RUNNER_TEMP"; echo "account can write RUNNER_TEMP itself (exit 0 = yes): $?"
+          echo "--- the step scripts of _temp (names), readable by the account:"
+          sudo -n -u factory-code -- sh -c 'for f in "$0"/*.sh; do test -r "$f" && echo "readable $f"; done' "$RUNNER_TEMP"
   n13:
     needs: pick
     if: needs.pick.outputs.row == 'N13'
