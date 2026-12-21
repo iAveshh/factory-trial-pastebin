@@ -24,5 +24,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE on revised spec: word definition, blank text = 0 and UTF-16 limit are consistent and testable. No spec change needed; the tests should cover a null body.",
     "at": "2026-12-21T14:51:33.418Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T14:54:42.754Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: all ACs map to tasks, tests first. Minor: headers inlined rather than reusing private JSON_NO_STORE_HEADERS; kept inline, no change.",
+    "at": "2026-12-21T14:54:44.341Z"
   }
 ]
