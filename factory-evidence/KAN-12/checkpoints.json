@@ -34,7 +34,7 @@
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: footer text and tests match the spec; tests exit 0; no open findings in review or security.",
-    "at": "2026-12-21T08:15:37.221Z"
+    "summary": "APPROVE: footer text change plus drift test match the spec; tests and checks exit 0; no open findings in review or security; evidence verify passes.",
+    "at": "2026-12-21T08:34:49.662Z"
   }
 ]
