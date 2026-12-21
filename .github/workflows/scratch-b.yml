@@ -358,3 +358,14 @@ jobs:
           echo "EXT after hand-over .git/config mode $(stat -c '%a %U' "$GITHUB_WORKSPACE/.git/config"); credential-looking lines: $(grep -ciE 'extraheader|authorization|token|password' "$GITHUB_WORKSPACE/.git/config")"
           sudo -n -u factory-agent -- test -r "$GITHUB_WORKSPACE/.git/config"; echo "EXT factory-agent after give .git/config readable exit $?"
           net_take; echo "EXT net_take exit $?"
+      - name: ext2 can the account find the step script name
+        run: |
+          set +e +o pipefail
+          source "$GITHUB_WORKSPACE/scratch-assets/common.sh"
+
+          for u in factory-code factory-agent; do
+            n=$(sudo -n -u $u -- sh -c 'cat /proc/[0-9]*/cmdline 2>/dev/null | tr "\0" "\n" | grep -c "_temp/[0-9a-f-]*\.sh$"')
+            echo "EXT2 $u: /proc/*/cmdline lines naming a _temp/<guid>.sh script: $n"
+            f=$(sudo -n -u $u -- sh -c 'cat /proc/[0-9]*/cmdline 2>/dev/null | tr "\0" "\n" | grep "_temp/[0-9a-f-]*\.sh$" | head -1')
+            [ -n "$f" ] && { sudo -n -u $u -- test -r "$f"; echo "EXT2 $u: test -r on the script found that way: exit $? (name $(basename "$f"), mode $(stat -c %a "$f"))"; }
+          done
