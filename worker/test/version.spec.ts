@@ -1,3 +1,4 @@
+import pkg from "../../package.json"
 import { expect, test } from "vitest"
 import { createExecutionContext } from "cloudflare:test"
 import { VERSION } from "../../shared/constants.js"
@@ -7,6 +8,10 @@ const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
 test("VERSION is a plain semver string", () => {
   expect(VERSION).toMatch(SEMVER)
+})
+
+test("VERSION equals the version in package.json", () => {
+  expect(VERSION).toStrictEqual(pkg.version)
 })
 
 test("GET /version answers 200 with a no-store JSON body", async () => {
