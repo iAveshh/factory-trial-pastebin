@@ -11,6 +11,7 @@ AGENTS.md
 # BEGIN adaptive-factory
 .factory/
 factory-evidence/
+factory.yaml
 .claude/skills/factory-build/SKILL.md
 .claude/skills/factory-checkpoint/SKILL.md
 .claude/skills/factory-deploy/SKILL.md

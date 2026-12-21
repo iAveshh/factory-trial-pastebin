@@ -1,7 +1,4 @@
 name: portability probe (throwaway)
-on:
-  push:
-    branches: [claude/project-thread-tqs4bu]
 permissions:
   contents: read
 jobs:
@@ -9,16 +6,111 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-        with: { persist-credentials: false }
-      - uses: actions/checkout@v7
-        with: { repository: iAveshh/adaptive-software-factory, ref: claude/project-thread-tqs4bu, path: factory, persist-credentials: false }
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, package-manager-cache: false }
-      - uses: actions/setup-python@v7
-        id: py
-        with: { python-version: '3.12', update-environment: false }
-      - run: echo "PY312DIR=$(dirname '${{ steps.py.outputs.python-path }}')" >> "$GITHUB_ENV"; env -u LD_LIBRARY_PATH '${{ steps.py.outputs.python-path }}' --version
-      - run: npm ci >/dev/null && npm run bundle >/dev/null
-        working-directory: factory
-      - run: bash portability/probe.sh
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@v7
+      with:
+        repository: iAveshh/adaptive-software-factory
+        ref: claude/project-thread-tqs4bu
+        path: factory
+        persist-credentials: false
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        package-manager-cache: false
+    - uses: actions/setup-python@v7
+      id: py
+      with:
+        python-version: '3.12'
+        update-environment: false
+    - run: echo "PY312DIR=$(dirname '${{ steps.py.outputs.python-path }}')" >> "$GITHUB_ENV"; env -u LD_LIBRARY_PATH '${{ steps.py.outputs.python-path }}' --version
+    - run: npm ci >/dev/null && npm run bundle >/dev/null
+      working-directory: factory
+    - run: bash portability/probe.sh
+  real-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - id: tool-node
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - id: tool-python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+        update-environment: false
+    - id: tool-java
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+    - id: tool-go
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.24'
+        cache: false
+    - id: tool-dotnet
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '9.0'
+        cache: false
+    - id: stack-tools
+      name: Note where the declared tools are
+      env:
+        PYTHON_PATH: ${{ steps.tool-python.outputs.python-path }}
+      run: "set -euo pipefail\nDIRS=\"\"\nadd() {\n  if [ -z \"$2\" ] || [ ! -x \"$2\" ]; then echo \"::error::stack.tools: $1 was not found after its setup step\"; exit 1; fi\n  DIRS=\"${DIRS:+$DIRS:}${2%/*}\"\n}\nadd python \"${PYTHON_PATH:-}\"\nadd java \"${JAVA_HOME:+$JAVA_HOME/bin/java}\"\nadd go \"$(command -v go || true)\"\nadd dotnet \"$(command -v dotnet || true)\"\nadd node \"$(command -v node || true)\"\necho \"FACTORY_TOOL_DIRS=$DIRS\" >> \"$GITHUB_ENV\"\n"
+      shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        package-manager-cache: false
+    - id: config
+      name: Take factory.yaml from the default branch
+      env:
+        DEFAULT_BRANCH: claude/project-thread-tqs4bu
+        GH_TOKEN: ${{ github.token }}
+        FACTORY_COMMANDS: 0527dc83c070a8a0c83d8a8173f7844e1b3abebbebe8cfd66751991c9f444eb2
+        FACTORY_PRELUDE: 20f85db407b1b6a3469d5ae7f4aee1a9fe6e11f580d35e6e19cb0ebbae241fed
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+      run: "set -euo pipefail\nTP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nfor t in gh git node; do\n  p=\"$(command -v \"$t\")\" || { echo \"::error::$t not found on PATH\"; exit 1; }\n  p=\"$(readlink -f -- \"$p\")\"\n  case \"$t\" in gh) FGH=\"$p\" ;; git) FGT=\"$p\" ;; node) FND=\"$p\" ;; esac\n  d=\"${p%/*}\"\n  case \"$d\" in \"$HOME/.local/bin\" | \"$HOME/bin\") continue ;; esac\n  case \":$TP:\" in *\":$d:\"*) ;; *) TP=\"$TP:$d\" ;; esac\ndone\nSUMS=\"$(sha256sum -- \"$FGH\" \"$FGT\" \"$FND\" | cut -d' ' -f1 | tr '\\n' ' ')\"\n{\n  echo \"FACTORY_GH=$FGH\"\n  echo \"FACTORY_GIT=$FGT\"\n  echo \"FACTORY_NODE=$FND\"\n  echo \"FACTORY_TRUSTED_PATH=$TP\"\n  echo \"FACTORY_TOOL_SUMS=$SUMS\"\n} >> \"$GITHUB_ENV\"\nexport FACTORY_GH=\"$FGH\" FACTORY_GIT=\"$FGT\" FACTORY_NODE=\"$FND\" FACTORY_TRUSTED_PATH=\"$TP\" FACTORY_TOOL_SUMS=\"$SUMS\"\nSP=\"${FACTORY_TOOL_DIRS:+$FACTORY_TOOL_DIRS:}$TP:$HOME/.local/bin:$HOME/.cargo/bin\"\n{\n  echo \"FACTORY_STACK_HOME=$HOME\"\n  echo \"FACTORY_STACK_PATH=$SP\"\n} >> \"$GITHUB_ENV\"\nexport FACTORY_STACK_HOME=\"$HOME\" FACTORY_STACK_PATH=\"$SP\"\nif [ -z \"${FACTORY_GH:-}\" ] || [ -z \"${FACTORY_GIT:-}\" ] || [ -z \"${FACTORY_NODE:-}\" ] || [ -z \"${FACTORY_TRUSTED_PATH:-}\" ]; then\n  echo \"::error::trusted tool paths are missing (the config step resolves them)\"\n  exit 1\nfi\nexport PATH=\"$FACTORY_TRUSTED_PATH\"\nif [ \"$(sha256sum -- \"$FACTORY_GH\" \"$FACTORY_GIT\" \"$FACTORY_NODE\" | cut -d' ' -f1 | tr '\\n' ' ')\" != \"${FACTORY_TOOL_SUMS:-}\" ]; then\n  echo \"::error::a trusted tool binary (gh, git or node) changed since the config step; refusing\"\n  exit 1\nfi\nDIRTY_GH=\"\"\nDIRTY_GIT=\"\"\nDIRTY_NODE=\"\"\ntools_dirty() {\n  DIRTY_GH=1\n  DIRTY_GIT=1\n  DIRTY_NODE=1\n}\ntool_ok() {\n  local v=\"DIRTY_$1\" p i\n  [ -n \"${!v:-}\" ] || return 0\n  case \"$1\" in GH) p=\"$FACTORY_GH\" i=1 ;; GIT) p=\"$FACTORY_GIT\" i=2 ;; *) p=\"$FACTORY_NODE\" i=3 ;; esac\n  if [ \"$(sha256sum -- \"$p\" | cut -d' ' -f1)\" != \"$(printf '%s' \"$FACTORY_TOOL_SUMS\" | cut -d' ' -f\"$i\")\" ]; then\n    echo \"::error::a trusted tool binary (gh, git or node) changed during this step; refusing\"\n    exit 1\n  fi\n  printf -v \"$v\" '%s' \"\"\n}\ngh() {\n  tool_ok GH\n  \"$FACTORY_GH\" \"$@\"\n}\ngit() {\n  tool_ok GIT\n  tool_ok GH\n  if [ -n \"${NET_LIMIT:-}\" ]; then timeout -k 5 \"$NET_LIMIT\" \"$FACTORY_GIT\" \"$@\"; else \"$FACTORY_GIT\" \"$@\"; fi\n}\nnode() {\n  tool_ok NODE\n  tool_ok GIT\n  tool_ok GH\n  \"$FACTORY_NODE\" \"$@\"\n}\nnet_try() {\n  local n rc out err limit=\"\" t0=$SECONDS down=\"$RUNNER_TEMP/net-down\"\n  tool_ok GIT\n  tool_ok GH\n  case \" $* \" in *\" ls-remote \"*) limit=60 ;; esac\n  err=\"$(mktemp \"$RUNNER_TEMP/net.XXXXXX\")\" || return 1\n  for n in 1 2 3; do\n    rc=0\n    out=\"$(NET_LIMIT=\"$limit\" \"$@\" 2> \"$err\")\" || rc=$?\n    if [ \"$rc\" -eq 0 ]; then\n      rm -rf -- \"$down\" 2> /dev/null || true\n      break\n    fi\n    if [ \"$rc\" -ne 124 ] && [ \"$rc\" -ne 137 ] && { grep -qE 'returned error: 4[0-9][0-9]' \"$err\" \\\n      || ! grep -qE 'unable to access|Could not resolve|timed out|Connection (reset|refused)|early EOF|RPC failed|unexpected disconnect' \"$err\"; }; then break; fi\n    if [ \"$n\" -eq 3 ] || [ -e \"$down\" ] || [ $((SECONDS - t0)) -gt 320 ]; then\n      touch -- \"$down\" 2> /dev/null || true\n      echo \"::warning::could not reach GitHub (try $n, the last)\" >&2\n      break\n    fi\n    cat -- \"$err\" >&2\n    echo \"::warning::could not reach GitHub (try $n); trying again\" >&2\n    sleep \"$((n * 5))\"\n  done\n  cat -- \"$err\" >&2\n  rm -f -- \"$err\"\n  [ -z \"$out\" ] || printf '%s\\n' \"$out\"\n  return \"$rc\"\n}\ngh auth setup-git\nnet_try git fetch origin \"$DEFAULT_BRANCH\"\nif ! git show \"origin/$DEFAULT_BRANCH:factory.yaml\" > \"$RUNNER_TEMP/factory.yaml\"; then\n  echo \"::error::factory.yaml is missing on the default branch\"\n  exit 1\nfi\nif ! git show \"origin/$DEFAULT_BRANCH:.factory/factory.mjs\" > \"$RUNNER_TEMP/factory-trusted.mjs\"; then\n  echo \"::error::.factory/factory.mjs is missing on the default branch; install the factory first\"\n  exit 1\nfi\ngit show \"origin/$DEFAULT_BRANCH:.factory/prelude.sh\" > \"$RUNNER_TEMP/factory-prelude.sh\" 2> /dev/null || rm -f -- \"$RUNNER_TEMP/factory-prelude.sh\"\nPRELUDE_OK=1\nif [ -n \"${FACTORY_PRELUDE:-}\" ] && [ \"$(printf '%s' \"$(cat -- \"$RUNNER_TEMP/factory-prelude.sh\" 2> /dev/null || true)\" | sha256sum | cut -d' ' -f1)\" != \"$FACTORY_PRELUDE\" ]; then\n  echo \"::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files\"\n  PRELUDE_OK=\"\"\nfi\nnode $RUNNER_TEMP/factory-trusted.mjs validate-config --config \"$RUNNER_TEMP/factory.yaml\"\nif [ -z \"$PRELUDE_OK\" ] || ! node $RUNNER_TEMP/factory-trusted.mjs sign-in-check --config \"$RUNNER_TEMP/factory.yaml\" --commands=\"${FACTORY_COMMANDS:-}\"; then\n  if [[ \"${PR_NUMBER:-}\" =~ ^[0-9]+$ ]] && [[ \"${PR_BRANCH:-}\" == factory/* ]]; then\n    echo \"told=1\" >> \"$GITHUB_OUTPUT\"\n    TIP=\"$(git rev-parse \"origin/$DEFAULT_BRANCH\")\"\n    MARK=\"<!-- factory:old-workflow $TIP -->\"\n    N=\"$(gh pr view \"$PR_NUMBER\" --json comments --jq \"[.comments[].body | select(contains(\\\"$MARK\\\"))] | length\" || echo 0)\"\n    if [ \"${N:-0}\" = 0 ]; then\n      gh pr comment \"$PR_NUMBER\" --body \"$MARK\nFactory stopped: the factory was installed again on $DEFAULT_BRANCH with other commands or another factory version, and this run still had the workflow from before that. Nothing was run. A person with write access comments /factory to go on (such a run takes the workflow of $DEFAULT_BRANCH). If this stop comes back, merge $DEFAULT_BRANCH into this branch once: \\`gh pr update-branch $PR_NUMBER\\`; on a branch that is up to date, run the factory install again.\" > /dev/null || echo \"::warning::could not post the comment\"\n    fi\n  fi\n  exit 1\nfi\n"
+      shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+    - id: harness-setup
+      name: Install and check the harness
+      env:
+        NPM_CONFIG_USERCONFIG: /dev/null
+        NPM_CONFIG_GLOBALCONFIG: /nonexistent/factory-npmrc
+      run: 'set -euo pipefail
+
+        cd "$RUNNER_TEMP"
+
+        npm install -g @anthropic-ai/claude-code@2.1.354
+
+        node -e ''const p=s=>/(\d+)\.(\d+)\.(\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}'' "$(claude --version)" "2.1.300" || { echo "::error::claude version is below the minimum 2.1.300"; exit 1; }
+
+        '
+      shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+    - id: deps
+      name: Install dependencies (no secrets, isolated from later steps)
+      run: "set -euo pipefail\nif [ -z \"${FACTORY_GH:-}\" ] || [ -z \"${FACTORY_GIT:-}\" ] || [ -z \"${FACTORY_NODE:-}\" ] || [ -z \"${FACTORY_TRUSTED_PATH:-}\" ]; then\n  echo \"::error::trusted tool paths are missing (the config step resolves them)\"\n  exit 1\nfi\nexport PATH=\"$FACTORY_TRUSTED_PATH\"\nif [ \"$(sha256sum -- \"$FACTORY_GH\" \"$FACTORY_GIT\" \"$FACTORY_NODE\" | cut -d' ' -f1 | tr '\\n' ' ')\" != \"${FACTORY_TOOL_SUMS:-}\" ]; then\n  echo \"::error::a trusted tool binary (gh, git or node) changed since the config step; refusing\"\n  exit 1\nfi\nDIRTY_GH=\"\"\nDIRTY_GIT=\"\"\nDIRTY_NODE=\"\"\ntools_dirty() {\n  DIRTY_GH=1\n  DIRTY_GIT=1\n  DIRTY_NODE=1\n}\ntool_ok() {\n  local v=\"DIRTY_$1\" p i\n  [ -n \"${!v:-}\" ] || return 0\n  case \"$1\" in GH) p=\"$FACTORY_GH\" i=1 ;; GIT) p=\"$FACTORY_GIT\" i=2 ;; *) p=\"$FACTORY_NODE\" i=3 ;; esac\n  if [ \"$(sha256sum -- \"$p\" | cut -d' ' -f1)\" != \"$(printf '%s' \"$FACTORY_TOOL_SUMS\" | cut -d' ' -f\"$i\")\" ]; then\n    echo \"::error::a trusted tool binary (gh, git or node) changed during this step; refusing\"\n    exit 1\n  fi\n  printf -v \"$v\" '%s' \"\"\n}\ngh() {\n  tool_ok GH\n  \"$FACTORY_GH\" \"$@\"\n}\ngit() {\n  tool_ok GIT\n  tool_ok GH\n  if [ -n \"${NET_LIMIT:-}\" ]; then timeout -k 5 \"$NET_LIMIT\" \"$FACTORY_GIT\" \"$@\"; else \"$FACTORY_GIT\" \"$@\"; fi\n}\nnode() {\n  tool_ok NODE\n  tool_ok GIT\n  tool_ok GH\n  \"$FACTORY_NODE\" \"$@\"\n}\nRF_VARS=(GITHUB_ENV GITHUB_PATH GITHUB_OUTPUT GITHUB_STEP_SUMMARY)\ndeclare -A RF_SNAP=()\nrf_snap() {\n  local v p\n  for v in \"${RF_VARS[@]}\"; do\n    p=\"${!v:-}\"\n    if [ -n \"$p\" ] && [ -f \"$p\" ] && [ ! -L \"$p\" ]; then RF_SNAP[$v]=\"$(cat -- \"$p\"; echo x)\"; else RF_SNAP[$v]=\"x\"; fi\n  done\n}\nrf_restore() {\n  local v p was changed=0\n  for v in \"${RF_VARS[@]}\"; do\n    p=\"${!v:-}\"\n    [ -n \"$p\" ] || continue\n    was=\"${RF_SNAP[$v]-x}\"\n    if [ -L \"$p\" ] || { [ -e \"$p\" ] && [ ! -f \"$p\" ]; }; then changed=1\n    elif [ \"$v\" != GITHUB_STEP_SUMMARY ] && [ \"$(cat -- \"$p\" 2> /dev/null; echo x)\" != \"$was\" ]; then changed=1; fi\n    rm -f -- \"$p\"\n    printf '%s' \"${was%x}\" > \"$p\"\n  done\n  if [ \"$changed\" -ne 0 ]; then echo \"::warning::untrusted code wrote to the runner command files; they were restored\"; fi\n  return \"$changed\"\n}\nEVH=\"$(mktemp -d \"$RUNNER_TEMP/evhold.XXXXXX\")\"\nif [ -e factory-evidence ] || [ -L factory-evidence ]; then mv -T -- factory-evidence \"$EVH/fe\"; fi\nchmod 000 \"$EVH\"\nrf_snap\nset +e\nenv -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE -u BASH_ENV -u ENV setsid env PATH=\"${FACTORY_STACK_PATH:-$PATH}\" sh portability/poly-install.sh < /dev/null &\npid=$!\nwait \"$pid\"\nrc=$?\nset -e\nfor n in 1 2 3; do\n  pkill -KILL -s \"$pid\" 2> /dev/null || true\n  sleep 0.2\n  if ! pgrep -s \"$pid\" > /dev/null 2>&1; then break; fi\ndone\nif pgrep -s \"$pid\" > /dev/null 2>&1; then echo \"::error::processes of the install survived\"; rc=1; fi\nrf_restore || true\nchmod 700 \"$EVH\"\nrm -rf -- factory-evidence 2> /dev/null || true\nif [ -e factory-evidence ] || [ -L factory-evidence ]; then\n  echo \"::error::could not remove the factory-evidence/ the install created while the evidence folder was hidden; failing closed\"\n  exit 1\nfi\nif [ -e \"$EVH/fe\" ] || [ -L \"$EVH/fe\" ]; then mv -T -- \"$EVH/fe\" factory-evidence; fi\nrmdir -- \"$EVH\"\nexit \"$rc\"\n"
+      shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
+    - name: run-tests as the factory does
+      run: 'E=$(mktemp -d); mkdir "$E/issue-1"; echo ''{"tier":"low"}'' > "$E/issue-1/meta.json"
+
+        rc=0; PATH="$FACTORY_TRUSTED_PATH" "$FACTORY_NODE" "$RUNNER_TEMP/factory-trusted.mjs" run-tests --change issue-1 --evidence-dir "$E" --config "$RUNNER_TEMP/factory.yaml" || rc=$?
+
+        cat "$E/issue-1/test-output.txt"; echo "RESULT real-steps rc=$rc"; exit $rc'
+    - name: agent program
+      if: always()
+      run: "export PATH=\"$FACTORY_TRUSTED_PATH\"\ntool_ok() { :; }\nagent_program() {\n  local p l=\"\"\n  p=\"$(command -v \"$1\")\" || { echo \"::error::$1 was not found on the trusted PATH\"; return 1; }\n  AGENT=(\"$p\")\n  IFS= read -r -n 128 l < \"$p\" 2> /dev/null || true\n  case \"$l\" in '#!'*node*) tool_ok NODE; AGENT=(\"$FACTORY_NODE\" \"$p\") ;; esac\n}\nagent_program claude\nprintf \"AGENT: %s\\n\" \"${AGENT[@]}\"\nenv PATH=\"${FACTORY_STACK_PATH:-$PATH}\" \"${AGENT[@]}\" --version\nnpm install -g @github/copilot >/dev/null 2>&1; hash -r; agent_program copilot\nprintf \"AGENT: %s\\n\" \"${AGENT[@]}\"\nenv PATH=\"${FACTORY_STACK_PATH:-$PATH}\" \"${AGENT[@]}\" --version"
+'on':
+  push:
+    branches:
+    - claude/project-thread-tqs4bu

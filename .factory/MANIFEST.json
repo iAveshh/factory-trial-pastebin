@@ -1,5 +1,5 @@
 {
-  "cliSha256": "18f49813ad0abf667df58d2953c300086c6e4a15c17663f60e24bcb7a1866e4e",
+  "cliSha256": "b603f70199cb5b9f5cf661c01de81ad9a5dccaa1b4bd89aa4902906759f3f676",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -11,18 +11,9 @@
     ".claude/skills/factory-review/SKILL.md": "f977a506fd559bf7f0454f18587325250f8874cc9db00c3bc5ee1b3221921892",
     ".claude/skills/factory-second-look/SKILL.md": "8480b0fca4b1832d0caaa36a9269ebbb2c7bba600dbbba90d5c96e2473525d26",
     ".claude/skills/factory-verify/SKILL.md": "c6dcb06b37a4653025e858532b94b3086177c3d3251e6fdfa0d19df8166bcae2",
-    ".factory/jira-ticket-template.md": "510126679f77b7d2319057b624865940184c2e131c7b66715f6d297e7a93a118",
-    ".factory/packs/azurite/README.md": "c5d361c4273b36e3a030d18d9c12b9941a20f792f49c2075963c50c1fea2b04d",
-    ".factory/packs/azurite/pack.yaml": "c3bf18fbf489dc2098bb393ed39075eb25fdd7646f0b33c92e3951817e2be917",
-    ".factory/packs/container/README.md": "e4730ff95ccfe3a1c0883622c3e2cb983e93296ea6634ff524afa3802c620103",
-    ".factory/packs/container/pack.yaml": "fec955bfeb12f29495390587855b13143707e8d81b49dcef3a8b7aac98fde8e8",
-    ".factory/packs/gcp-emulators/README.md": "0394200619ff5230ab87826885a2a65abbdc685b1c63341f6b1797c921bf49ee",
-    ".factory/packs/gcp-emulators/pack.yaml": "24bd3040671c1d382eab8e7691159d6ff434af6bfbf1575902082c3b5af00777",
-    ".factory/packs/localstack/README.md": "3cafa026022a72036ace97aa8e60435139b0730bb8a34842f47bae046149ce14",
-    ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
     ".factory/prelude.sh": "9947b875e5a232667e6b26ee20f4763b2f8501bbc5a6280162c1deea9623a643",
-    ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "0e9bd28db606a9a57069c34d1849d4680660cf1dfd48316996be71f5468c171c"
+    ".github/ISSUE_TEMPLATE/factory-change.yml": "ca1f020f2e92b6fb6f80a0fe7d79731255ad8457a05644939dc599272f2539d9",
+    ".github/workflows/factory.yml": "f4aa49cd47f745b7a084ef4a87fd8eb966b555416c42fef3b47263b1ef96d192"
   },
   "harness": "claude-code",
   "thirdParty": [
@@ -46,13 +37,6 @@
       "reviewedAt": "2026-12-09",
       "source": "https://www.npmjs.com/package/picomatch/v/4.0.7",
       "version": "4.0.7"
-    },
-    {
-      "license": "Apache-2.0",
-      "name": "image:gcr.io/google.com/cloudsdktool/google-cloud-cli",
-      "reviewedAt": "2026-12-20",
-      "source": "https://github.com/GoogleCloudPlatform/cloud-sdk-docker/blob/master/LICENSE",
-      "version": "sha256:ddf9865dc8322104d50cf7b59988ca53c08c0953cee082d0536f35df51a90d38"
     }
   ]
 }
