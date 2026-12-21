@@ -13,9 +13,16 @@ No test proved that the test environment can reach a real Postgres or a Pub/Sub 
 
 ## How verified
 
-- `npm run test:factory`: 42 files, 341 tests passed, including both new specs.
-- `npm run check:factory` (eslint and tsc): exits 0 after the lint fix.
-- Review against the spec's acceptance criteria and a security review found no open problems; the only low note is that the missing-variable case is tested through the env helper, not by running the Postgres and Pub/Sub tests with the variable unset.
+- `npm run test:factory` and `npm run check:factory` (eslint and tsc): exit code 0; 42 files, 341 tests passed, including both new specs.
+- AC1: shared/test/services.spec.ts, "requireEnv names the missing variable" (helper used by the Postgres test; the test itself was not run with the variable unset) - passed
+- AC2: shared/test/services.spec.ts, "requireEnv names the missing variable" (helper used by the Pub/Sub test; the test itself was not run with the variable unset) - passed
+- AC3: shared/test/services.spec.ts, "reaches Postgres" and "reaches the Pub/Sub emulator" - passed
+- AC4: shared/test/testcontainers.spec.ts, "answers select 1" (120 s timeouts) - passed
+- AC5: code review of the log lines in shared/test/services.spec.ts (variable names only) - passed
+- AC6: review of `package.json` and `pnpm-lock.yaml` - passed
+- AC7: code review of shared/test/services.spec.ts (no hard-coded URL or password) - passed
+- AC8: diff touches only `package.json`, `pnpm-lock.yaml` and the two spec files - passed
+- Security review found no open problems.
 - Not verified: behaviour on a runner without a Docker daemon.
 
 ## Risk and rollback

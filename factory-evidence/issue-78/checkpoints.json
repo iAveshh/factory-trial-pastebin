@@ -37,5 +37,11 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: change matches the spec, lint fixed and tests pass, security review found nothing; low concern that missing-variable behaviour is tested via requireEnv only.",
     "at": "2026-12-21T06:35:59.956Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: tests and check pass, evidence complete, tests-only change with dev deps, nothing committed since review; low note on missing-variable coverage via requireEnv.",
+    "at": "2026-12-21T17:16:37.503Z"
   }
 ]
