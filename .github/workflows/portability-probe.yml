@@ -12,9 +12,13 @@ jobs:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/checkout@v7
-        with: { repository: iAveshh/adaptive-software-factory, ref: main, path: factory, persist-credentials: false }
+        with: { repository: iAveshh/adaptive-software-factory, ref: claude/project-thread-tqs4bu, path: factory, persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 22, package-manager-cache: false }
+      - uses: actions/setup-python@v7
+        id: py
+        with: { python-version: '3.12', update-environment: false }
+      - run: echo "PY312DIR=$(dirname '${{ steps.py.outputs.python-path }}')" >> "$GITHUB_ENV"; env -u LD_LIBRARY_PATH '${{ steps.py.outputs.python-path }}' --version
       - run: npm ci >/dev/null && npm run bundle >/dev/null
         working-directory: factory
       - run: bash portability/probe.sh

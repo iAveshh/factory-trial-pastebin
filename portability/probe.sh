@@ -18,18 +18,22 @@ P
 echo 'public class A { static int f(){return 1;} }' > mvn/src/main/java/A.java
 echo 'import org.junit.*; public class ATest { @Test public void t(){Assert.assertEquals(1,A.f());} }' > mvn/src/test/java/ATest.java
 mkdir net; (cd net && dotnet new xunit -n T -o . >/dev/null 2>&1); g net; printf 'bin\nobj\n' > net/.gitignore
-setc(){ sed -i "s|language: typescript.*|language: $2|; s|testCommand: npm test.*|testCommand: $3|; s|installCommand: npm ci|installCommand: $4|; s|^reviewers: .*|reviewers: [someone]|" "$1/factory.yaml"; }
-inst(){ node "$F" install --harness claude-code --target "$1" --client "Probe $1" --default-branch trunk >/dev/null 2>&1; }
+inst(){ :; }
 for p in py go rs mvn net; do git -C $p add -A; git -C $p commit -qm init; inst $p; done
-setc py python "python3 -m pytest -q" "python3 -m pip install -q -r requirements.txt"
-setc go go "go test ./..." "go mod download"
-setc rs rust "cargo test -q" "cargo fetch"
-setc mvn java "mvn -q -B test" "mvn -q -B dependency:go-offline"
-setc net csharp "dotnet test --nologo" "dotnet restore"
+# second round: more package managers, and pinned versions
+cp -r py uvp; rm -rf uvp/.git uvp/requirements.txt uvp/factory.yaml uvp/.github uvp/.factory uvp/.claude; printf '[project]\nname="x"\nversion="0.1.0"\nrequires-python=">=3.10"\ndependencies=["humanize"]\n[dependency-groups]\ndev=["pytest"]\n[tool.pytest.ini_options]\npythonpath=["."]\n' > uvp/pyproject.toml; touch uvp/uv.lock; g uvp
+mkdir poe; cp -r uvp/api poe/; printf '[tool.poetry]\nname="x"\nversion="0.1.0"\ndescription=""\nauthors=[]\npackage-mode=false\n[tool.poetry.dependencies]\npython=">=3.10,<4.0"\nhumanize="*"\n[tool.poetry.group.dev.dependencies]\npytest="*"\n[tool.pytest.ini_options]\npythonpath=["."]\n' > poe/pyproject.toml; touch poe/poetry.lock; g poe
+mkdir -p rb/spec; g rb; printf 'source "https://rubygems.org"\ngem "rspec"\n' > rb/Gemfile; echo 'RSpec.describe("a"){ it("b"){ expect(1).to eq(1) } }' > rb/spec/a_spec.rb
+cp -r py py312; rm -rf py312/.git py312/factory.yaml; g py312; echo 3.12 > py312/.python-version
+for t in uv poetry pipx yarn bundle composer gradle; do echo "$t -> $(command -v $t)"; done
+ALL="py go rs mvn net uvp poe rb py312"
+for p in $ALL; do git -C $p add -A; git -C $p commit -qm more; done
+inst(){ node "$F" install --harness claude-code --target "$1" --client "Probe $1" --default-branch trunk 2>&1 | grep -E "guessed|rror"; }
+for p in $ALL; do rm -f $p/factory.yaml; inst $p; sed -i "s|^reviewers: .*|reviewers: [someone]|; s|command: 'echo.*|command: 'true'|" $p/factory.yaml; sed -n "/^stack:/,/^codeHost/p" $p/factory.yaml | grep -v "^codeHost"; done
 N=$(readlink -f "$(command -v node)"); G=$(readlink -f "$(command -v git)"); H=$(readlink -f "$(command -v gh)")
 FULL=$PATH; echo "runner PATH: $FULL"; for t in python3 go cargo mvn java dotnet; do echo "$t -> $(command -v $t)"; done
 TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$(dirname "$N")
-for p in py go rs mvn net; do
+for p in $ALL; do
   echo "================ $p"; inst $p; cd "$B/$p"
   node .factory/factory.mjs validate-config
   python3 - <<'P' > "$B/$p.deps.sh"
@@ -38,6 +42,7 @@ for s in yaml.safe_load(open(".github/workflows/factory.yml"))["jobs"]["run"]["s
     if s.get("id") == "deps": print(s["run"])
 P
   export FACTORY_NODE=$N FACTORY_GIT=$G FACTORY_GH=$H FACTORY_TRUSTED_PATH=$TP FACTORY_TOOL_SUMS="$(sha256sum -- "$H" "$G" "$N" | cut -d' ' -f1 | tr '\n' ' ')"
+  export FACTORY_STACK_HOME=$HOME FACTORY_STACK_PATH="$(if [ $p = py312 ]; then echo "$PY312DIR:"; fi)$TP:$HOME/.local/bin:$HOME/.cargo/bin"
   bash "$B/$p.deps.sh" > "$B/$p.out" 2>&1; echo "RESULT $p deps rc=$?"; tail -n 5 "$B/$p.out"
   E=$(mktemp -d); mkdir "$E/issue-1"; echo '{"tier":"low"}' > "$E/issue-1/meta.json"
   t0=$SECONDS; PATH=$TP "$N" .factory/factory.mjs run-tests --change issue-1 --evidence-dir "$E" --config factory.yaml; echo "RESULT $p tests rc=$? in $((SECONDS-t0))s"
