@@ -1,0 +1,66 @@
+{
+  "round": 1,
+  "codeSig": "11968c9b42173b5741398a9e031451546646d15df85afa0d6e541b18644da823",
+  "at": "2026-12-21T18:24:26.307Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 7,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "11968c9b42173b5741398a9e031451546646d15df85afa0d6e541b18644da823",
+      "at": "2026-12-21T18:24:26.307Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "shared/maskDbUrl.ts sets parsed.password to *** and returns toString(); spec test 'masks the password in the ticket example' asserts postgres://u:***@​h:5432/db. App GET / returned 200 (helper has no callers)."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "shared/maskDbUrl.ts:18 returns the original url when password is empty; test 'returns %s unchanged when there is no password' covers postgres://u@​h:5432/db."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "catch returns the constant &lt;invalid url> (maskDbUrl.ts:15-17); test covers 'not a url', empty and secret-like input, asserting the result does not contain the input."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Only the password is set; tests assert username, hostname, port, pathname and search are equal before and after, plus exact outputs with query."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "shared/maskDbUrl.ts has no imports and uses global URL; changed files list contains no package.json."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "shared/test/maskDbUrl.spec.ts exists; pr.md reports npm run test:factory passed including it in the Shared project."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "changed-files.txt lists only shared/maskDbUrl.ts and shared/test/maskDbUrl.spec.ts."
+    }
+  ]
+}
