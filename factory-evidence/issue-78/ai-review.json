@@ -1,0 +1,41 @@
+{
+  "round": 1,
+  "codeSig": "a4dc8f5feb260d73eb3ea0771569b0ede50a6edbea61330e6a8a519db3f32653",
+  "at": "2026-12-21T06:37:41.292Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "f-1",
+      "severity": "low",
+      "file": "pnpm-lock.yaml",
+      "title": "Lockfile diff drops `libc:` fields and adds yaml peer suffixes",
+      "body": "Besides the new dependencies, the lockfile removes many `libc: [glibc|musl]` lines for sharp, rolldown, tailwind oxide and lightningcss packages, and rewrites vite/vitest versions with `(yaml@​2.9.1)`. This looks like a different pnpm version than the one the repo used. It is unrelated to the ticket and `libc` drives optional-binary selection on musl/glibc.",
+      "status": "open",
+      "suggestion": "Regenerate the lockfile with the repo's pinned pnpm version so only the three new dev dependencies and their transitive packages change."
+    }
+  ],
+  "e2e": {
+    "passed": 9,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "a4dc8f5feb260d73eb3ea0771569b0ede50a6edbea61330e6a8a519db3f32653",
+      "at": "2026-12-21T06:37:41.292Z",
+      "open": [
+        "pnpm-lock.yaml\u0000Lockfile diff drops `libc:` fields and adds yaml peer suffixes"
+      ],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 1,
+        "decision": 0
+      }
+    }
+  ]
+}
