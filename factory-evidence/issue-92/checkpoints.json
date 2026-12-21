@@ -46,15 +46,8 @@
   },
   {
     "id": "pre-deploy",
-    "source": "advisor",
-    "summary": "",
-    "at": "2026-12-21T12:08:16.298Z",
-    "advisorError": "advisor tool unavailable on this harness"
-  },
-  {
-    "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: evidence complete, change is stateless, low risk and reversible by revert; tests pass.",
-    "at": "2026-12-21T12:08:28.196Z"
+    "summary": "APPROVE: tests and checks exit 0, AC1-AC7 covered, review.md and security.md written, evidence verify complete, nothing pending to commit after approval.",
+    "at": "2026-12-21T12:25:13.179Z"
   }
 ]
