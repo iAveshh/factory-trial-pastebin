@@ -4,6 +4,7 @@ import { VERSION } from "../shared/constants.js"
 
 import { handleOptions, corsWrapResponse } from "./handlers/handleCors.js"
 import { handlePostOrPut } from "./handlers/handleWrite.js"
+import { handleWordCount } from "./handlers/handleWordCount.js"
 import { handleGet } from "./handlers/handleRead.js"
 import { handleDelete } from "./handlers/handleDelete.js"
 import { cleanExpiredInR2 } from "./storage/storage.js"
@@ -87,6 +88,9 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       status: 200,
       headers: JSON_NO_STORE_HEADERS,
     })
+  }
+  if (request.method === "POST" && new URL(request.url).pathname === "/api/word-count") {
+    return await handleWordCount(request)
   }
   if (request.method === "POST") {
     return await handlePostOrPut(request, env, ctx, false)
