@@ -34,7 +34,7 @@
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: documentation-only change, evidence complete, nothing risky or irreversible; revert rolls it back.",
-    "at": "2026-12-21T12:47:46.370Z"
+    "summary": "APPROVE: doc-only change to the /ping section in doc/api.md; tests and checks exit 0; evidence verify complete; no open findings; nothing to commit between approval and deploy.",
+    "at": "2026-12-21T12:58:22.001Z"
   }
 ]
