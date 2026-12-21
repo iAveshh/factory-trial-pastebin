@@ -1,0 +1,76 @@
+{
+  "round": 1,
+  "codeSig": "dcd6e40addc5d6177f44e109f5a36bd19829431b65a2f5efb00cd3d5a847d347",
+  "at": "2026-12-21T15:26:48.748Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 8,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "dcd6e40addc5d6177f44e109f5a36bd19829431b65a2f5efb00cd3d5a847d347",
+      "at": "2026-12-21T15:26:48.748Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "POST {text:'hello world',max:5} -> 200 {\"text\":\"hello\"} on the running app."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "Body 'not json' -> 400 'Error 400: body must be JSON'."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "Body without text -> 400 'text must be a string'."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "max:'5' -> 400 'max must be a finite number'; handleTruncate.ts:25 also covers missing/null."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "Not sent live (large body). handleTruncate.ts:32 rejects chars.length > 10000 with 413 'text is too long'; test 'limits text to 10000 characters' (10001 -> 413, 10000 -> 200) passed in test-output.txt."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "{text:'hi',max:10} -> 200 {\"text\":\"hi\"}."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "max:-1 -> 400 'max must not be negative'; max:0 -> 200 {\"text\":\"\"}."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "{text:'a😀b',max:2} -> 200 {\"text\":\"a😀\"}; Array.from used at handleTruncate.ts:31."
+    },
+    {
+      "criterion": 9,
+      "verdict": "met",
+      "evidence": "truncate.spec.ts (9 tests) passed; 41 files / 347 tests passed in test-output.txt."
+    }
+  ]
+}
