@@ -1,0 +1,92 @@
+{
+  "round": 1,
+  "codeSig": "a6ed4d4e909c1951c9fa15cd0d704d0db1fae94177573c64dcbd1a59b9c438ba",
+  "at": "2026-12-21T18:56:27.632Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "d-retention",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "How long should the uploader IP address be kept?",
+      "body": "On factory-evidence/issue-112/spec.md (not a file this change touches):\n\nOpen question 1 of the spec. The change stores the raw client IP in the paste's KV metadata (uploaderIp) for the paste's whole lifetime; anyone with KV read access can read it. Options: (a) keep for the paste lifetime (built); (b) a f​ixed shorter period; (c) delete via a scheduled job. A person must decide.",
+      "status": "open",
+      "outside": true,
+      "raisedRound": 1
+    },
+    {
+      "id": "d-hashing",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Store the IP address as is, hashed or truncated?",
+      "body": "On factory-evidence/issue-112/spec.md (not a file this change touches):\n\nOpen question 2 of the spec. The raw address is stored (personal data). Options: (a) raw (built, simplest, best for abuse tracing); (b) salted hash (needs a secret, cannot be traced back to an address); (c) truncated address (less precise). A person must decide.",
+      "status": "open",
+      "outside": true,
+      "raisedRound": 1
+    },
+    {
+      "id": "d-tos",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Does doc/tos.md or the privacy policy need an update?",
+      "body": "On factory-evidence/issue-112/spec.md (not a file this change touches):\n\nOpen question 3 of the spec. The change stores IP addresses but changes no policy document. Options: (a) leave it as is; (b) update doc/tos.md / privacy policy before merge; (c) get legal review first. A person must decide.",
+      "status": "open",
+      "outside": true,
+      "raisedRound": 1
+    }
+  ],
+  "e2e": {
+    "passed": 6,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "a6ed4d4e909c1951c9fa15cd0d704d0db1fae94177573c64dcbd1a59b9c438ba",
+      "at": "2026-12-21T18:56:27.632Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 3
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "handleWrite.ts reads CF-Connecting-IP and passes uploaderIp to createPaste, which writes it into metadata (storage.ts); test 'stores the address of the uploader' passed; live POST with the header returned 200."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "Undefined uploaderIp is dropped by JSON serialisation; test 'stores nothing without the header' passed; live POST without the header returned 200."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "metaResponseFromMetadata is unchanged (explicit field list); live POST, GET and HEAD of a paste created with the IP showed no address in body or headers; test 'in any response' covers POST, GET, HEAD, HTML, PUT and passed."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "migratePasteMetadata and updatePaste copy uploaderIp (storage.ts); tests 'through a PUT update', 'through a multipart PUT update', 'through an access counter rewrite' (Math.random stubbed) passed."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "handleWrite.ts keeps ip only when length &lt;= 64; test 'stores 64 characters and skips 65' passed."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "test-output.txt: 41 files, 347 tests passed, including the new uploaderIp.spec.ts covering criteria 1-5."
+    }
+  ]
+}
