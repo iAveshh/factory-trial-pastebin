@@ -22,14 +22,11 @@ test("invalid JSON gives 400", async () => {
   expect(await resp.text()).toContain("text")
 })
 
-test.each(["{}", '{"text":5}', '{"text":null}', '{"text":["a"]}', "null", "[]"])(
-  "body %s gives 400",
-  async (body) => {
-    const resp = await post(body)
-    expect(resp.status).toStrictEqual(400)
-    expect(await resp.text()).toContain("text")
-  },
-)
+test.each(["{}", '{"text":5}', '{"text":null}', '{"text":["a"]}', "null", "[]"])("body %s gives 400", async (body) => {
+  const resp = await post(body)
+  expect(resp.status).toStrictEqual(400)
+  expect(await resp.text()).toContain("text")
+})
 
 test("text over 10000 characters gives 413, exactly 10000 is accepted", async () => {
   const tooLong = await post(JSON.stringify({ text: "a".repeat(10001) }))
@@ -64,7 +61,10 @@ test("other routes are unchanged", async () => {
   const limits = await workerFetch(ctx, new Request(`${BASE_URL}/limits`))
   expect(limits.status).toStrictEqual(200)
   expect(await limits.text()).toContain("maxExpirationSeconds")
-  const other = await workerFetch(ctx, new Request(`${BASE_URL}/other-path`, { method: "POST", body: '{"text":"hello"}' }))
+  const other = await workerFetch(
+    ctx,
+    new Request(`${BASE_URL}/other-path`, { method: "POST", body: '{"text":"hello"}' }),
+  )
   expect(await other.text()).not.toContain('{"length"')
   const get = await workerFetch(ctx, new Request(`${BASE_URL}/api/text-length`))
   expect(await get.text()).not.toContain('{"length"')
