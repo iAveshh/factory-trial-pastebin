@@ -313,3 +313,48 @@ jobs:
           echo "--- proxy.log"; cut -c1-200 "$NETD/proxy.log"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  ext:
+    needs: pick
+    if: needs.pick.outputs.row == 'ext'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: set-up step (shipped net_setup)
+        run: bash scratch-assets/fixture.sh
+      - name: ext AN3 AN4 AN1 for both accounts
+        run: |
+          set +e +o pipefail
+          source "$GITHUB_WORKSPACE/scratch-assets/common.sh"
+
+          for u in factory-code factory-agent; do
+            echo "=== $u"
+            sudo -n -u $u -- resolvectl query example.com >/dev/null 2>&1; echo "EXT $u AN3 resolvectl exit $?"
+            sudo -n -u $u -- busctl call org.freedesktop.resolve1 /org/freedesktop/resolve1 org.freedesktop.resolve1.Manager ResolveHostname isit 0 example.com 0 0 >/dev/null 2>&1; echo "EXT $u AN3 busctl exit $?"
+            sudo -n -u $u -- varlinkctl call /run/systemd/resolve/io.systemd.Resolve io.systemd.Resolve.ResolveHostname '{"name":"example.com"}' >/dev/null 2>&1; echo "EXT $u AN3 varlinkctl exit $?"
+            echo "EXT $u AN4 find /home/runner -readable count: $(sudo -n -u $u -- find /home/runner -readable 2>/dev/null | wc -l)"
+            for p in /home/runner/.docker/config.json /home/runner/.config/configstore "$RUNNER_TEMP"/_runner_file_commands/* "$RUNNER_TEMP/_github_workflow/event.json" "$RUNNER_TEMP"/*.sh; do
+              [ -e "$p" ] || continue
+              if sudo -n -u $u -- test -r "$p"; then r=READABLE; else r=denied; fi
+              echo "EXT $u AN4 read=$r mode=$(sudo -n stat -c '%a' "$p") $(basename "$p")"
+            done
+            sudo -n -u $u -- ls "$RUNNER_TEMP" >/dev/null 2>&1; echo "EXT $u AN4 ls RUNNER_TEMP exit $?"
+            sudo -n -u $u -- cat "$RUNNER_TEMP/factory-net/proxy.log" >/dev/null 2>&1; echo "EXT $u AN1 cat proxy.log exit $?"
+            sudo -n -u $u -- cat "$RUNNER_TEMP/factory-net/proxy.out" >/dev/null 2>&1; echo "EXT $u AN1 cat proxy.out exit $?"
+          done
+          ls -ld "$RUNNER_TEMP" /home/runner /home/runner/.docker /home/runner/.config "$RUNNER_TEMP/_github_workflow" "$RUNNER_TEMP/_runner_file_commands"
+          echo "EXT step scripts present: $(ls "$RUNNER_TEMP"/*.sh 2>/dev/null | wc -l)"
+          for u in factory-code factory-agent; do
+            sudo -n -u $u -- test -r "$GITHUB_WORKSPACE/.git/config"; echo "EXT $u workspace .git/config readable exit $? (before hand-over)"
+          done
+          echo "EXT .git/config mode $(stat -c '%a %U' "$GITHUB_WORKSPACE/.git/config"); credential-looking lines (extraheader/AUTHORIZATION/token/password): $(grep -ciE 'extraheader|authorization|token|password' "$GITHUB_WORKSPACE/.git/config")"
+          net_give factory-code; echo "EXT net_give exit $?"
+          echo "EXT after hand-over .git/config mode $(stat -c '%a %U' "$GITHUB_WORKSPACE/.git/config"); credential-looking lines: $(grep -ciE 'extraheader|authorization|token|password' "$GITHUB_WORKSPACE/.git/config")"
+          sudo -n -u factory-agent -- test -r "$GITHUB_WORKSPACE/.git/config"; echo "EXT factory-agent after give .git/config readable exit $?"
+          net_take; echo "EXT net_take exit $?"
