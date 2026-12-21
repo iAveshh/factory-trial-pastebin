@@ -62,7 +62,11 @@ describe("test database", () => {
 
 describe("parseDbUrl", () => {
   it("parses a full URL", () => {
-    expect(parseDbUrl("postgres://user:pass@host:5432/dbname")).toEqual({ host: "host", port: 5432, database: "dbname" })
+    expect(parseDbUrl("postgres://user:pass@host:5432/dbname")).toEqual({
+      host: "host",
+      port: 5432,
+      database: "dbname",
+    })
     expect(parseDbUrl("postgresql://user:pass@host:6543/dbname")).toEqual({
       host: "host",
       port: 6543,
