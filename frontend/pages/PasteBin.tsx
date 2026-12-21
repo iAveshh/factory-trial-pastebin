@@ -285,7 +285,7 @@ export function PasteBin({ config }: { config: Env }) {
           Repository
         </Link>
       </p>
-      <p className="text-sm">{`v${VERSION}`}</p>
+      <p className="text-sm">{`Version: ${VERSION}`}</p>
     </footer>
   )
 

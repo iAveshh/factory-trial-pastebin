@@ -1,0 +1,18 @@
+{
+  "factoryVersion": "1.0.0",
+  "harness": "claude-code",
+  "auth": "anthropic-key",
+  "model": "claude-sonnet-5-5",
+  "tier": "medium",
+  "gates": [
+    "spec",
+    "plan",
+    "deploy"
+  ],
+  "docStandard": 1,
+  "localRun": {
+    "harness": "claude-code",
+    "version": "2.1.317",
+    "model": "claude-sonnet-5-5"
+  }
+}
