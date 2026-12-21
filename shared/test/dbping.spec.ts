@@ -57,9 +57,7 @@ async function startStub(onConnection: (socket: net.Socket) => void): Promise<nu
 }
 
 afterEach(async () => {
-  await Promise.all(
-    servers.splice(0).map((s) => new Promise<void>((r) => s.close(() => r()))),
-  )
+  await Promise.all(servers.splice(0).map((s) => new Promise<void>((r) => s.close(() => r()))))
 })
 
 describe("readDbConfig", () => {
