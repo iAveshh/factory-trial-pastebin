@@ -1,0 +1,45 @@
+{
+  "round": 1,
+  "codeSig": "2f2566933bd9fb883a706ebf9ac187f5b8bd76a161f287128a774d385e8c8c31",
+  "at": "2026-12-21T12:49:08.381Z",
+  "depth": "balanced",
+  "level": "balanced",
+  "model": "claude-sonnet-5-5",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "e2e-app-start",
+      "severity": "high",
+      "file": "PR description",
+      "title": "the app did not start",
+      "body": "The app exited before it answered (http://localhost:8787, waited 180 s). Last 40 log lines:\n\n9 kB\ndist/frontend/assets/core-Bnf9_mZk.js                    20.40 kB │ gzip:  8.05 kB\ndist/frontend/assets/live-BoSAE0Nu.js                    21.73 kB │ gzip:  8.25 kB\ndist/frontend/assets/index-DKdSzOdI.js                   23.26 kB │ gzip:  8.07 kB\ndist/frontend/assets/highlight-client-Dax0Wg6C.js        26.72 kB │ gzip:  6.51 kB\ndist/frontend/assets/style-Dw7cAjqF.js                   28.52 kB │ gzip:  8.81 kB\ndist/frontend/assets/maxima-DqHi-6vF.js                  28.67 kB │ gzip: 10.76 kB\ndist/frontend/assets/sqf-BaWmPklZ.js                     40.84 kB │ gzip: 13.23 kB\ndist/frontend/assets/1c-73lFXAp6.js                      55.04 kB │ gzip: 10.41 kB\ndist/frontend/assets/gml-5I1j5qRd.js                     55.73 kB │ gzip: 14.11 kB\ndist/frontend/assets/isbl-D8SR3GGH.js                    71.68 kB │ gzip: 16.85 kB\ndist/frontend/assets/markdown-DgImWLeT.js                74.00 kB │ gzip: 24.69 kB\ndist/frontend/assets/live-Ir3X-3eQ.js                    80.28 kB │ gzip: 30.29 kB\ndist/frontend/assets/mathematica-FGVCSpsQ.js            109.85 kB │ gzip: 35.06 kB\ndist/frontend/assets/client-wwaJ_AHf.js                 211.13 kB │ gzip: 65.87 kB\n\n\u001b[32m✓ built in 333ms\u001b[39m\nnpm error Missing script: \"dev-does-not-exist\"\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /home/runner/work/factory-trial-pastebin/factory-trial-pastebin/factory-work/e2e/home/.npm/_logs/2026-12-21T12_48_44_002Z-debug-0.log",
+      "status": "open",
+      "raisedRound": 1
+    }
+  ],
+  "e2e": {
+    "passed": 0,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "2f2566933bd9fb883a706ebf9ac187f5b8bd76a161f287128a774d385e8c8c31",
+      "at": "2026-12-21T12:49:08.381Z",
+      "open": [
+        "PR description\u0000the app did not start"
+      ],
+      "serious": [
+        "PR description\u0000the app did not start"
+      ],
+      "counts": {
+        "high": 1,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}
