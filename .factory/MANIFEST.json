@@ -22,7 +22,7 @@
     ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
     ".factory/prelude.sh": "9947b875e5a232667e6b26ee20f4763b2f8501bbc5a6280162c1deea9623a643",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "369b0a82db6bf07813646446bd2c64d88628891806f84e0f3765626f27be7b58"
+    ".github/workflows/factory.yml": "05d8856015cab76a9c638469a3f3a1c483fc9469ba01272be85c6bfa389603d5"
   },
   "harness": "claude-code",
   "thirdParty": [
