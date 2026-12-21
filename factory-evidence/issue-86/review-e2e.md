@@ -1,12 +1,12 @@
 # End to end
 
-The change is one test file (`shared/test/dbping.spec.ts`) with no production code, so the running app has no behaviour to exercise. I sent `GET /` to the app (200 OK) to confirm it is up and that the change does not affect it. I checked each criterion against the diff.
+The change is one test file with no runtime code, so the running pastebin app does not exercise it. I sent `GET /` to the app (200 OK, the app is up and the change leaves it unaffected). I checked the criteria against the diff and the trusted test output (`test-output.txt`).
 
-1. Imports only `node:net` and vitest; no package or lockfile change in the diff: pass.
-2. Missing or empty `FACTORY_DB_HOST` or `FACTORY_DB_PORT` fails with the variable named, and the test is never skipped: pass.
-3. Sends the 8-byte SSLRequest and accepts `N` or `S`: pass (the stub test compares the bytes received).
-4. Any other byte or a multi-byte answer fails: pass.
-5. No answer produces the "within 10 seconds" message, with a 15 s vitest timeout: pass.
-6. One log line naming the variables only; messages leak no values: pass.
-7. `npm run test:factory` includes the new test: pass (the file is under `shared/test/`). I did not run it in this stage.
-8. No change under `worker/` or `frontend/`: pass.
+1. Criterion 1 (Node built-ins only, no package change): pass. Evidence: diff imports, changed-files.txt.
+2. Criterion 2 (missing or empty variables fail with a message naming them): pass. Evidence: readDbConfig and its unit tests.
+3. Criterion 3 (SSLRequest sent, N or S accepted): pass. Evidence: stub test and the live test passed.
+4. Criterion 4 (other answers fail): pass. Evidence: 'X' and 'NN' tests.
+5. Criterion 5 (10 s timeout message): pass. Evidence: timeout test.
+6. Criterion 6 (one log line, no values): pass. Evidence: test-output.txt.
+7. Criterion 7 (test:factory passes): pass. Evidence: test-output.txt, 349 tests passed.
+8. Criterion 8 (no worker/ or frontend/ change): pass. Evidence: changed-files.txt.

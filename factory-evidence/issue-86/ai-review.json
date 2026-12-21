@@ -1,7 +1,7 @@
 {
-  "round": 5,
-  "codeSig": "96a64844dbc109a203a2bf58b9867b9e03a462b8ceaf9f66b30bcb59425d7cc5",
-  "at": "2026-12-21T11:35:27.693Z",
+  "round": 6,
+  "codeSig": "7573d936bcad0a81b7d44694c28881f8b79a15ad157d9f1754d5fb0441b02290",
+  "at": "2026-12-21T11:53:44.084Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [
@@ -92,6 +92,61 @@
         "low": 0,
         "decision": 0
       }
+    },
+    {
+      "round": 6,
+      "codeSig": "7573d936bcad0a81b7d44694c28881f8b79a15ad157d9f1754d5fb0441b02290",
+      "at": "2026-12-21T11:53:44.084Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "shared/test/dbping.spec.ts imports only node:net and vitest (lines 1-2); changed-files.txt lists only that file, so package.json and the lockfile are unchanged."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "readDbConfig (lines 13-21) throws messages naming FACTORY_DB_HOST / FACTORY_DB_PORT for missing, empty or invalid values; the live test calls it with no skip; unit tests at lines 69-93 cover each case."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "pingDb writes writeUInt32BE(8,0) and (80877103,4) on connect and r​esolves on a single N or S; the stub test (line 96) checks the received bytes equal the SSLRequest; the live test passed in test-output.txt."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "The data handler (line 43) settles OK only for length 1 and byte 0x4e or 0x53; tests at lines 117-138 reject 'X' and 'NN'."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "The default timeoutMs is 10000 and the timer rejects with 'no answer from the test database within 10 seconds' (lines 11, 35); the test at line 140 checks this with a 200 ms timeout and checks the socket is destroyed; the live test has a 15000 ms limit."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "The live test logs 'dbping: read FACTORY_DB_HOST, FACTORY_DB_PORT' (names only); error messages use err.code only; test-output.txt shows the single log line and no values or FACTORY_DB_URL."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "test-output.txt: 'npm run test:factory' exit 0, 41 files and 349 tests passed, including shared/test/dbping.spec.ts (11 tests); check:factory exit 0."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "factory-work/changed-files.txt contains only shared/test/dbping.spec.ts; nothing under worker/ or frontend/ changed."
     }
   ]
 }
