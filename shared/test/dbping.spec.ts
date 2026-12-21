@@ -165,11 +165,7 @@ describe("pingDb", () => {
 })
 
 describe("test database", () => {
-  it("the test database answers an SSLRequest", async (ctx) => {
-    if (!process.env.FACTORY_DB_HOST && process.env.CI === "true") {
-      console.log("dbping: skipped, the database is not provided in this CI")
-      ctx.skip()
-    }
+  it("the test database answers an SSLRequest", async () => {
     const { host, port } = readDbConfig(process.env)
     console.log("dbping: read FACTORY_DB_HOST, FACTORY_DB_PORT")
     await pingDb(host, port)
