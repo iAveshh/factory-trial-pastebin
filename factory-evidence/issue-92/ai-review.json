@@ -1,0 +1,82 @@
+{
+  "round": 1,
+  "codeSig": "1adbd5d2e7449cb283aaf9c2e638aa788f28f9bf240864688b6b3ed0799d186a",
+  "at": "2026-12-21T12:10:08.979Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "d-utf16-length",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Should the length count code points or bytes rather than UTF-16 units?",
+      "body": "On factory-evidence/issue-92/spec.md (not a file this change touches):\n\nSpec open question: should the length count code points or bytes rather than UTF-16 units? The code assumes UTF-16 units (text.length), so one emoji counts as 2 and the 10,000 limit uses the same measure. Options: (a) keep UTF-16 units (simplest, matches JS string length); (b) count Unicode code points ([...text].length); (c) count UTF-8 bytes. An assumption is not an answer, so a person should decide.",
+      "status": "open",
+      "outside": true,
+      "raisedRound": 1
+    }
+  ],
+  "e2e": {
+    "passed": 8,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "1adbd5d2e7449cb283aaf9c2e638aa788f28f9bf240864688b6b3ed0799d186a",
+      "at": "2026-12-21T12:10:08.979Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "Live POST /api/text-length {\"text\":\"hello\"} -> 200 {\"length\":5}, application/json, no-store; test 'returns the length as no-store JSON' passed."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "Live POST with body 'not json' -> 400 'Error 400: request body must be JSON with a string field \"text\"'; test 'invalid JSON gives 400' passed."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "Live POST {\"text\":5} -> 400 naming \"text\"; missing text covered by test 'body {} gives 400' (passed); handler.ts line 25 checks typeof string."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Not sent live (10k-char body); handleTextLength.ts line 28 uses '> MAX_TEXT_LENGTH' (10000) -> 413 with message naming text; test 'over 10000 gives 413, exactly 10000 accepted' passed in trusted test output."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "Live POST {\"text\":\"\"} -> 200 {\"length\":0}; test 'empty text has length 0' passed."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "Live GET /ping 200 pong, /limits 200 JSON, /health 200, /version 200; POST /other-path still reaches the paste handler (400 multipart usage error); test 'other routes are unchanged' passed."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "Live POST {\"text\":[\"a\"]} -> 400 and {\"text\":null} -> 400, both naming \"text\"; tests 'body {\"text\":null} / {\"text\":[\"a\"]} gives 400' passed."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "worker/test/textLength.spec.ts has 12 tests covering AC1-AC7; trusted test-output.txt shows it passed (350 tests, 41 files all passed)."
+    }
+  ]
+}
