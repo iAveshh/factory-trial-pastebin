@@ -73,7 +73,7 @@ environments:
       local:
         pack: container@1
         image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
-        port: 5432
+        port: 5433
         env: { POSTGRES_PASSWORD: postgres }
         health: pg_isready -U postgres
         outputs: { url: "postgres://postgres:postgres@localhost:{port}/postgres" }
