@@ -19,8 +19,8 @@
       "severity": "high",
       "file": "PR description",
       "title": "No end-to-end check ran",
-      "status": "open",
-      "body": "End-to-end checks are configured (use: api, browser), but no request reached the app and no e2e command ran, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one."
+      "body": "End-to-end checks are configured (use: api, browser), but no request reached the app and no e2e command ran, so the change was not exercised end to end. A person can add the label factory:ai-review-override to accept it without one.",
+      "status": "open"
     },
     {
       "id": "e2e-install-failed",
@@ -75,5 +75,9 @@
         "decision": 0
       }
     }
-  ]
+  ],
+  "fixNoop": {
+    "codeSig": "29f91223283e1b23f3a7756298e4cb2065dde5b3c3a0f82e7d5cd0397bdbcd7b",
+    "at": "2026-12-21T08:29:04.114Z"
+  }
 }
