@@ -16,8 +16,8 @@ describe("factory services", () => {
     const client = new pg.Client({ connectionString: url })
     await client.connect()
     try {
-      const result = await client.query("select 1 as one")
-      expect(result.rows[0].one).toBe(1)
+      const result = await client.query<{ one: number }>("select 1 as one")
+      expect(result.rows[0]?.one).toBe(1)
     } finally {
       await client.end()
     }
@@ -34,7 +34,7 @@ describe("factory services", () => {
     }
     const list = await fetch(`${base}/topics`)
     expect(list.status).toBe(200)
-    const body = (await list.json()) as { topics?: { name: string }[] }
+    const body = await list.json<{ topics?: { name: string }[] }>()
     expect(body.topics).toContainEqual({
       name: `projects/${project}/topics/pastes-created`,
     })

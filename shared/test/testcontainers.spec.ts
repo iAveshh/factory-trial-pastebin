@@ -19,8 +19,8 @@ describe("self-started Postgres container", () => {
     const client = new pg.Client({ connectionString: container!.getConnectionUri() })
     await client.connect()
     try {
-      const result = await client.query("select 1 as one")
-      expect(result.rows[0].one).toBe(1)
+      const result = await client.query<{ one: number }>("select 1 as one")
+      expect(result.rows[0]?.one).toBe(1)
     } finally {
       await client.end()
     }
