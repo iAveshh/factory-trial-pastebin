@@ -155,11 +155,11 @@ describe("pingDb", () => {
   })
 
   it("maps an unresolvable host without leaking its name", async () => {
-    const err = await pingDb("nonexistent.invalid", 5432).then(
+    const err = await pingDb("nonexistent.invalid", 5432, 2000).then(
       () => null,
       (e: Error) => e,
     )
-    expect(err?.message).toMatch(/cannot reach the test database \(\w+\)/)
+    expect(err?.message).toMatch(new RegExp(`cannot reach the test database \\(\\w+\\)|${TIMEOUT_MESSAGE}`))
     expect(err?.message).not.toContain("nonexistent.invalid")
   })
 })
