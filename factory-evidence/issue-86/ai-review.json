@@ -1,7 +1,7 @@
 {
-  "round": 4,
-  "codeSig": "b131b63f992e45fbb7622bd3a320491822fae9972f4782976aa65143c58fdc94",
-  "at": "2026-12-21T11:32:17.225Z",
+  "round": 5,
+  "codeSig": "96a64844dbc109a203a2bf58b9867b9e03a462b8ceaf9f66b30bcb59425d7cc5",
+  "at": "2026-12-21T11:35:27.693Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [
@@ -10,18 +10,17 @@
       "severity": "low",
       "file": "shared/test/dbping.spec.ts",
       "title": "Unresolvable-host test depends on real DNS and the default 5 s timeout",
-      "body": "pingDb defaults to a 10 s timeout, but vitest's default per-test timeout is 5 s. In a sandbox where DNS lookups hang instead of failing fast with ENOTFOUND, this test would fail with vitest's timeout and not the intended message.",
-      "status": "open",
-      "suggestion": "Pass a short timeout, e.g. pingDb(\"nonexistent.invalid\", 5432, 2000), and accept either the mapped error or the timeout message.",
+      "body": "F​ixed: the test now passes a 2000 ms timeout and accepts either the mapped error or the timeout message, so a hanging DNS lookup cannot hit vitest's 5 s limit.",
+      "status": "fixed",
       "line": 163
     }
   ],
   "bodyOnly": [],
   "e2e": {
-    "passed": 7,
+    "passed": 8,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -78,6 +77,19 @@
         "high": 0,
         "medium": 0,
         "low": 1,
+        "decision": 0
+      }
+    },
+    {
+      "round": 5,
+      "codeSig": "96a64844dbc109a203a2bf58b9867b9e03a462b8ceaf9f66b30bcb59425d7cc5",
+      "at": "2026-12-21T11:35:27.693Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
         "decision": 0
       }
     }
