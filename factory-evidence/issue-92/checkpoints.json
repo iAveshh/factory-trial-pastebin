@@ -4,5 +4,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVED the draft spec (design fits worker/index.ts routing, ACs testable). Suggested a null/array body test, to settle in the plan. Spec not yet stored as evidence: the ticket has no Jira id, which factory.yaml requires in the title.",
     "at": "2026-12-21T11:54:02.677Z"
+  },
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T11:58:33.110Z",
+    "advisorError": "advisor tool unavailable in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Added AC7 for null/array text, widened test AC to cover AC1-AC7, noted trailing-slash path falls through to paste handler.",
+    "at": "2026-12-21T11:58:43.752Z"
   }
 ]
