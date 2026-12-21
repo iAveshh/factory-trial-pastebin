@@ -269,7 +269,19 @@ If error occurs, the worker returns status code different from `101`:
 
 ## GET `/ping`
 
-Returns the text `pong` with `Cache-Control: no-store`, for load balancers that compare a fixed string.
+Liveness probe: `GET /ping`. The query string is ignored (`/ping?x=1` answers the same) and the handler does not touch storage.
+
+The answer has status `200`, body `pong`, `Content-Type: text/plain;charset=UTF-8` and `Cache-Control: no-store`:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/plain;charset=UTF-8
+Cache-Control: no-store
+
+pong
+```
+
+Use it as a cheap probe for load balancers or uptime monitors that compare a fixed string. Use `/health` when a JSON body with the version is wanted.
 
 ## GET `/limits`
 
