@@ -1,7 +1,7 @@
 {
-  "round": 1,
+  "round": 2,
   "codeSig": "263dea47ba1f8512fe58fc3bc09be3b2173c1c022c099aa23366df279fde165d",
-  "at": "2026-12-21T19:34:35.008Z",
+  "at": "2026-12-21T19:58:57.669Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -21,12 +21,25 @@
     "passed": 4,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
       "codeSig": "263dea47ba1f8512fe58fc3bc09be3b2173c1c022c099aa23366df279fde165d",
       "at": "2026-12-21T19:34:35.008Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "263dea47ba1f8512fe58fc3bc09be3b2173c1c022c099aa23366df279fde165d",
+      "at": "2026-12-21T19:58:57.669Z",
       "open": [],
       "serious": [],
       "counts": {
@@ -41,47 +54,47 @@
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "recordRead sets lastReaderIp from options.readerIp (storage.ts); test 'records the reader IP and replaces it on the next read' passed; live GET /ebtT with the header returned 200."
+      "evidence": "recordRead sets lastReaderIp from readerIp (storage.ts); test 'records the reader IP and replaces it on the next read' passed; live POST / then GET /hsRS with the header returned 200."
     },
     {
       "criterion": 2,
       "verdict": "met",
-      "evidence": "ipChanged compares to stored value and overwrites; same test reads with 198.51.100.9 and checks replacement; passed in trusted test run (exit 0)."
+      "evidence": "ipChanged compares with the stored value and overwrites; same test reads with 198.51.100.9 and checks the replacement; trusted test run passed."
     },
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "handleRead.ts trims and maps empty to undefined, so ipChanged is false; test 'a read without a usable header keeps the stored IP' passed with 200 responses."
+      "evidence": "handleRead.ts trims and maps empty to undefined so no write happens; test 'a read without a usable header keeps the stored IP' passed with 200s."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "Live GET /nonexistent-paste-xyz with header returned 404; test 'a missing paste stores nothing' passed and checks no KV entry."
+      "evidence": "Live GET /nonexistent-paste-xyz returned 404; test 'a missing paste stores nothing' checks no KV entry."
     },
     {
       "criterion": 5,
       "verdict": "met",
-      "evidence": "getPaste returns null on expiry before recordRead is scheduled; test 'an expired paste is deleted and stores no IP' passed (404, key deleted)."
+      "evidence": "getPaste returns null on expiry before recordRead is scheduled; test 'an expired paste is deleted and stores no IP' passed."
     },
     {
       "criterion": 6,
       "verdict": "met",
-      "evidence": "metaResponseFromMetadata unchanged; live GET /m/ebtT and GET /ebtT responses contain no IP in body or headers; tests 'the IP is not in any response' and 'meta response has no IP' passed."
+      "evidence": "Live GET /hsRS and GET /m/hsRS with the header: no IP in body or headers; metaResponseFromMetadata unchanged; leak tests passed."
     },
     {
       "criterion": 7,
       "verdict": "met",
-      "evidence": "recordRead re-reads key and compares lastModifiedAtUnix, skipping if gone or changed (storage.ts); tests 'no write-back after the paste was changed/deleted meanwhile' passed."
+      "evidence": "recordRead re-reads the key and compares lastModifiedAtUnix, skipping if gone or changed; tests 'no write-back after the paste was changed/deleted meanwhile' passed."
     },
     {
       "criterion": 8,
       "verdict": "met",
-      "evidence": "updatePaste copies lastReaderIp and migratePasteMetadata copies it; tests 'lastReaderIp survives an update' and 'survives the counter write' passed."
+      "evidence": "updatePaste and migratePasteMetadata copy lastReaderIp; tests 'survives an update' and 'survives the counter write' passed."
     },
     {
       "criterion": 9,
       "verdict": "met",
-      "evidence": "test-result.json: npm run test:factory && npm run check:factory exit 0; worker/test/readerIp.spec.ts is in the changed files."
+      "evidence": "test-result.json shows test:factory exit 0; worker/test/readerIp.spec.ts is part of the change."
     }
   ],
   "decideReadTo": {

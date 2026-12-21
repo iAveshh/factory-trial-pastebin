@@ -1,9 +1,8 @@
 # E2E
 
-The app runs at localhost:8787. Stored KV metadata cannot be read through the app, so storage criteria rest on the trusted test run (exit 0).
+- Create paste (POST / --form c=hello) -> 200, url /hsRS: pass
+- AC4: GET /nonexistent-paste-xyz -> 404: pass
+- AC1/AC3: GET /hsRS with CF-Connecting-IP -> 200, normal body: pass (KV contents are checked by the tests, not reachable here)
+- AC6: GET /m/hsRS with the header -> 200, no IP in body or headers; GET /hsRS headers have no IP: pass
 
-- AC4: pass. GET /nonexistent-paste-xyz with CF-Connecting-IP returned 404.
-- AC1, AC2, AC3: pass. POST / created a paste. GET /ebtT with the header returned 200 and the content. Storage is checked by the tests.
-- AC6: pass. GET /ebtT and GET /m/ebtT responses contain no IP in body or headers.
-- AC5, AC7, AC8, AC9: not exercisable through HTTP. Covered by the passing tests.
-- Screenshot: review-e2e-1.png (the paste page).
+AC2, 5, 7, 8 and 9 are checked through the passing vitest tests; the KV metadata is not reachable through the app.
