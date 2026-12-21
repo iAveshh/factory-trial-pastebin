@@ -24,5 +24,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE: all criteria map to tasks, commands allowed. Applied note: dropped the throwaway-file idea in Task 2, rely on Task 3.",
     "at": "2026-12-21T06:05:11.968Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T06:35:47.437Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches the spec, lint fixed and tests pass, security review found nothing; low concern that missing-variable behaviour is tested via requireEnv only.",
+    "at": "2026-12-21T06:35:59.956Z"
   }
 ]
