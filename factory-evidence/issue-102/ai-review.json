@@ -1,0 +1,71 @@
+{
+  "round": 1,
+  "codeSig": "7c5fb530771971bb107b1840a15fbc61611045bfca5c42c510d5ff787f5ded42",
+  "at": "2026-12-21T15:04:17.426Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 8,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "7c5fb530771971bb107b1840a15fbc61611045bfca5c42c510d5ff787f5ded42",
+      "at": "2026-12-21T15:04:17.426Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "POST /api/word-count {\"text\":\"hello big world\"} returned 200 {\"words\":3} with content-type application/json."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "POST with \" a\\t\\tb\\n\\n c \" returned 200 {\"words\":3}; handleWordCount.ts:29 splits on /\\s+/ and filters empties."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "POST with blank text \" \\n\\t \" returned 200 {\"words\":0}; empty string yields 0 by the same split/filter (tested in wordCount.spec.ts)."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "POST with body 'not json' returned 400 'Error 400: request body must be JSON with a string field \"text\"'."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "POST {\"text\":5} and [] each returned 400 'field \"text\" must be a string'; null, {}, null/array/object text covered by code (handleWordCount.ts:19-25) and the test."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "handleWordCount.ts:26 rejects text.length > 10000 with 413 'too long'; exactly 10000 passes. Not sent live (no large body); wordCount.spec.ts 413/200/emoji test passed in trusted run."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "wordCount.spec.ts has 7 tests covering 200, 400, 413; trusted test-result.json exit code 0, 345 tests passed."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "GET /ping returned 200 'pong'; the diff only adds a route branch before the generic POST and does not alter other handlers; spec test checks /ping and /health."
+    }
+  ]
+}
