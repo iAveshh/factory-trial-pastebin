@@ -30,5 +30,31 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Added an assertion that POST to another path still creates a paste.",
     "at": "2026-12-21T12:02:17.928Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T12:07:53.588Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches the spec, AC1-AC7 covered by tests, test:factory and check:factory exit 0, no security concerns. Minor: headers inlined instead of reusing JSON_NO_STORE_HEADERS.",
+    "at": "2026-12-21T12:08:04.521Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T12:08:16.298Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, change is stateless, low risk and reversible by revert; tests pass.",
+    "at": "2026-12-21T12:08:28.196Z"
   }
 ]
