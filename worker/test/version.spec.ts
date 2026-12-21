@@ -10,7 +10,7 @@ test("VERSION is a plain semver string", () => {
   expect(VERSION).toMatch(SEMVER)
 })
 
-// Imported as JSON: the workers test pool cannot read files with node:fs.
+// Imported as JSON because the workers test pool cannot use node:fs.
 test("VERSION equals the version in package.json", () => {
   expect(VERSION).toStrictEqual(pkg.version)
 })
