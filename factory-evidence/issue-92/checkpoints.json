@@ -1,0 +1,8 @@
+[
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVED the draft spec (design fits worker/index.ts routing, ACs testable). Suggested a null/array body test, to settle in the plan. Spec not yet stored as evidence: the ticket has no Jira id, which factory.yaml requires in the title.",
+    "at": "2026-12-21T11:54:02.677Z"
+  }
+]
