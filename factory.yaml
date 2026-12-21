@@ -72,7 +72,7 @@ environments:
     db:
       local:
         pack: container@1
-        image: postgres:16.16@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
         port: 5432
         env: { POSTGRES_PASSWORD: postgres }
         health: pg_isready -U postgres
@@ -99,7 +99,7 @@ thirdParty:
     reviewedAt: 2026-12-09
     source: https://www.npmjs.com/package/picomatch/v/4.0.7
   - name: image:postgres
-    version: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
     license: PostgreSQL
     reviewedAt: 2026-12-20
     source: https://github.com/postgres/postgres/blob/master/COPYRIGHT
