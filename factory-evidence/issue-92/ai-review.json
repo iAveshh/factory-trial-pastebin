@@ -1,7 +1,7 @@
 {
-  "round": 2,
-  "codeSig": "1adbd5d2e7449cb283aaf9c2e638aa788f28f9bf240864688b6b3ed0799d186a",
-  "at": "2026-12-21T12:23:28.677Z",
+  "round": 3,
+  "codeSig": "f2a0728b9d1e35fb8e8debbae5999975a994056ac6da5f986f9eb168e0e17574",
+  "at": "2026-12-21T12:26:55.706Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [
@@ -10,12 +10,13 @@
       "severity": "low",
       "file": "worker/handlers/handleTextLength.ts",
       "title": "Decision asked for a doc comment saying length is UTF-16 units; none was added",
-      "body": "The answer to d-utf16-length says to keep UTF-16 units and to say so in the endpoint's doc comment. handleTextLength has no doc comment, and MAX_TEXT_LENGTH has none either.",
-      "status": "open",
-      "suggestion": "/** Returns the length of `text` in UTF-16 code units (JS string length), so an emoji counts as 2. The 10000 limit uses the same measure. */",
-      "evidence": "worker/handlers/handleTextLength.ts line 13: 'export async function handleTextLength' has no comment above it.",
+      "body": "A doc comment now sits above handleTextLength stating UTF-16 code units and that the limit uses the same measure.",
+      "status": "fixed",
+      "evidence": "handleTextLength.ts lines 13-16 hold the doc comment.",
       "line": 13,
-      "raisedRound": 2
+      "raisedRound": 2,
+      "closedRound": 3,
+      "closedBy": "fix"
     }
   ],
   "bodyOnly": [
@@ -31,10 +32,10 @@
     }
   ],
   "e2e": {
-    "passed": 8,
+    "passed": 3,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -63,48 +64,61 @@
         "low": 1,
         "decision": 1
       }
+    },
+    {
+      "round": 3,
+      "codeSig": "f2a0728b9d1e35fb8e8debbae5999975a994056ac6da5f986f9eb168e0e17574",
+      "at": "2026-12-21T12:26:55.706Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
     }
   ],
   "criteria": [
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "Live POST /api/text-length {\"text\":\"hello\"} -> 200 {\"length\":5}, application/json, no-store; test 'returns the length as no-store JSON' in textLength.spec.ts."
+      "evidence": "Live POST /api/text-length {\"text\":\"hello\"} -> 200 {\"length\":5}, application/json, no-store; test 'returns the length as no-store JSON'."
     },
     {
       "criterion": 2,
       "verdict": "met",
-      "evidence": "Live POST 'not json' -> 400 'Error 400: request body must be JSON with a string field \"text\"'; test 'invalid JSON gives 400'."
+      "evidence": "handleTextLength.ts JSON.parse catch -> WorkerError(400) naming \"text\"; test 'invalid JSON gives 400'."
     },
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "Live POST {\"text\":5} -> 400 naming \"text\"; handleTextLength.ts line 25 checks typeof string; test 'body {} gives 400' covers missing text."
+      "evidence": "Live POST {\"text\":5} -> 400 'Error 400: request body must be JSON with a string field \"text\"'; test.each covers {} and 5."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "Not sent live (10k-char body is too large to write by hand); handleTextLength.ts line 28 uses '> MAX_TEXT_LENGTH' (10000) -> 413 naming text; test 'text over 10000 characters gives 413, exactly 10000 is accepted' in textLength.spec.ts."
+      "evidence": "handleTextLength.ts line 32 '> MAX_TEXT_LENGTH' (10000) -> 413 naming text; test 'text over 10000 characters gives 413, exactly 10000 is accepted'. Not sent live (body too large to write by hand)."
     },
     {
       "criterion": 5,
       "verdict": "met",
-      "evidence": "Live POST {\"text\":\"\"} -> 200 {\"length\":0}; test 'empty text has length 0'."
+      "evidence": "handler returns text.length for empty string (0); test 'empty text has length 0'."
     },
     {
       "criterion": 6,
       "verdict": "met",
-      "evidence": "Live GET /limits -> 200 JSON as before; route matches only POST on exact /api/text-length (index.ts line 92), other POSTs fall to handlePostOrPut; test 'other routes are unchanged'."
+      "evidence": "Live GET /limits -> 200 JSON as before; route matches only POST on exact path (index.ts line 92); test 'other routes are unchanged'."
     },
     {
       "criterion": 7,
       "verdict": "met",
-      "evidence": "Live POST {\"text\":null} -> 400 naming \"text\"; array text rejected by typeof check; tests for null and array bodies in textLength.spec.ts."
+      "evidence": "typeof text !== 'string' -> 400 for null and arrays (handleTextLength.ts line 29); tests for null and array bodies."
     },
     {
       "criterion": 8,
       "verdict": "met",
-      "evidence": "worker/test/textLength.spec.ts covers AC1-AC7; previous round's trusted test output showed the suite passing, code unchanged."
+      "evidence": "worker/test/textLength.spec.ts covers AC1-AC7; code unchanged apart from a comment since the earlier passing run."
     }
   ],
   "decideReadTo": {
