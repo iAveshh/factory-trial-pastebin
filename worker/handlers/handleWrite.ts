@@ -20,6 +20,9 @@ import {
   handleMPUResume,
 } from "./handleMPU.js"
 
+// longest textual IPv6 address is 45 characters; anything longer is not an address
+const UPLOADER_IP_MAX_LENGTH = 64
+
 interface ParsedMultipartPart {
   filename?: string
   content: ReadableStream | ArrayBuffer
@@ -246,6 +249,8 @@ export async function handlePostOrPut(
     const r2Object = isMPUComplete ? await handleMPUComplete(request, env, uploadedParts!) : undefined
 
     const password = passwdFromForm || genRandStr(DEFAULT_PASSWD_LEN)
+    const ip = request.headers.get("CF-Connecting-IP")?.trim()
+    const uploaderIp = ip && ip.length <= UPLOADER_IP_MAX_LENGTH ? ip : undefined
     const newMetadata = await createPaste(env, pasteName, content, {
       expirationSeconds,
       now,
@@ -255,6 +260,7 @@ export async function handlePostOrPut(
       contentLength: r2Object?.size || contentLength,
       encryptionScheme,
       isMPUComplete,
+      uploaderIp,
     })
 
     return makeResponse(
