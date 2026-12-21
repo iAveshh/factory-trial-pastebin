@@ -46,7 +46,7 @@ describe("test database", () => {
         socket.write(req)
       })
       socket.on("data", (d) => {
-        chunks.push(d)
+        chunks.push(Buffer.from(d))
         grace ??= setTimeout(() => finish(), 200)
       })
       socket.on("error", () => finish(new Error(`connection to ${host}:${port} failed`)))
