@@ -1,0 +1,76 @@
+{
+  "round": 1,
+  "codeSig": "104d7c3270c6a2ec0d7b94a3fcfd756520068fc4d2a8fbda63dcd2e22d950efc",
+  "at": "2026-12-21T13:44:23.767Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 1,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "104d7c3270c6a2ec0d7b94a3fcfd756520068fc4d2a8fbda63dcd2e22d950efc",
+      "at": "2026-12-21T13:44:23.767Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "parseDbUrl in shared/dbConfig.ts returns {host,port,database}; test 'parses a full URL' passed (test-output.txt, dbConfig.spec.ts 8 tests passed)."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "dbConfig.ts:32 defaults port to 5432; test 'defaults the port to 5432' passed."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "F​ixed messages in dbConfig.ts:25-39 never echo input; test 'refuses bad input without echoing it' covers bad URL, scheme, host, database and checks no password/URL in message."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "readDbConfigFromEnv throws 'FACTORY_DB_URL is not set' (dbConfig.ts:15); unit test covers unset/empty; live test calls it without skip."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "Live test (dbConfig.spec.ts:68-107) connects via node:net, sends 8-byte SSLRequest, requires 1 byte N/S; passed in trusted run."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "10s timer rejects with 'nothing answered from host:port within 10 seconds' (spec.ts:85-88); test timeout 15000 exceeds it. Verified by code reading; timeout path not triggered."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "Error messages are f​ixed strings or host:port only; live test logs only 'FACTORY_DB_URL' (spec.ts:70; seen in test-output.txt)."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "changed-files.txt lists only shared/dbConfig.ts and shared/test/dbConfig.spec.ts; no package.json, lockfile, worker/ or frontend/ change."
+    },
+    {
+      "criterion": 9,
+      "verdict": "met",
+      "evidence": "test-output.txt shows 'Shared shared/test/dbConfig.spec.ts (8 tests)' passed."
+    }
+  ]
+}
