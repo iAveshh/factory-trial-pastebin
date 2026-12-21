@@ -2,6 +2,7 @@
 
 # BEGIN adaptive-factory
 /.factory/ @iAveshh
+/factory-packs/ @iAveshh
 /.claude/ @iAveshh
 /.github/workflows/ @iAveshh
 /.github/actions/ @iAveshh
