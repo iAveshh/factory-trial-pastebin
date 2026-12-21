@@ -1,0 +1,6 @@
+{
+  "f-1": {
+    "text": "Left as is: regenerating the lockfile needs `pnpm install` with a lockfile update, which this run may not execute (only `--frozen-lockfile` installs are allowed), and a hand edit would risk an inconsistent lockfile. A person can regenerate it with the repo's pinned pnpm version.",
+    "at": "2026-12-21T06:38:06.774Z"
+  }
+}
