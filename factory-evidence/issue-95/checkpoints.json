@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T12:39:29.253Z",
+    "advisorError": "advisor tool unavailable in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: spec matches worker/index.ts and ping.spec.ts. Changed wording to 'handler does not touch storage' and made /health a plain-text mention.",
+    "at": "2026-12-21T12:39:46.517Z"
+  }
+]
