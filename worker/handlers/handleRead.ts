@@ -267,7 +267,10 @@ export async function handleGet(request: Request, env: Env, ctx: ExecutionContex
   const servesRawPaste = !["u", "a", "m", "h", "d"].includes(role ?? "")
 
   const item: PasteWithMetadata | null = shouldGetPasteContent
-    ? await getPaste(env, name, ctx, { acceptGzip: servesRawPaste && acceptsGzip(request) })
+    ? await getPaste(env, name, ctx, {
+        acceptGzip: servesRawPaste && acceptsGzip(request),
+        readerIp: request.headers.get("CF-Connecting-IP")?.trim() || undefined,
+      })
     : await getPasteWithoutContent(env, name)
 
   // when paste is not found

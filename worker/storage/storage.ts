@@ -39,6 +39,7 @@ export interface PasteMetadata {
   encryptionScheme?: string
   compressedBy?: CompressionAlgorithm // absent if stored as is
   storedBytes?: number // size of the stored content, set only if compressed
+  lastReaderIp?: string // address of the last reader, never sent in a response
 }
 
 interface PasteMetadataInStorage {
@@ -57,6 +58,7 @@ interface PasteMetadataInStorage {
   encryptionScheme?: string
   compressedBy?: CompressionAlgorithm
   storedBytes?: number
+  lastReaderIp?: string
 }
 
 export function metaResponseFromMetadata(metadata: PasteMetadata): MetaResponse {
@@ -91,6 +93,7 @@ function migratePasteMetadata(original: PasteMetadataInStorage): PasteMetadata {
     encryptionScheme: original.encryptionScheme,
     compressedBy: original.compressedBy,
     storedBytes: original.storedBytes,
+    lastReaderIp: original.lastReaderIp,
   }
 }
 
@@ -105,6 +108,8 @@ export interface PasteWithMetadata {
 export interface GetPasteOptions {
   // the caller can send gzip-compressed content as is, with `Content-Encoding: gzip`
   acceptGzip?: boolean
+  // address of the reader, stored as the last reader of the paste after a successful read
+  readerIp?: string
 }
 
 // Decompress the stored content unless the caller takes it compressed.
@@ -162,20 +167,43 @@ function compressForStorage(env: Env, content: ArrayBuffer | ReadableStream, opt
   return { content: compressed, storedBytes: compressed.byteLength, compressedBy: "gzip" }
 }
 
-async function updateAccessCounter(env: Env, short: string, value: ArrayBuffer, metadata: PasteMetadata) {
-  // update counter with probability 1%
-  if (Math.random() < 0.01) {
+// Record a successful read: the reader's address, and the access counter with probability 1%.
+async function recordRead(
+  env: Env,
+  short: string,
+  value: ArrayBuffer,
+  metadata: PasteMetadata,
+  readerIp: string | undefined,
+) {
+  const ipChanged = readerIp !== undefined && readerIp !== metadata.lastReaderIp
+  const bumpCounter = Math.random() < 0.01
+  if (!ipChanged && !bumpCounter) {
+    return
+  }
+  if (ipChanged) {
+    metadata.lastReaderIp = readerIp
+  }
+  if (bumpCounter) {
     metadata.accessCounter += 1
-    try {
-      await env.PB.put(short, value, {
-        metadata: metadata,
-        expiration: metadata.willExpireAtUnix,
-      })
-    } catch (e) {
-      // ignore rate limit message
-      if (!(e as Error).message.includes("KV PUT failed: 429 Too Many Requests")) {
-        throw e
-      }
+  }
+  try {
+    // do not write back over a paste that was updated or deleted since this read
+    const current = await env.PB.getWithMetadata<PasteMetadataInStorage>(short, { type: "stream" })
+    if (current.value === null) {
+      return
+    }
+    await current.value.cancel()
+    if (current.metadata?.lastModifiedAtUnix !== metadata.lastModifiedAtUnix) {
+      return
+    }
+    await env.PB.put(short, value, {
+      metadata: metadata,
+      expiration: metadata.willExpireAtUnix,
+    })
+  } catch (e) {
+    // ignore rate limit message
+    if (!(e as Error).message.includes("KV PUT failed: 429 Too Many Requests")) {
+      throw e
     }
   }
 }
@@ -197,29 +225,24 @@ export async function getPaste(
     const metadata = migratePasteMetadata(item.metadata)
     const expired = metadata.willExpireAtUnix < new Date().getTime() / 1000
 
-    ctx.waitUntil(
-      (async () => {
-        if (expired) {
-          await deletePaste(env, short, metadata)
-          return null
-        }
-        await updateAccessCounter(env, short, item.value!, metadata)
-      })(),
-    )
-
     if (expired) {
+      ctx.waitUntil(deletePaste(env, short, metadata))
       return null
     }
 
+    let result: PasteWithMetadata
     if (metadata.location === "R2") {
       const object = await env.R2.get(short)
       if (object === null) {
         return null
       }
-      return decodeStored(object.body, metadata, object.httpEtag, options)
+      result = decodeStored(object.body, metadata, object.httpEtag, options)
     } else {
-      return decodeStored(item.value, metadata, undefined, options)
+      result = decodeStored(item.value, metadata, undefined, options)
     }
+    // only a successful read is recorded
+    ctx.waitUntil(recordRead(env, short, item.value, { ...metadata }, options.readerIp))
+    return result
   }
 }
 
@@ -288,6 +311,7 @@ export async function updatePaste(
     createdAtUnix: originalMetadata.createdAtUnix,
     willExpireAtUnix: expirationUnix,
     accessCounter: originalMetadata.accessCounter,
+    lastReaderIp: originalMetadata.lastReaderIp,
     sizeBytes: options.contentLength,
     encryptionScheme: options.encryptionScheme,
     compressedBy: stored.compressedBy,
