@@ -16,14 +16,12 @@ describe("maskDbUrl", () => {
     expect(maskDbUrl("postgres://u:secret@h:5432")).toBe("postgres://u:***@h:5432")
   })
 
-  it.each([
-    "postgres://u@h:5432/db",
-    "postgres://h:5432/db",
-    "postgres://u:@h:5432/db",
-    "POSTGRES://U@H:5432/db/",
-  ])("returns %s unchanged when there is no password", (url) => {
-    expect(maskDbUrl(url)).toBe(url)
-  })
+  it.each(["postgres://u@h:5432/db", "postgres://h:5432/db", "postgres://u:@h:5432/db", "POSTGRES://U@H:5432/db/"])(
+    "returns %s unchanged when there is no password",
+    (url) => {
+      expect(maskDbUrl(url)).toBe(url)
+    },
+  )
 
   it.each(["p%40ss%3Aword", "a!b$c"])("masks the password %s", (password) => {
     const result = maskDbUrl(`postgres://u:${password}@h:5432/db`)
