@@ -17,5 +17,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Applied: bad-URL test inputs must contain the password so the leak check means something. Kept: no format step (factory formats), no timeout unit test (optional).",
     "at": "2026-12-21T13:13:20.250Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-21T13:36:01.831Z",
+    "advisorError": "no advisor tool available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: change matches the spec, tests and checks pass, security review clean. Minor: AC6 timeout path not exercised.",
+    "at": "2026-12-21T13:36:21.358Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: two new files, nothing wired in, easy rollback. Evidence complete apart from the stale test-result.json that the workflow overwrites.",
+    "at": "2026-12-21T13:36:25.895Z"
   }
 ]
