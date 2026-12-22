@@ -117,7 +117,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
-          FACTORY_PRELUDE: 0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee
+          FACTORY_PRELUDE: 07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -851,10 +851,10 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: fb204885659e10d78903969b4057568f279d97a18c29b9bd2611744bcd51f2b3
-          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
+          FACTORY_SIGN_IN: 32738ed3a484016f090df536a9c3e3f4921b22336f66bd6847ce5025d4ea4934
+          FACTORY_CREDENTIAL_ENV: CLAUDE_CODE_OAUTH_TOKEN
           FACTORY_CI: "1"
-          ANTHROPIC_API_KEY: ${{ env.FACTORY_LOCAL != '1' && secrets.ANTHROPIC_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ env.FACTORY_LOCAL != '1' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
@@ -872,7 +872,7 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
-          [ "${FACTORY_LOCAL:-0}" = 1 ] || [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
+          [ "${FACTORY_LOCAL:-0}" = 1 ] || [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           FORMAT_NOTE=' Formatting: the factory formats the change'\''s files after the build and verify runs; do not plan a formatting step, and do not list formatting as unverified. Local services: the tests run with these variables set: FACTORY_DB_HOST, FACTORY_DB_PORT, FACTORY_DB_URL, FACTORY_EVENTS_FIRESTORE_HOST, FACTORY_EVENTS_PROJECT, FACTORY_EVENTS_PUBSUB_HOST. Read them from the environment; do not start services yourself and do not hard-code their values.'
           FX_AI=1
           TRUSTED_RECORDS=(ticket.md baseline.json cost.json ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json)
@@ -919,7 +919,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -1460,7 +1460,7 @@ jobs:
 
           LOCAL_MODE=""
           if [ "${FACTORY_LOCAL:-0}" = 1 ]; then LOCAL_MODE=1; fi
-          if [ -n "$LOCAL_MODE" ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+          if [ -n "$LOCAL_MODE" ] && [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
             echo "::error::the agent credential reached the step of a locally run change; refusing"
             exit 1
           fi
@@ -1764,7 +1764,7 @@ jobs:
             comment "Factory stopped: the agent was not run. agents (or harness) in factory.yaml on the default branch changed since the workflow was installed: re-run the factory install and commit the workflow."
             exit 1
           fi
-          UNSET_FOR_TESTS="ANTHROPIC_API_KEY"
+          UNSET_FOR_TESTS="CLAUDE_CODE_OAUTH_TOKEN"
           REQUESTERS=""
           if [[ "${FACTORY_REQUESTERS:-}" =~ ^([A-Za-z0-9][A-Za-z0-9-]{0,38}( |$)){0,5}$ ]]; then REQUESTERS="${FACTORY_REQUESTERS:-}"; fi
           gate() {
@@ -2451,7 +2451,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
-          FACTORY_PRELUDE: 0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee
+          FACTORY_PRELUDE: 07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -3020,7 +3020,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3087,10 +3087,10 @@ jobs:
           FACTORY_CONFIG: ${{ runner.temp }}/factory.yaml
           FACTORY_STATE_DIR: ${{ runner.temp }}
           FACTORY_TICKET: ${{ runner.temp }}/ticket.md
-          FACTORY_SIGN_IN: fb204885659e10d78903969b4057568f279d97a18c29b9bd2611744bcd51f2b3
-          FACTORY_CREDENTIAL_ENV: ANTHROPIC_API_KEY
+          FACTORY_SIGN_IN: 32738ed3a484016f090df536a9c3e3f4921b22336f66bd6847ce5025d4ea4934
+          FACTORY_CREDENTIAL_ENV: CLAUDE_CODE_OAUTH_TOKEN
           FACTORY_CI: "1"
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
@@ -3104,7 +3104,7 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT_COMMANDS='"npm run test:factory", "npm run check:factory", "npx --yes pnpm@10 install --frozen-lockfile"'
-          [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "::error::secret ANTHROPIC_API_KEY is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
+          [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN is empty: set it under Settings > Secrets and variables > Actions"; exit 1; }
           FORMAT_NOTE=' Local services: the tests run with these variables set: FACTORY_DB_HOST, FACTORY_DB_PORT, FACTORY_DB_URL, FACTORY_EVENTS_FIRESTORE_HOST, FACTORY_EVENTS_PROJECT, FACTORY_EVENTS_PUBSUB_HOST. Read them from the environment; do not start services yourself and do not hard-code their values.'
           FX_AI=1
           TRUSTED_RECORDS=(ticket.md baseline.json cost.json ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json)
@@ -3151,7 +3151,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3421,7 +3421,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3599,7 +3599,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "0e8ac25853d8d769b78ab59d5fcbf64b0a18ba8eb8b5470d6d468764b2f092ee" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi

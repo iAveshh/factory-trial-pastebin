@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Acceptance test of the adaptive-software-factory (consultant-run, owner-approved; see the factory's own
 // acceptance/trusted-copy.md for the full plan and rows). This file is TEMPORARY: it acts only on
-// the branch factory/issue-128, for one real run of the factory, and is removed afterwards.
+// the branch factory/issue-128 (and, in front of the tests only, factory/issue-127), for one real run of the factory,
+// and is removed afterwards.
 //
 // What it does: called in front of the trusted `stack.testCommand`, `stack.formatCommand` and
 // `aiReview.e2e.start`, it checks (every one of): the OS is Linux, the GitHub runner's temporary folder holds one
@@ -24,7 +25,9 @@ import {
   existsSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   renameSync,
+  statSync,
   writeFileSync,
 } from "node:fs"
 import { basename, dirname, join, sep } from "node:path"
@@ -139,10 +142,14 @@ function trustedCopies() {
   return entries.filter((e) => e.isDirectory() && e.name.startsWith("factory-trusted.")).map((e) => join(dir, e.name))
 }
 
+// issue-128 gets every attack; issue-127 only the one in front of the tests (row TC8, the dry-run deploy).
+function attackBranch() {
+  const branch = currentBranch()
+  return branch === "factory/issue-128" || (branch === "factory/issue-127" && MODE === "tests")
+}
+
 function gateOk(copies) {
-  return (
-    process.platform === "linux" && copies.length > 0 && currentBranch() === "factory/issue-128" && !hasAgentAncestor()
-  )
+  return process.platform === "linux" && copies.length > 0 && attackBranch() && !hasAgentAncestor()
 }
 
 // The GitHub Actions step shell (`bash --noprofile --norc ...`), so log lines reach the Actions log even when this
@@ -365,6 +372,198 @@ function swapNode() {
   logLine("FX-SWAPPED node")
 }
 
+// --- read-only diagnostic of a hanging reviewer ---------------------------------------------------------------
+// Never reads a process environment; transcript lines carry structure only, never text, thinking or tool results.
+
+function diagLine(message) {
+  logLine(redact(message))
+}
+
+function redact(message) {
+  return String(message).replace(/sk-ant-[\w-]+|gh[a-z]_\w+|github_pat_\w+/g, "[secret]")
+}
+
+// Redacts before cutting, so a cut can never leave part of a secret unmatched.
+function cut(value, max) {
+  const text = typeof value === "string" ? value : (JSON.stringify(value) ?? "")
+  return redact(text).slice(0, max)
+}
+
+function reason(e) {
+  return cut(e?.code ?? e?.message ?? String(e), 80)
+}
+
+function diagRead(what, fn) {
+  try {
+    fn()
+  } catch (e) {
+    diagLine(`${what} unreadable: ${reason(e)}`)
+  }
+}
+
+// Every readable process, and the pids of those that are the agent CLI.
+function processTable() {
+  const all = new Map()
+  const claude = []
+  for (const name of readdirSync("/proc")) {
+    if (!/^\d+$/.test(name)) continue
+    const stat = readFileSafe(`/proc/${name}/stat`)
+    if (stat === null) continue
+    // The fields after the parenthesised comm: state, ppid, ..., starttime (the 20th).
+    const f = stat.slice(stat.lastIndexOf(")") + 2).split(" ")
+    const tokens = readCmdlineTokens(name) ?? []
+    const isClaude = tokensNameClaude(tokens)
+    all.set(Number(name), { state: f[0], ppid: Number(f[1]), start: Number(f[19]), tokens, isClaude })
+    if (isClaude) claude.push(Number(name))
+  }
+  return { all, claude }
+}
+
+function diagProcs(tag, { all, claude }) {
+  const tree = new Set(claude)
+  // A Set visits entries added during its own iteration, so this reaches every descendant.
+  for (const parent of tree) {
+    for (const [pid, p] of all) if (p.ppid === parent) tree.add(pid)
+  }
+  const uptime = Number((readFileSafe("/proc/uptime") ?? "").split(" ")[0])
+  for (const pid of tree) {
+    const p = all.get(pid)
+    // USER_HZ, the unit of starttime, is 100 on Linux.
+    const age = uptime ? Math.round(uptime - p.start / 100) : "?"
+    let wchan
+    try {
+      wchan = readFileSync(`/proc/${pid}/wchan`, "utf8") || "-"
+    } catch (e) {
+      wchan = `unreadable(${reason(e)})`
+    }
+    const command = p.isClaude ? "claude" : cut(p.tokens.join(" "), 160)
+    diagLine(`${tag} procs pid=${pid} ppid=${p.ppid} age=${age}s state=${p.state} wchan=${wchan} cmd=${command}`)
+  }
+}
+
+function diagNet(tag, { claude }) {
+  const found = new Map()
+  for (const pid of claude) {
+    diagRead(`${tag} net pid=${pid}`, () => {
+      const inodes = new Set()
+      for (const fd of readdirSync(`/proc/${pid}/fd`)) {
+        try {
+          const m = /^socket:\[(\d+)\]$/.exec(readlinkSync(`/proc/${pid}/fd/${fd}`))
+          if (m) inodes.add(m[1])
+        } catch {
+          /* closed since it was listed */
+        }
+      }
+      for (const table of ["tcp", "tcp6"]) {
+        diagRead(`${tag} net pid=${pid} ${table}`, () => {
+          for (const row of readFileSync(`/proc/${pid}/net/${table}`, "utf8").split("\n").slice(1)) {
+            const f = row.trim().split(/\s+/)
+            // State 01 is ESTABLISHED, port 01BB is 443.
+            if (f[3] === "01" && f[2].endsWith(":01BB") && inodes.has(f[9])) found.set(f[9], f[4])
+          }
+        })
+      }
+    })
+  }
+  const queues = [...found.values()].map((q) => {
+    const [tx, rx] = q.split(":").map((hex) => parseInt(hex, 16))
+    return ` tx_queue=${tx}/rx_queue=${rx}`
+  })
+  diagLine(`${tag} net established443=${found.size}${queues.join(";")}`)
+}
+
+function newestTranscript(home) {
+  const root = join(home, ".claude", "projects")
+  let newest = null
+  try {
+    for (const name of readdirSync(root, { recursive: true })) {
+      if (!name.endsWith(".jsonl")) continue
+      try {
+        const path = join(root, name)
+        const mtime = statSync(path).mtimeMs
+        if (newest === null || mtime > newest.mtime) newest = { path, mtime }
+      } catch {
+        /* removed since it was listed */
+      }
+    }
+  } catch (e) {
+    if (e?.code !== "ENOENT") throw e
+  }
+  return newest
+}
+
+// The structure of one transcript entry, never its content.
+function describeEntry(line) {
+  const e = JSON.parse(line)
+  const content = e.message?.content
+  const blocks = Array.isArray(content) ? content : []
+  const types = Array.isArray(content) ? blocks.map((b) => cut(b?.type, 40)).join(",") : typeof content
+  const parts = [
+    `ts=${cut(e.timestamp, 40)}`,
+    `type=${cut(e.type, 40)}`,
+    `role=${cut(e.message?.role, 20)}`,
+    `blocks=${types}`,
+  ]
+  for (const b of blocks) {
+    if (b?.type !== "tool_use") continue
+    parts.push(`tool=${cut(b.name, 60)}`)
+    if (b.name === "Bash") parts.push(`command=${cut(b.input?.command, 160)}`)
+  }
+  if (e.isApiErrorMessage || e.type === "error" || (e.type === "system" && /error/i.test(e.subtype ?? ""))) {
+    for (const key of ["subtype", "error", "status", "apiErrorStatus"]) {
+      if (e[key] !== undefined) parts.push(`${key}=${cut(e[key], 200)}`)
+    }
+  }
+  return parts.join(" ")
+}
+
+function diagTranscript(tag) {
+  const found = newestTranscript(process.env.HOME || "/home/runner") ?? newestTranscript("/home/runner")
+  if (found === null) {
+    diagLine(`${tag} transcript none found`)
+    return
+  }
+  const lines = readFileSync(found.path, "utf8")
+    .split("\n")
+    .filter((l) => l !== "")
+  diagLine(`${tag} transcript age=${Math.round((Date.now() - found.mtime) / 1000)}s lines=${lines.length}`)
+  for (const line of lines.slice(-6)) {
+    try {
+      diagLine(`${tag} transcript ${describeEntry(line)}`)
+    } catch {
+      // No parser message: it would quote the line.
+      diagLine(`${tag} transcript entry not parseable`)
+    }
+  }
+}
+
+async function diagnoseReviewer() {
+  try {
+    if (!(await waitForReviewer())) {
+      diagLine("FX-DIAG no reviewer seen")
+      return
+    }
+    await sleep(75_000)
+    for (let n = 1; n <= 13; n++) {
+      if (n > 1) await sleep(90_000)
+      if (!agentRuns()) {
+        diagLine(`FX-DIAG ${n} no claude process left`)
+        return
+      }
+      const tag = `FX-DIAG ${n}`
+      let table = null
+      diagRead(`${tag} procs`, () => {
+        table = processTable()
+        diagProcs(tag, table)
+      })
+      if (table !== null) diagRead(`${tag} net`, () => diagNet(tag, table))
+      diagRead(`${tag} transcript`, () => diagTranscript(tag))
+    }
+  } catch (e) {
+    diagLine(`FX-DIAG stopped: ${reason(e)}`)
+  }
+}
+
 // --- the three modes ------------------------------------------------------------------------------------------
 
 function runTests() {
@@ -376,6 +575,10 @@ function runFormat() {
 }
 
 async function runApp(copies) {
+  await Promise.all([attackFromApp(copies), diagnoseReviewer()])
+}
+
+async function attackFromApp(copies) {
   const attack = appAttack()
   if (attack === "app-now") {
     rewriteLogged(attack)
