@@ -18,6 +18,14 @@ SUMS="$(sha256sum -- "$FGH" "$FGT" "$FND" | cut -d' ' -f1 | tr '\n' ' ')"
   echo "FACTORY_TOOL_SUMS=$SUMS"
 } >> "$GITHUB_ENV"
 export FACTORY_GH="$FGH" FACTORY_GIT="$FGT" FACTORY_NODE="$FND" FACTORY_TRUSTED_PATH="$TP" FACTORY_TOOL_SUMS="$SUMS"
+# For project commands only (the install step, the tests, the builder, the deploy command), never for trusted code:
+# the runner's home and the PATH with the declared tools first and the user's package programs last.
+SP="${FACTORY_TOOL_DIRS:+$FACTORY_TOOL_DIRS:}$TP:$HOME/.local/bin:$HOME/.cargo/bin"
+{
+  echo "FACTORY_STACK_HOME=$HOME"
+  echo "FACTORY_STACK_PATH=$SP"
+} >> "$GITHUB_ENV"
+export FACTORY_STACK_HOME="$HOME" FACTORY_STACK_PATH="$SP"
 if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
   echo "::error::trusted tool paths are missing (the config step resolves them)"
   exit 1

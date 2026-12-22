@@ -3,7 +3,7 @@ PROJECT_COMMANDS=''
 FORMAT_NOTE=''
 FX_AI=""
 FX_NET=1
-TRUSTED_RECORDS=(ticket.md baseline.json network.json)
+TRUSTED_RECORDS=(ticket.md baseline.json cost.json network.json)
 if [ -z "${FACTORY_GH:-}" ] || [ -z "${FACTORY_GIT:-}" ] || [ -z "${FACTORY_NODE:-}" ] || [ -z "${FACTORY_TRUSTED_PATH:-}" ]; then
   echo "::error::trusted tool paths are missing (the config step resolves them)"
   exit 1
@@ -175,6 +175,8 @@ fgit() {
   case "${1:-}" in fetch | ls-remote) net_try fgit_once "$@" ;; *) fgit_once "$@" ;; esac
 }
 tcli() {
+  # No trusted copy (extract_trusted failed): nothing runs.
+  [ -n "$TDIR" ] || return 1
   GIT_DIR="$GITDIR" GIT_COMMON_DIR="$GITDIR" GIT_WORK_TREE="$WORKTREE" XDG_CONFIG_HOME=/nonexistent \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_NO_REPLACE_OBJECTS=1 \
     GIT_CONFIG_COUNT=7 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false \
@@ -225,8 +227,8 @@ TDIR=""
 HARNESS_TIMEOUT=1200
 # Paths the agent must never change; nonexistent ones are fine as pathspecs.
 # The OpenCode paths stay although its support was removed (2026-12-16): a member's local OpenCode would read them.
-PROTECTED=(.factory factory-packs .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
-PROTECTED_RE=$'\t(\\.factory/|factory-packs/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
+PROTECTED=(.factory factory-packs .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml .github/scripts .github/renovate.json .github/renovate.json5 renovate.json renovate.json5 .renovaterc .renovaterc.json .github/zizmor.yml .github/zizmor.yaml zizmor.yml zizmor.yaml .github/actionlint.yml .github/actionlint.yaml)
+PROTECTED_RE=$'\t(\\.factory/|factory-packs/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$|\\.github/scripts/|\\.github/renovate\\.json5?$|renovate\\.json5?$|\\.renovaterc(\\.json)?$|\\.github/zizmor\\.ya?ml$|zizmor\\.ya?ml$|\\.github/actionlint\\.ya?ml$)'
 # TRUST MODEL: the workspace .git object database is untrusted after the first agent run. Trust anchors are captured
 # BEFORE any agent run, in shell variables only: the default-branch commit, the origin URL, .git/config, and the
 # blob ids of the protected files at BASE_SHA. Every later trusted read comes from an authenticated fresh repo.
@@ -248,7 +250,7 @@ fi
 # New bare repo; everything in it arrives through git fetch, which verifies every object's hash.
 fresh_repo() {
   if [ -n "$FR" ]; then rm -rf "${FR:?}"; fi
-  FR="$(mktemp -d "$RUNNER_TEMP/fresh.XXXXXX")"
+  FR="$(mktemp -d "$RUNNER_TEMP/fresh.XXXXXX")" || return 1
   fgit init -q --bare "$FR"
 }
 fetch_base() {
@@ -321,13 +323,21 @@ BASE_LS="$(prot_sig "$BASE_SHA")"
 # Fresh read-only copy of the trusted CLI and config, authenticated by BASE_SHA; called at the start of every
 # iteration and again right after each run.
 extract_trusted() {
-  fresh_repo
-  fetch_base
-  TDIR="$(mktemp -d "$RUNNER_TEMP/factory-trusted.XXXXXX")"
-  fgit cat-file blob "$BASE_SHA:.factory/factory.mjs" > "$TDIR/factory-trusted.mjs"
-  fgit cat-file blob "$BASE_SHA:factory.yaml" > "$TDIR/factory.yaml"
-  chmod 0444 "$TDIR/factory-trusted.mjs" "$TDIR/factory.yaml"
-  chmod 0555 "$TDIR"
+  # Each step returns on failure: a caller under `if !` has errexit off. TDIR and FACTORY_CONFIG stay empty until
+  # both files were read, so a failed call never leaves an earlier copy (a later run's code could have rewritten it).
+  local d
+  TDIR=""
+  export FACTORY_CONFIG=""
+  fresh_repo || return 1
+  fetch_base || return 1
+  d="$(mktemp -d "$RUNNER_TEMP/factory-trusted.XXXXXX")" || return 1
+  fgit cat-file blob "$BASE_SHA:.factory/factory.mjs" > "$d/factory-trusted.mjs" || return 1
+  fgit cat-file blob "$BASE_SHA:factory.yaml" > "$d/factory.yaml" || return 1
+  # An empty CLI would exit 0 and do nothing.
+  [ -s "$d/factory-trusted.mjs" ] && [ -s "$d/factory.yaml" ] || return 1
+  chmod 0444 "$d/factory-trusted.mjs" "$d/factory.yaml" || return 1
+  chmod 0555 "$d" || return 1
+  TDIR="$d"
   export FACTORY_CONFIG="$TDIR/factory.yaml"
 }
 extract_trusted
@@ -436,24 +446,43 @@ evidence_times() {
 }
 # The client's CI: CI_COMMITS (comma-separated, newest first, at most 50): the first-parent commits of the remote tip that
 # carry the tip's CODE SIG, up to the first commit with other code. So an evidence-only factory commit, or a person's empty
-# commit that starts the client's CI, keeps the checks of the code they were made for.
+# commit that starts the client's CI, keeps the checks of the code they were made for. A commit the factory made (a Factory-*
+# trailer, or a subject starting "factory: " or "format: ") is listed as <sha>:f: its green run never clears a failure, only
+# a report on a commit without that marker does (src/checks/state.ts). The marker is read from the message, so a commit
+# the builder agent pushes itself (no trailer) counts as ordinary.
 ci_commits() {
-  local c s list=""
+  local c s m first list=""
   CI_COMMITS=""
   while IFS= read -r c; do
     [[ "$c" =~ ^[0-9a-f]{40}$ ]] || continue
     s="$(code_sig "$c")" || break
     [ "$s" = "$TIP_CODE" ] || break
+    m="$(fgit log -1 --format=%B "$c" 2> /dev/null || true)"
+    IFS= read -r first <<< "$m" || true
+    if printf '%s
+' "$m" | grep -Eq '^Factory-[A-Za-z-]+: ' || [[ "$first" =~ ^(factory|format):  ]]; then c="$c:f"; fi
     list="$list,$c"
   done < <(fgit rev-list --first-parent --max-count=50 refs/remotes/tip --not "$BASE_SHA" 2> /dev/null || true)
   CI_COMMITS="${list#,}"
 }
-# CI_ROUNDS: the Factory-Ci-Fix claims on this change's own commits (every claim counts, also two for one code). In local
-# mode no round is automatic: 2 means the rounds are used up, so the stage is await-ci and /factory fix runs the round.
+# CI_ROUNDS: the Factory-Ci-Fix claims on this change's own commits (every claim counts, also two for one code; a round that
+# ran on the current code and left it unchanged makes it 2, see below). In local mode no round is automatic: 2 means the rounds are used up, so the stage is await-ci and /factory fix runs the round.
 ci_rounds() {
   CI_ROUNDS="$(fgit log --format=%B refs/remotes/tip --not "$BASE_SHA" 2> /dev/null | grep -Ec '^Factory-Ci-Fix: [0-9a-f]{64}$' || true)"
   [[ "$CI_ROUNDS" =~ ^[0-9]{1,6}$ ]] || CI_ROUNDS=2
   if [ "$CI_ROUNDS" -gt 99 ]; then CI_ROUNDS=99; fi
+  # A round that ran on this very code and left it unchanged is not repeated by the next event. Its proof is the builder's
+  # evidence commit after the claim (the first "ai-fix" one; later ones belong to later runs) with the same code. A claim
+  # without one never got its builder run or its evidence, also when other commits came after it: that round is retried.
+  local hit c
+  if [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]]; then
+    while IFS= read -r hit; do
+      [ -n "$hit" ] || continue
+      c=""
+      IFS= read -r c < <(fgit log --topo-order --reverse --format=%H --grep="^factory: evidence for $ID (ai-fix)\$" "$hit..refs/remotes/tip" --not "$BASE_SHA" 2> /dev/null || true) || true
+      if [ -n "$c" ] && [ "$(code_sig "$c")" = "$TIP_CODE" ]; then CI_ROUNDS=2; break; fi
+    done < <(fgit log --format=%H --grep="^Factory-Ci-Fix: $TIP_CODE\$" refs/remotes/tip --not "$BASE_SHA" 2> /dev/null || true)
+  fi
   if [ -n "${LOCAL_MODE:-}" ]; then CI_ROUNDS=2; fi
 }
 # High tier: the commits PR reviews were made on (REST commit_id) whose CODE SIG equals TIP_CODE, comma-separated in
@@ -1769,6 +1798,80 @@ net_close() {
     if [ -d "$RUNNER_TEMP/$d" ]; then chmod 700 "$RUNNER_TEMP/$d" || return 1; fi
   done
 }
+# Tools are run by name later: as factory-agent (with the job token and the model key), as the runner's user (the review,
+# the deploy command with its secrets) and by the screenshot driver. A hosted runner's tool cache is world-writable, so
+# code of the pull request could put or swap a git, sh or claude there. Before any such code runs, group and other lose
+# write on every folder of the PATHs those use, on the install around each bin folder, on what their links lead to, and
+# on the folders above (not a sticky one). What they could write gets the runner's user as owner, so later steps still
+# can. Checked as both accounts; anything still writable is a failure.
+# The folders, ':'-separated: this step's PATH, the trusted and the stack PATH, the declared tools, the trusted programs.
+net_tool_folders() {
+  local t
+  printf '%s' "$PATH:${FACTORY_TRUSTED_PATH:-}:${FACTORY_STACK_PATH:-}:${FACTORY_TOOL_DIRS:-}"
+  for t in "${FACTORY_GH:-}" "${FACTORY_GIT:-}" "${FACTORY_NODE:-}"; do [ -z "$t" ] || printf ':%s' "${t%/*}"; done
+}
+# Into net_lock_tools' "tree": folder $1 (resolved). For a bin folder also the install around it (lib, node_modules,
+# site-packages); where that is a system folder, only its global npm packages.
+net_lock_tree() {
+  tree[$1]=1
+  case "${1##*/}" in bin | sbin) ;; *) return 0 ;; esac
+  local up="${1%/*}"
+  case "${up:-/}" in
+    / | /usr | /usr/local | /opt | "${HOME:-/}" | "$NET_RHOME" | "$RUNNER_TEMP") if [ -d "$up/lib/node_modules" ]; then tree[$up/lib/node_modules]=1; fi ;;
+    *) tree[$up]=1 ;;
+  esac
+}
+net_lock_tools() {
+  local -A one=() tree=() seen=()
+  local list d r l t p n me a out
+  local dirs=() links=() queue=() fresh=() there=()
+  IFS=: read -r -a list <<< "$(net_tool_folders)"
+  for d in "${list[@]}"; do
+    [ -n "$d" ] || continue
+    [[ "$d" == /* ]] || { echo "::error::a folder on the PATH is not absolute: $d"; return 1; }
+    queue+=("$d")
+    if [ -d "$d" ]; then dirs+=("$d"); fi
+  done
+  [ "${#dirs[@]}" -gt 0 ] || { echo "::error::no tool folder was found on the PATH"; return 1; }
+  while IFS= read -r -d '' r; do net_lock_tree "$r"; done < <(readlink -f -z -- "${dirs[@]}")
+  while IFS= read -r -d '' l; do links+=("$l"); done < <(find -P "${!tree[@]}" -maxdepth 1 -type l -print0)
+  queue+=("${links[@]}")
+  # Every path on the way: each folder above, and for each link among them where it points, until nothing is new.
+  # (find takes many at once, so this stays a few processes; a missing path is only an error it prints.)
+  for ((n = 0; n < 40; n++)); do
+    fresh=()
+    for p in "${queue[@]}"; do
+      while [ -n "$p" ] && [ -z "${seen[$p]:-}" ]; do seen[$p]=1; fresh+=("$p"); p="${p%/*}"; done
+    done
+    queue=()
+    [ "${#fresh[@]}" -gt 0 ] || break
+    while IFS= read -r -d '' l && IFS= read -r -d '' t; do
+      [[ "$t" == /* ]] || t="${l%/*}/$t"
+      queue+=("$t")
+    done < <(find -P "${fresh[@]}" -maxdepth 0 -type l -printf '%p\0%l\0' 2> /dev/null)
+  done
+  for p in "${!seen[@]}"; do if [ -e "$p" ]; then there+=("$p"); fi; done
+  one[/]=1
+  while IFS= read -r -d '' r; do one[$r]=1; done < <(readlink -f -z -- "${there[@]}")
+  # A program a link leads to in another bin folder: the install around it too.
+  if [ "${#links[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' r; do
+      p="${r%/*}"
+      if [ -f "$r" ]; then case "${p##*/}" in bin | sbin) net_lock_tree "$p" ;; esac; fi
+    done < <(readlink -e -z -- "${links[@]}")
+  fi
+  [ "${#tree[@]}" -gt 0 ] || { echo "::error::no tool folder was found on the PATH"; return 1; }
+  me="$(id -un)"
+  sudo -n find -P "${!one[@]}" -maxdepth 0 ! -type l -perm /022 ! \( -type d -perm -1000 \) -exec chown -h -- "$me" {} \; -exec chmod go-w -- {} \; || return 1
+  sudo -n find -P "${!tree[@]}" -xdev ! -type l -perm /022 -exec chown -h -- "$me" {} + -exec chmod go-w -- {} + || return 1
+  # As each account (-writable asks access(2), as test -w does, so ACLs count). FXDONE: the check itself ran.
+  for a in factory-code factory-agent; do
+    out="$(sudo -n -u "$a" -- sh -c 'find -P "$@" -maxdepth 0 ! -type l ! \( -type d -perm -1000 \) -writable -print 2> /dev/null; echo FXDONE' sh "${!one[@]}")" || return 1
+    [ "$out" = FXDONE ] || { echo "::error::the account $a can still write a folder or file of the tools: $(head -n 5 <<< "$out" | tr '\n' ' ')"; return 1; }
+    out="$(sudo -n -u "$a" -- sh -c 'find -P "$@" -xdev ! -type l -writable -print 2> /dev/null | head -n 5; echo FXDONE' sh "${!tree[@]}")" || return 1
+    [ "$out" = FXDONE ] || { echo "::error::the account $a can still write a folder or file of the tools: $(tr '\n' ' ' <<< "$out")"; return 1; }
+  done
+}
 net_setup_run() {
   local m="$1" u h hosts
   mkdir -p -- "$NETD" && chmod 755 "$NETD" || return 1
@@ -1790,6 +1893,8 @@ net_setup_run() {
   done
   # The one grant the accounts need to reach the work tree and the tools (N4); execute only, nothing readable.
   sudo -n chmod o+x "$NET_RHOME" || return 1
+  # Before any code of the pull request runs.
+  net_lock_tools || return 1
   net_close || return 1
   net_rules iptables "$m" || return 1
   net_rules ip6tables "$m" || return 1
