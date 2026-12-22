@@ -24,5 +24,31 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: all nine acceptance criteria covered, expected values hand-checked, test include and type/lint config fit. Commands were not run (read-only review). No changes to the plan.",
     "at": "2026-12-22T05:42:56.193Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T06:11:16.116Z",
+    "advisorError": "no advisor tool in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: code matches the spec design, criteria 1-8 are tested, 355 of 355 tests and the lint and type checks passed, review and security review have no findings. Minor, not blocking: no separate test for 59999.9.",
+    "at": "2026-12-22T06:11:44.073Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T06:11:58.572Z",
+    "advisorError": "no advisor tool in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence is complete and the deploy risk is negligible: a new pure function with no callers, no data, configuration or dependency change; reverting the pull request rolls it back.",
+    "at": "2026-12-22T06:11:59.151Z"
   }
 ]
