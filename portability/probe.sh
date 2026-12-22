@@ -26,9 +26,9 @@ mkdir poe; cp -r uvp/api poe/; printf '[tool.poetry]\nname="x"\nversion="0.1.0"\
 mkdir -p rb/spec; g rb; printf 'source "https://rubygems.org"\ngem "rspec"\n' > rb/Gemfile; echo 'RSpec.describe("a"){ it("b"){ expect(1).to eq(1) } }' > rb/spec/a_spec.rb
 cp -r py py312; rm -rf py312/.git py312/factory.yaml; g py312; echo 3.12 > py312/.python-version
 mkdir -p src1/src/pk src1/tests; g src1; printf '[build-system]\nrequires=["setuptools"]\nbuild-backend="setuptools.build_meta"\n[project]\nname="pk"\nversion="0.1.0"\ndependencies=["pytest"]\n' > src1/pyproject.toml; echo 'def f(): return 1' > src1/src/pk/__init__.py; printf 'from pk import f\ndef test_f(): assert f()==1\n' > src1/tests/test_f.py; printf '*.egg-info\n__pycache__\n' > src1/.gitignore
-mkdir y4; g y4; printf '{"name":"y4","version":"1.0.0","packageManager":"yarn@4.6.0","scripts":{"test":"node -e \\"require(\x27is-odd\x27)(3)||process.exit(1)\\""},"dependencies":{"is-odd":"3.0.1"}}' > y4/package.json; echo 'nodeLinker: node-modules' > y4/.yarnrc.yml; printf 'node_modules\n.yarn\n' > y4/.gitignore; (cd y4 && touch yarn.lock && npx --yes corepack yarn install >/dev/null 2>&1; ls)
+mkdir y4; g y4; printf '{"name":"y4","version":"1.0.0","packageManager":"yarn@4.6.0","scripts":{"test":"node -e \\"require(\x27is-odd\x27)(3)||process.exit(1)\\""},"dependencies":{"is-odd":"3.0.1"}}' > y4/package.json; echo 'nodeLinker: node-modules' > y4/.yarnrc.yml; printf 'node_modules\n.yarn\n' > y4/.gitignore; (cd y4 && touch yarn.lock && YARN_ENABLE_IMMUTABLE_INSTALLS=false npx --yes corepack yarn install >/dev/null 2>&1; wc -l yarn.lock)
 for t in uv poetry pipx yarn bundle composer gradle; do echo "$t -> $(command -v $t)"; done
-ALL="py go rs mvn net uvp poe rb py312 src1 y4"
+ALL="src1 y4 uvp poe net"
 for p in $ALL; do git -C $p add -A; git -C $p commit -qm more; done
 inst(){ node "$F" install --harness claude-code --target "$1" --client "Probe $1" --default-branch trunk 2>&1 | grep -E "guessed|rror"; }
 for p in $ALL; do rm -f $p/factory.yaml; inst $p; sed -i "s|^reviewers: .*|reviewers: [someone]|; s|command: 'echo.*|command: 'true'|" $p/factory.yaml; sed -n "/^stack:/,/^codeHost/p" $p/factory.yaml | grep -v "^codeHost"; done
@@ -45,7 +45,7 @@ for s in yaml.safe_load(open(".github/workflows/factory.yml"))["jobs"]["run"]["s
 P
   export FACTORY_NODE=$N FACTORY_GIT=$G FACTORY_GH=$H FACTORY_TRUSTED_PATH=$TP FACTORY_TOOL_SUMS="$(sha256sum -- "$H" "$G" "$N" | cut -d' ' -f1 | tr '\n' ' ')"
   export FACTORY_STACK_HOME=$HOME FACTORY_STACK_PATH="$(if [ $p = py312 ]; then echo "$PY312DIR:"; fi)$TP:$HOME/.local/bin:$HOME/.cargo/bin"
-  bash "$B/$p.deps.sh" > "$B/$p.out" 2>&1; echo "RESULT $p deps rc=$?"; tail -n 5 "$B/$p.out"
+  bash "$B/$p.deps.sh" > "$B/$p.out" 2>&1; echo "RESULT $p deps rc=$?"; tail -n 5 "$B/$p.out"; echo "LEFT $p: $(git ls-files --others --exclude-standard | tr "\n" " ")"
   E=$(mktemp -d); mkdir "$E/issue-1"; echo '{"tier":"low"}' > "$E/issue-1/meta.json"
   t0=$SECONDS; PATH=$TP "$N" .factory/factory.mjs run-tests --change issue-1 --evidence-dir "$E" --config factory.yaml; echo "RESULT $p tests rc=$? in $((SECONDS-t0))s"
   tail -n 10 "$E/issue-1/test-output.txt"; cd "$B"
