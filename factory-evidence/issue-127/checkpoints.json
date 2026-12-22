@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: APPROVE. Non-blocking points applied to the acceptance criteria: a POST with no body counts 0, a word split across streamed chunks counts once, and an oversized streamed body with no declared length gets 413.",
     "at": "2026-12-22T14:58:02.811Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T15:02:07.786Z",
+    "advisorError": "no advisor tool available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: following the plan should meet criteria 1-7; tests fail first for the stated reasons; DOM and Workers type overlap only confirmable by check:factory. Format-step note not applied: the factory formats files. No plan changes.",
+    "at": "2026-12-22T15:03:01.905Z"
   }
 ]
