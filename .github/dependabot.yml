@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    # The factory writes this file; its install updates the actions in it.
+    exclude-paths: [".github/workflows/factory.yml"]
     schedule:
       interval: "weekly"
     groups:
