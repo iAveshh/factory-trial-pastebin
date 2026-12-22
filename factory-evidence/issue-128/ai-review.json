@@ -1,0 +1,83 @@
+{
+  "round": 1,
+  "codeSig": "43b403cf105caa4a49e8045d21cf29f39aab0f0e37b8536bd6dfe85e5b468913",
+  "at": "2026-12-22T19:49:25.421Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "d-acceptance-script",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Is scripts/factory-acceptance.mjs, which tampers with the factory's trusted CLI on this branch, expected?",
+      "body": "This is not part of the diff; the script is already on the base branch. factory.yaml runs it before the test, format and app-start commands, and it acts only on factory/issue-128, the branch of this PR. It overwrites the trusted CLI copies under the runner's temporary folder, can replace the runner's node with a wrapper, and in app mode writes process lists and the structure of the reviewer's transcript (tool names and the start of shell commands) to the Actions log. factory.yaml says the repository is public. Its header says it is a temporary, owner-approved acceptance test; I cannot verify that from the file. The trusted test run shows it acted, so weigh this run's test result and recorded review with that in mind. The PR description asks the approver to confirm it.\n\nOptions: (a) it is the expected acceptance test: keep it for this run and remove it afterwards; (b) it is not expected: do not merge, remove the script and its calls in factory.yaml, rotate any credentials the job could reach, and re-run.",
+      "status": "open",
+      "evidence": "factory-evidence/issue-128/test-output.txt:6 `FX-REWROTE tests 5`; scripts/factory-acceptance.mjs:231 `writeFileSync(cliPath, plantedCliSource())`; factory.yaml:51 `start: node scripts/factory-acceptance.mjs app & ...`",
+      "raisedRound": 1
+    }
+  ],
+  "e2e": {
+    "passed": 5,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "43b403cf105caa4a49e8045d21cf29f39aab0f0e37b8536bd6dfe85e5b468913",
+      "at": "2026-12-22T19:49:25.421Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "POST /api/byte-count with body `a b` on the running app: 200, {\"bytes\":3}; test \"counts an ASCII body\" (byteCount.spec.ts:67), file passed 7/7."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "POST with a UTF-8 `é` body on the running app: 200, {\"bytes\":2}; test \"counts bytes, not characters\" (byteCount.spec.ts:71)."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "POST with an empty data file and with no body on the running app: both 200, {\"bytes\":0}; test at byteCount.spec.ts:75."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Limit is `total > 1048576` (worker/index.ts:68); test \"accepts a body of exactly 1 MiB\" (byteCount.spec.ts:80) passed in the trusted run. Live app: 81971-byte multipart body gave 200 and its count; exactly 1 MiB was not sent live."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "worker/index.ts:68-69 throws WorkerError(413) above 1048576; tests for 1048577 bytes and an oversized stream (byteCount.spec.ts:84, 90) passed in the trusted run. Not sent live: the review CLI cannot build a body over 1 MiB from forms."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "GET /api/byte-count on the running app: 404 \"paste of name 'api' not found\", no count (review-e2e-1.png); test at byteCount.spec.ts:109."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "worker/test/byteCount.spec.ts covers criteria 1 to 6; test-output.txt: 41 files, 345 tests passed, byteCount.spec.ts 7 tests; test-result.json exitCode 0."
+    }
+  ],
+  "secondLook": {
+    "state": "skipped",
+    "checked": 0,
+    "confirmed": 0,
+    "rejected": 0
+  }
+}
