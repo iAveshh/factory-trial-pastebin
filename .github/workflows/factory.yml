@@ -857,9 +857,8 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ env.FACTORY_LOCAL != '1' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-          CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS: "60000"
+          CLAUDE_ENABLE_BYTE_WATCHDOG: "0"
           API_TIMEOUT_MS: "180000"
-          CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS: "90000"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
           FACTORY_PLAYWRIGHT_DIR: ${{ runner.temp }}/factory-tools/node_modules/playwright
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/factory-tools/browsers
@@ -3096,9 +3095,8 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-          CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS: "60000"
+          CLAUDE_ENABLE_BYTE_WATCHDOG: "0"
           API_TIMEOUT_MS: "180000"
-          CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS: "90000"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
           FACTORY_DB_HOST: localhost
           FACTORY_DB_PORT: "5432"
