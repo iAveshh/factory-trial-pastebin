@@ -74,6 +74,9 @@ environments:
       local:
         pack: gcp-emulators@1
         services: [pubsub]
+# Pull request titles in the project's own style: type first, ids at the end.
+pullRequest:
+  titleStyle: conventional
 # The client's own CI as a judge (cloud runbook rows C1-*): the PR Tests workflow's "test" job must pass.
 ci:
   enabled: true

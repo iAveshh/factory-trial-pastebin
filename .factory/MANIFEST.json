@@ -1,5 +1,5 @@
 {
-  "cliSha256": "18f49813ad0abf667df58d2953c300086c6e4a15c17663f60e24bcb7a1866e4e",
+  "cliSha256": "8b084318d6938c55a014bed6e78ba311152629623d61c80d3e2e81700f7f9a09",
   "factoryVersion": "1.0.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -10,7 +10,7 @@
     ".claude/skills/factory-plan/SKILL.md": "80127c156023b86dd91e1756db9860074a4fcac31658d0f582024ab7a705939f",
     ".claude/skills/factory-review/SKILL.md": "f977a506fd559bf7f0454f18587325250f8874cc9db00c3bc5ee1b3221921892",
     ".claude/skills/factory-second-look/SKILL.md": "8480b0fca4b1832d0caaa36a9269ebbb2c7bba600dbbba90d5c96e2473525d26",
-    ".claude/skills/factory-verify/SKILL.md": "c6dcb06b37a4653025e858532b94b3086177c3d3251e6fdfa0d19df8166bcae2",
+    ".claude/skills/factory-verify/SKILL.md": "363a1191429bf6c50ba9ca95001934ddc4d8d02911eaa006ffc67e2094da4e41",
     ".factory/jira-ticket-template.md": "510126679f77b7d2319057b624865940184c2e131c7b66715f6d297e7a93a118",
     ".factory/packs/azurite/README.md": "c5d361c4273b36e3a030d18d9c12b9941a20f792f49c2075963c50c1fea2b04d",
     ".factory/packs/azurite/pack.yaml": "c3bf18fbf489dc2098bb393ed39075eb25fdd7646f0b33c92e3951817e2be917",
@@ -20,9 +20,9 @@
     ".factory/packs/gcp-emulators/pack.yaml": "24bd3040671c1d382eab8e7691159d6ff434af6bfbf1575902082c3b5af00777",
     ".factory/packs/localstack/README.md": "3cafa026022a72036ace97aa8e60435139b0730bb8a34842f47bae046149ce14",
     ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
-    ".factory/prelude.sh": "9947b875e5a232667e6b26ee20f4763b2f8501bbc5a6280162c1deea9623a643",
+    ".factory/prelude.sh": "007ef853ace6cb31020f7452fddc4dd2519f19162ec1d5d18fb929d233dc918c",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "0e9bd28db606a9a57069c34d1849d4680660cf1dfd48316996be71f5468c171c"
+    ".github/workflows/factory.yml": "194b5d8531cc0077407980ce49b3b7a80875cbe18213583356ffefbebaf1f49a"
   },
   "harness": "claude-code",
   "thirdParty": [
@@ -54,5 +54,10 @@
       "source": "https://github.com/GoogleCloudPlatform/cloud-sdk-docker/blob/master/LICENSE",
       "version": "sha256:ddf9865dc8322104d50cf7b59988ca53c08c0953cee082d0536f35df51a90d38"
     }
-  ]
+  ],
+  "workflowActions": {
+    "actions/checkout": "v7",
+    "actions/setup-node": "v7",
+    "actions/upload-artifact": "v7"
+  }
 }

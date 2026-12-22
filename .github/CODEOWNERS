@@ -31,4 +31,17 @@
 /.gitmodules @iAveshh
 /.yarnrc* @iAveshh
 /bunfig.toml @iAveshh
+/.github/scripts/ @iAveshh
+/.github/renovate.json @iAveshh
+/.github/renovate.json5 @iAveshh
+/renovate.json @iAveshh
+/renovate.json5 @iAveshh
+/.renovaterc @iAveshh
+/.renovaterc.json @iAveshh
+/.github/zizmor.yml @iAveshh
+/.github/zizmor.yaml @iAveshh
+/zizmor.yml @iAveshh
+/zizmor.yaml @iAveshh
+/.github/actionlint.yml @iAveshh
+/.github/actionlint.yaml @iAveshh
 # END adaptive-factory
