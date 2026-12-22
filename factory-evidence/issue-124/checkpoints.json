@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T05:35:45.604Z",
+    "advisorError": "no advisor tool in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE: design covers every ticket criterion, expected values and floating-point truncation are correct. Optional note on a fractional input at the minute boundary (59999.9) can be tested at build; spec unchanged.",
+    "at": "2026-12-22T05:36:13.633Z"
+  }
+]
