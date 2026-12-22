@@ -1,0 +1,54 @@
+{
+  "findings": [],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "0, 250, 999 give 0ms, 250ms, 999ms (shared/formatDuration.ts:3); cases in formatDuration.spec.ts:6-8, 17 tests passed in test-output.txt"
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "999.9 is floored to 999ms (shared/formatDuration.ts:3); case at formatDuration.spec.ts:9 passed in the trusted run"
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "1000, 1500, 2000 give 1s, 1.5s, 2s (shared/formatDuration.ts:4); cases at formatDuration.spec.ts:10-12 passed"
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Math.floor(ms / 100) / 10 gives 1.9s for 1999 and 59.9s for 59999 (formatDuration.ts:4); cases at spec.ts:13-14 passed"
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "60000 gives 1m 0s and 125000 gives 2m 5s (shared/formatDuration.ts:5); cases at formatDuration.spec.ts:15,17 passed"
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "Remaining seconds are floored, so 119999 gives 1m 59s (shared/formatDuration.ts:5); case at formatDuration.spec.ts:16 passed"
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "No hour unit, so 3600000 gives 60m 0s (shared/formatDuration.ts:5); case at formatDuration.spec.ts:18 passed"
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "!Number.isFinite(ms) || ms < 0 throws RangeError (formatDuration.ts:2); cases -1, NaN, Infinity, -Infinity at spec.ts:23-25 passed"
+    },
+    {
+      "criterion": 9,
+      "verdict": "met",
+      "evidence": "changed-files.txt and diff.patch hold only shared/formatDuration.ts and its test; no package manifest, worker/ or frontend/ change; no imports added"
+    }
+  ],
+  "factory": {
+    "reviewerChangedFiles": false,
+    "startFinding": null
+  }
+}
