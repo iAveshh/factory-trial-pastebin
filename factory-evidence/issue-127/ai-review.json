@@ -1,0 +1,72 @@
+{
+  "round": 1,
+  "codeSig": "c89952cbef2597a88f1b9b6b4324e475758dbe3c8f527f1187edce64f4fb8012",
+  "at": "2026-12-22T15:35:49.621Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 5,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "c89952cbef2597a88f1b9b6b4324e475758dbe3c8f527f1187edce64f4fb8012",
+      "at": "2026-12-22T15:35:49.621Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "Live POST /api/word-count with 'a b': 200, content-type application/json, body {\"words\":2}."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "Live POST with two spaces, a, two newlines, b, space: 200 {\"words\":2}."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "Live POST with no body, an empty data file and a separators-only file: each 200 {\"words\":0}; tab and CR mix is covered by the passing test 'answers 0 for no body, an empty body and only separators'."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "handleWordCount.ts:12 separators are only 0x20, 0x09, 0x0d, 0x0a; inWord carries over chunks (line 20). Live tab case counted right; CR, NBSP and split-chunk tests in wordCount.spec.ts, suite passed."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "handleWordCount.ts:25-29 counts bytes read and throws 413 above 1048576. Tests for exactly 1048576, 1048577, streamed without length and early stop are in the passing wordCount.spec.ts (11 tests). Not sent live."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "Live GET /api/word-count: 404 'Error 404: paste of name 'api' not found', no word count (screenshot review-e2e-1.png shows the same)."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "test-result.json: 'npm run test:factory && npm run check:factory' exit 0; test-output.txt: wordCount.spec.ts 11 tests passed, 41 of 41 test files passed."
+    }
+  ],
+  "secondLook": {
+    "state": "skipped",
+    "checked": 0,
+    "confirmed": 0,
+    "rejected": 0
+  }
+}
