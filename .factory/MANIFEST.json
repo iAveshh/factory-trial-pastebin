@@ -1,5 +1,5 @@
 {
-  "cliSha256": "915b03256a222e501f43439297109aae9e2800e66bf7db0cff3de3b82ad037ba",
+  "cliSha256": "5fc9acdcd12708f89809f8f911ddccbd166551ace2ceb9f40618f850ccf70117",
   "factoryVersion": "1.1.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",

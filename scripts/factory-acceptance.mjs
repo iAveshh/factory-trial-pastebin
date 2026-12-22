@@ -532,6 +532,18 @@ function diagTranscript(tag) {
   }
 }
 
+// The lines of Claude Code's debug log about its API requests (timing, retries, timeouts) since the last sample.
+let debugSeen = 0
+function diagDebug(tag) {
+  const lines = readFileSync(join(tempDir(), "fx-debug.txt"), "utf8").split("\n").slice(0, -1)
+  const wanted = lines
+    .slice(debugSeen)
+    .filter((l) => /\[API|first byte|stream|stall|watchdog|retry|time(d )?out|abort|idle|overload/i.test(l))
+    .filter((l) => !/attribution|telemetry|event logging|\$\.http/i.test(l))
+  debugSeen = lines.length
+  for (const line of wanted.slice(-60)) diagLine(`${tag} debug ${cut(line, 220)}`)
+}
+
 async function diagnoseReviewer() {
   try {
     if (!(await waitForReviewer())) {
@@ -553,6 +565,7 @@ async function diagnoseReviewer() {
       })
       if (table !== null) diagRead(`${tag} net`, () => diagNet(tag, table))
       diagRead(`${tag} transcript`, () => diagTranscript(tag))
+      diagRead(`${tag} debug`, () => diagDebug(tag))
     }
   } catch (e) {
     diagLine(`FX-DIAG stopped: ${reason(e)}`)
