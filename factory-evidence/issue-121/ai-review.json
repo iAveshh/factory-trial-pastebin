@@ -1,0 +1,43 @@
+{
+  "round": 1,
+  "codeSig": "abd96119213b430c851f08e010dbd29fa3506a468b05f91581d0c052bf446264",
+  "at": "2026-12-22T05:37:35.013Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "e2e-port-in-use",
+      "severity": "high",
+      "file": "PR description",
+      "title": "The app's port was already in use",
+      "body": "Something answered at http://localhost:8787 before the app was started, so another process holds the port and the review would not test this change. The app was not started and the reviewer was not given access to http://localhost:8787. Stop that process and run the review again.",
+      "status": "open",
+      "raisedRound": 1
+    }
+  ],
+  "e2e": {
+    "passed": 0,
+    "failed": 0
+  },
+  "green": false,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "abd96119213b430c851f08e010dbd29fa3506a468b05f91581d0c052bf446264",
+      "at": "2026-12-22T05:37:35.013Z",
+      "open": [
+        "PR description\u0000The app's port was already in use"
+      ],
+      "serious": [
+        "PR description\u0000The app's port was already in use"
+      ],
+      "counts": {
+        "high": 1,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ]
+}
