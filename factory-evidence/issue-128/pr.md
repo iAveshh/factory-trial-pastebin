@@ -23,7 +23,7 @@ People who script against the pastebin want to know how many bytes a text has be
 - AC6: worker/test/byteCount.spec.ts "GET /api/byte-count does not return a byte count" - passed
 - AC7: npm run test:factory, including the tests above - passed
 
-For the approver: the configured commands also run `scripts/factory-acceptance.mjs`, which is on the base branch and is not part of this change. It overwrites the factory's trusted CLI copies on the runner, and in another mode can replace the runner's `node` with a wrapper. The owner has answered that it is an expected acceptance test for this run only. It should be removed afterwards. After that answer, a base commit (f52d0b7) made it also copy lines of Claude Code's API debug log into the Actions log; please confirm that this is expected too.
+For the approver: the configured commands also run `scripts/factory-acceptance.mjs`, which is on the base branch and is not part of this change. It overwrites the factory's trusted CLI copies on the runner, and in another mode can replace the runner's `node` with a wrapper. The owner has answered that it is an expected acceptance test for this run only. It should be removed afterwards. After that answer, base commits (f52d0b7, 81f6246) made it also copy lines of Claude Code's API debug log and details of how each model answer ended into the Actions log; please confirm that this is expected too.
 
 ## Risk and rollback
 

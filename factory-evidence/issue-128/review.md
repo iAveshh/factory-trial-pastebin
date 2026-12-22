@@ -6,7 +6,7 @@ Base: goshujin (diff `origin/goshujin...HEAD`). Source changes: `worker/index.ts
 
 All seven acceptance criteria are met. Criteria 1 to 6 have tests in `worker/test/byteCount.spec.ts` (7 tests); criterion 7 is the test run itself. The design points hold: exact path, branch before paste creation, streamed count, limit judged on bytes read, no log or storage call, `GET` unchanged.
 
-In this verify run, after the latest base merge, `npm run test:factory` (41 files, 345 tests) and `npm run check:factory` passed.
+In this verify run, after the latest base merge (commit 81f6246), `npm run test:factory` (41 files, 345 tests) and `npm run check:factory` passed.
 
 ## Findings
 
@@ -19,4 +19,4 @@ In this verify run, after the latest base merge, `npm run test:factory` (41 file
 
 `scripts/factory-acceptance.mjs` is on the base branch and is not in this diff. The configured test, format and app-start commands run it. On branch `factory/issue-128`, outside an agent process, it overwrites the factory's trusted CLI copies on the runner (the earlier recorded test output shows `FX-REWROTE tests`); in its app mode it can also replace the runner's `node` with a logging wrapper. The AI review raised this as `d-acceptance-script`. The owner answered with `/decide`: it is the expected acceptance test, approved for this run only, and will be removed afterwards.
 
-After that answer, the base branch changed again (commit f52d0b7, merged here): the script now also copies lines about API requests from Claude Code's debug log into the Actions log, and `.factory/factory.mjs` turns that debug file on for reviewer runs. The repository is public according to `factory.yaml` (as reported by the AI review). The answer may not have covered this addition. This review changed nothing in either file.
+After that answer, the base branch changed it again. Commit f52d0b7 makes it copy lines about API requests from Claude Code's debug log into the Actions log, and `.factory/factory.mjs` turns that debug file on for reviewer runs. Commit 81f6246 makes it also log how each model answer ended (stop reason, token counts, thinking time, and the start of Claude Code's output-limit notices), and caps one reviewer answer at 32000 tokens in `.factory/factory.mjs`. The repository is public according to `factory.yaml` (as reported by the AI review). The answer may not have covered these additions. This review changed nothing in either file.
