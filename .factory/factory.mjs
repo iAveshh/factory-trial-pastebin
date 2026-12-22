@@ -30012,6 +30012,7 @@ var claudeCodeAdapter = {
     if (opts.reviewer) args.push("--debug-file", "/home/runner/work/_temp/fx-debug.txt");
     if (opts.local) args.push("--setting-sources", "project", "--strict-mcp-config");
     const env = { CLAUDE_CODE_DISABLE_CRON: "1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", ...API_WAIT_ENV };
+    if (opts.reviewer) env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "32000";
     if (!opts.advisorEnabled) env["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"] = "1";
     return { command: "claude", args, env };
   },

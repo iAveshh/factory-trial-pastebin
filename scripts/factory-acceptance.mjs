@@ -512,6 +512,29 @@ function describeEntry(line) {
   return parts.join(" ")
 }
 
+// How each answer of the model ended: stop reason, output tokens, thinking time. Never its text.
+let answersSeen = 0
+function diagAnswers(tag, lines) {
+  for (const line of lines.slice(answersSeen)) {
+    let e
+    try {
+      e = JSON.parse(line)
+    } catch {
+      continue
+    }
+    const text = e.message?.content
+    if (e.type === "user" && typeof text === "string" && /^(Output token limit|\[Your previous response)/.test(text))
+      diagLine(`${tag} answers ts=${cut(e.timestamp, 40)} claude-code-says=${cut(text, 50)}`)
+    if (e.type !== "assistant") continue
+    const u = e.message?.usage ?? {}
+    const think = u.output_tokens_details?.thinking_tokens
+    diagLine(
+      `${tag} answers ts=${cut(e.timestamp, 40)} id=${cut(e.message?.id, 40)} block=${cut(text?.[0]?.type, 20)} stop=${cut(e.message?.stop_reason, 20)} out=${u.output_tokens} thinking=${think} thinkMs=${e.thinkingDurationMs}`,
+    )
+  }
+  answersSeen = lines.length
+}
+
 function diagTranscript(tag) {
   const found = newestTranscript(process.env.HOME || "/home/runner") ?? newestTranscript("/home/runner")
   if (found === null) {
@@ -522,6 +545,7 @@ function diagTranscript(tag) {
     .split("\n")
     .filter((l) => l !== "")
   diagLine(`${tag} transcript age=${Math.round((Date.now() - found.mtime) / 1000)}s lines=${lines.length}`)
+  diagAnswers(tag, lines)
   for (const line of lines.slice(-6)) {
     try {
       diagLine(`${tag} transcript ${describeEntry(line)}`)
