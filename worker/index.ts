@@ -6,6 +6,7 @@ import { handleOptions, corsWrapResponse } from "./handlers/handleCors.js"
 import { handlePostOrPut } from "./handlers/handleWrite.js"
 import { handleGet } from "./handlers/handleRead.js"
 import { handleDelete } from "./handlers/handleDelete.js"
+import { countWords } from "./handlers/handleWordCount.js"
 import { cleanExpiredInR2 } from "./storage/storage.js"
 import { handleLiveSocket } from "./live.js"
 import { LIVE_WS_PATH_PREFIX } from "../shared/live.js"
@@ -84,6 +85,13 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       throw new WorkerError(500, "server limits are misconfigured")
     }
     return new Response(JSON.stringify({ maxExpirationSeconds, maxPasteBytes }), {
+      status: 200,
+      headers: JSON_NO_STORE_HEADERS,
+    })
+  }
+  if (request.method === "POST" && new URL(request.url).pathname === "/api/word-count") {
+    const words = await countWords(request.body)
+    return new Response(JSON.stringify({ words }), {
       status: 200,
       headers: JSON_NO_STORE_HEADERS,
     })
