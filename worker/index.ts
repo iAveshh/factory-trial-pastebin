@@ -57,6 +57,24 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext):
 
 const JSON_NO_STORE_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store" }
 
+const BYTE_COUNT_MAX_BYTES = 1048576
+
+// counts chunk by chunk so that an oversized body is never held in memory
+async function countBodyBytes(body: ReadableStream<Uint8Array> | null): Promise<number> {
+  if (body === null) return 0
+  const reader = body.getReader()
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return total
+    total += value.byteLength
+    if (total > BYTE_COUNT_MAX_BYTES) {
+      await reader.cancel()
+      throw new WorkerError(413, `body exceeds ${BYTE_COUNT_MAX_BYTES} bytes`)
+    }
+  }
+}
+
 async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   // TODO: support HEAD method
   if (request.method === "GET" && new URL(request.url).pathname === "/health") {
@@ -84,6 +102,13 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       throw new WorkerError(500, "server limits are misconfigured")
     }
     return new Response(JSON.stringify({ maxExpirationSeconds, maxPasteBytes }), {
+      status: 200,
+      headers: JSON_NO_STORE_HEADERS,
+    })
+  }
+  if (request.method === "POST" && new URL(request.url).pathname === "/api/byte-count") {
+    const bytes = await countBodyBytes(request.body)
+    return new Response(JSON.stringify({ bytes }), {
       status: 200,
       headers: JSON_NO_STORE_HEADERS,
     })
