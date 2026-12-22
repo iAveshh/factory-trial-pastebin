@@ -1,6 +1,6 @@
 {
-  "cliSha256": "8b084318d6938c55a014bed6e78ba311152629623d61c80d3e2e81700f7f9a09",
-  "factoryVersion": "1.0.0",
+  "cliSha256": "38cd53270542591030ee37915bd444b71d3622a9ae8afd19035876d8661911b8",
+  "factoryVersion": "1.1.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
     ".claude/skills/factory-build/SKILL.md": "6b6cffc3857bcd9fb2844560a5d996c50cafbc76beec09e282b9ae3fb2373dd5",
@@ -20,11 +20,13 @@
     ".factory/packs/gcp-emulators/pack.yaml": "24bd3040671c1d382eab8e7691159d6ff434af6bfbf1575902082c3b5af00777",
     ".factory/packs/localstack/README.md": "3cafa026022a72036ace97aa8e60435139b0730bb8a34842f47bae046149ce14",
     ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
-    ".factory/prelude.sh": "007ef853ace6cb31020f7452fddc4dd2519f19162ec1d5d18fb929d233dc918c",
+    ".factory/prelude.sh": "4b4f60ab4792a766b6d378bdf0ef290509af0b6308babc4f76bea127f897e819",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "194b5d8531cc0077407980ce49b3b7a80875cbe18213583356ffefbebaf1f49a"
+    ".github/workflows/factory.yml": "0fcd83324f28f77a540cfe3e26b20563b906eba862c43187e88ec2de245d9d0a"
   },
   "harness": "claude-code",
+  "owner": "@iAveshh",
+  "pins": {},
   "thirdParty": [
     {
       "license": "MIT",
@@ -56,8 +58,17 @@
     }
   ],
   "workflowActions": {
-    "actions/checkout": "v7",
-    "actions/setup-node": "v7",
-    "actions/upload-artifact": "v7"
+    "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "actions/setup-node": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+  },
+  "writtenPins": {
+    "actions/checkout@v7": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "actions/setup-dotnet@v6": "0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+    "actions/setup-go@v7": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
+    "actions/setup-java@v6": "d1374f8ac74474200d16ef8ecee22c7ae7a51880",
+    "actions/setup-node@v7": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "actions/setup-python@v7": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+    "actions/upload-artifact@v7": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
   }
 }
