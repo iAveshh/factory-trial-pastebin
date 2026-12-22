@@ -1,4 +1,5 @@
-import { WorkerError } from "./common.js"
+import { JSON_NO_STORE_HEADERS, WorkerError } from "./common.js"
+import { handleLineCount } from "./handlers/handleLineCount.js"
 import { ParseError, parseExpiration, parseSize } from "../shared/parsers.js"
 import { VERSION } from "../shared/constants.js"
 
@@ -55,8 +56,6 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext):
   }
 }
 
-const JSON_NO_STORE_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store" }
-
 async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   // TODO: support HEAD method
   if (request.method === "GET" && new URL(request.url).pathname === "/health") {
@@ -87,6 +86,9 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       status: 200,
       headers: JSON_NO_STORE_HEADERS,
     })
+  }
+  if (request.method === "POST" && new URL(request.url).pathname === "/api/line-count") {
+    return await handleLineCount(request)
   }
   if (request.method === "POST") {
     return await handlePostOrPut(request, env, ctx, false)

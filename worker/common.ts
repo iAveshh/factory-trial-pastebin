@@ -17,6 +17,8 @@ export function atob_utf8(value: string): string {
 
 export { escapeHtml } from "../shared/html.js"
 
+export const JSON_NO_STORE_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store" }
+
 export class WorkerError extends Error {
   public statusCode: number
   constructor(statusCode: number, msg: string) {
