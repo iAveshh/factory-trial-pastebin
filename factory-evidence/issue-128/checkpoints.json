@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE. Applied: cancel the reader before the 413, test an oversized streamed body without Content-Length, assert 404 for GET.",
     "at": "2026-12-22T14:58:11.981Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T15:07:13.582Z",
+    "advisorError": "no advisor tool in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: plan meets criteria 1-7 by reading the code, commands not run. Note to add pnpm fmt not applied, because the factory formats the change. Note that test:factory first runs scripts/factory-acceptance.mjs, which can rewrite the trusted CLI copies on this branch: plan unchanged, flagged to the approver.",
+    "at": "2026-12-22T15:07:48.057Z"
   }
 ]
