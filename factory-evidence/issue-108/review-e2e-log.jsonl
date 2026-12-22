@@ -1,8 +1,2 @@
-{"kind":"http","method":"GET","path":"/","status":200,"time":"2026-12-22T11:47:47.777Z"}
-{"kind":"screenshot","path":"/","status":null,"time":"2026-12-22T11:48:03.668Z"}
-{"kind":"http","method":"HEAD","path":"/","status":200,"time":"2026-12-22T11:48:04.361Z"}
-{"kind":"http","method":"GET","path":"/doc/api","status":200,"time":"2026-12-22T11:48:05.028Z"}
-{"kind":"http","method":"HEAD","path":"/doc/curl","status":200,"time":"2026-12-22T11:48:05.685Z"}
-{"kind":"http","method":"HEAD","path":"/live","status":200,"time":"2026-12-22T11:48:06.264Z"}
-{"kind":"http","method":"HEAD","path":"/doc/tos","status":200,"time":"2026-12-22T11:48:06.880Z"}
-{"kind":"http","method":"HEAD","path":"/favicon.ico","status":200,"time":"2026-12-22T11:48:07.531Z"}
+{"kind":"http","method":"GET","path":"/","status":200,"time":"2026-12-22T12:03:22.728Z"}
+{"kind":"screenshot","path":"/","status":null,"time":"2026-12-22T12:03:25.018Z"}

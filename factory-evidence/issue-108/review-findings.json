@@ -4,33 +4,32 @@
       "id": "d-1",
       "severity": "decision",
       "file": "shared/maskDbUrl.ts",
-      "line": 18,
       "title": "Some database URL forms come back with the password visible. Accept this?",
-      "body": "`new URL` parses some strings without finding a password, so they are returned unchanged, secret included: `user:pass@host:5432/db` (no `//`) and `jdbc:postgresql://u:pass@host/db`. The spec's risks discuss only `h:5432/db`, and its non-goals do not cover these forms. The helper stores and logs nothing and has no callers yet; the exposure would be in the logs of a future caller, readable and retained as those logs are. Options: (a) accept, as the pull request description already flags it, and handle it before wiring the helper into logging; (b) change the spec so that such forms are masked or return `<invalid url>`. A `?password=` query parameter is excluded by the non-goals and is not part of this question.",
-      "evidence": "shared/maskDbUrl.ts:18 `if (parsed.password === \"\") return url`. Both forms parse with an opaque path and an empty password under the WHATWG URL rules. pr.md 'Risk and rollback' says they come back with the secret visible.",
-      "status": "open"
+      "body": "Answered by iAveshh in ai-review-decisions.json: accept for this test change, since nothing uses the helper yet; mask both forms before it is used for real log lines. The code follows the answer: the helper has no callers. The masking of both forms is still to be done before any caller is added.",
+      "evidence": "A search of the source directories for maskDbUrl finds only shared/maskDbUrl.ts and shared/test/maskDbUrl.spec.ts. ai-review-decisions.json d-1 answer is option (a).",
+      "status": "accepted"
     }
   ],
   "criteria": [
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "shared/maskDbUrl.ts:19-20 sets password to *** and returns toString(); test 'masks the password in the ticket example' asserts the exact output; Shared spec passed 14/14 in test-output.txt."
+      "evidence": "shared/maskDbUrl.ts:12-14 sets the password to *** and returns toString(); spec.ts:5-7 asserts the exact ticket output; Shared spec passed 14 tests in test-output.txt."
     },
     {
       "criterion": 2,
       "verdict": "met",
-      "evidence": "maskDbUrl.ts:18 returns the original string when password is empty; test 'returns %s unchanged when there is no password' compares with toBe for 4 URLs and passed."
+      "evidence": "maskDbUrl.ts:12 returns the original string when the password is empty; spec.ts:19-24 compares 4 URLs with toBe, including an uppercase one; passed."
     },
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "maskDbUrl.ts:15-16 returns the constant <invalid url> without using the input; test 'returns a placeholder for invalid input %j' covers 'not a url' and others, and passed."
+      "evidence": "maskDbUrl.ts:9-10 returns the constant <invalid url> without using the input; spec.ts:43-50 covers 'not a url' and others and checks the input is absent; passed."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "Only parsed.password is changed (line 19); tests compare username, hostname, port, pathname and search, and assert exact output with path and query; passed."
+      "evidence": "Only parsed.password is changed (maskDbUrl.ts:13); spec.ts:9-13 asserts exact output with path and query, spec.ts:32-41 compares user, host, port, path and query; passed."
     },
     {
       "criterion": 5,
@@ -40,12 +39,12 @@
     {
       "criterion": 6,
       "verdict": "met",
-      "evidence": "shared/test/maskDbUrl.spec.ts exists; test-output.txt shows it under Shared with 14 tests passed, and test-result.json has exit code 0."
+      "evidence": "shared/test/maskDbUrl.spec.ts is in the Shared project (vitest.config.js:45-46); test-output.txt line 253 shows 14 tests passed; test-result.json exit code 0."
     },
     {
       "criterion": 7,
       "verdict": "met",
-      "evidence": "changed-files.txt lists only shared/maskDbUrl.ts and shared/test/maskDbUrl.spec.ts."
+      "evidence": "changed-files.txt lists only shared/maskDbUrl.ts and shared/test/maskDbUrl.spec.ts; GET / on the running app returned 200 and the page renders (review-e2e-1.png)."
     }
   ],
   "factory": {

@@ -1,11 +1,11 @@
 # End to end, issue-108
 
-The helper has no callers, so no app request reaches it. The requests show the app still serves; the criteria are checked through the code, the changed-file list and the trusted test output.
+The app was running. `GET /` returned 200 and the home page renders (`review-e2e-1.png`). `maskDbUrl` has no caller, so no route reaches it: criteria 1 to 4 and 6 were checked against the code and the factory's trusted test output, not through the app.
 
-1. Pass. `GET /` 200, screenshot `review-e2e-1.png`; test "masks the password in the ticket example".
-2. Pass. `HEAD /` 200; test "returns %s unchanged when there is no password".
-3. Pass. `GET /doc/api` 200; test "returns a placeholder for invalid input %j".
-4. Pass. `HEAD /doc/curl` 200; test "keeps user, host, port, path and query".
-5. Pass. `HEAD /live` 200; no import in `shared/maskDbUrl.ts`, `package.json` unchanged.
-6. Pass. `HEAD /doc/tos` 200; `test-output.txt`, Shared project, 14 tests passed.
-7. Pass. `HEAD /favicon.ico` 200; `changed-files.txt` lists only two files under `shared/`.
+1. Masks the ticket example: pass (test output, Shared project).
+2. URL without a password unchanged: pass (test output).
+3. Invalid input gives `<invalid url>`: pass (test output).
+4. User, host, port, path and query kept: pass (test output).
+5. Built-ins only, no new dependency: pass (code and changed files).
+6. Spec exists and passes in `Shared`: pass (test output, 14 tests).
+7. No `worker/` or `frontend/` change: pass (changed files; `review-e2e-1.png`).
