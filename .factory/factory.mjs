@@ -30009,6 +30009,7 @@ var claudeCodeAdapter = {
       String(opts.maxBudgetUsd ?? 10)
     ];
     if (opts.model) args.push("--model", opts.model);
+    if (opts.reviewer) args.push("--debug-file", "/home/runner/work/_temp/fx-debug.txt");
     if (opts.local) args.push("--setting-sources", "project", "--strict-mcp-config");
     const env = { CLAUDE_CODE_DISABLE_CRON: "1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", ...API_WAIT_ENV };
     if (!opts.advisorEnabled) env["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"] = "1";
