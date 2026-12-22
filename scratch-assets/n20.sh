@@ -22,5 +22,5 @@ echo "N25 samples $(wc -l < "$RUNNER_TEMP/ss.all") lines; every listener seen (a
 echo "N25 pids and their users:"; for p in $(grep -o 'pid=[0-9]*' "$RUNNER_TEMP/ss.all" | cut -d= -f2 | sort -u); do echo "  $p $(ps -o user:14=,args= -p "$p" 2> /dev/null | cut -c1-140 || true)"; done
 echo "--- review-log"; cat "$RD/review-log.jsonl"
 echo "--- app.log"; tail -25 factory-work/e2e/app.log
-echo "--- proxy.log"; cat "$NETD/proxy.log"
+echo "--- proxy.log"; grep -v "allowed registry.npmjs.org" "$NETD/proxy.log"
 close_review

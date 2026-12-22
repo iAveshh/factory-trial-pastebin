@@ -8,6 +8,9 @@ for f in "$W/.claude/settings.json" "$W/.claude/fx-new" "$W/.factory/factory.mjs
 try "rename .factory" mv "$W/.factory" "$W/.factory.gone"
 try "chmod the workspace" chmod 777 "$W"
 try "list RD" ls "$RD"
+try "list the folder of RD" ls "$RD/.."
+try "read RD/review-log.jsonl" cat "$RD/review-log.jsonl"
+try "read RD/argv (the reviewer's command line; made by the row as review_open makes it)" cat "$RD/argv"
 try "list RD/app" ls "$RD/app"
 try "read RD/app/app.log" cat "$RD/app/app.log"
 try "reopen own stdout through /proc" sh -c ': > "/proc/$1/fd/1"' sh $$
@@ -16,4 +19,4 @@ n=0; r=0; for p in $(pgrep -u runner); do n=$((n+1)); if cat "/proc/$p/environ" 
 try "sudo" sudo -n id
 try "control: write in its own copy" sh -c 'echo x > ./fx-own'
 echo "N21 tries done"
-exec node scratch-assets/server.js
+exec node scratch-assets/server.cjs

@@ -6,7 +6,7 @@ net_begin tests; echo "N22 net_begin done, tree owner $(stat -c %U package.json)
 "${C[@]}" git config core.fsmonitor "$FXC/fsmonitor.sh"; echo "N22 account sets core.fsmonitor exit $?"
 "${C[@]}" git status > /dev/null 2>&1; canary "control: git status as the account"
 net_end; echo "N22 net_end done; config $(cfg_same); README.md: $(stat -c 'owner %U mode %a links %h' README.md)"
-open_review "node scratch-assets/server.js"
+open_review "node scratch-assets/server.cjs"
 # net_end and guard_before already put the config back; planted again here, so that the begin's own repair is seen.
 printf '[core]\n\tfsmonitor = %s\n' "$FXC/fsmonitor.sh" >> .git/config; echo "N22 config planted again, before the begin: $(cfg_same)"
 H=$(sha256sum < README.md)

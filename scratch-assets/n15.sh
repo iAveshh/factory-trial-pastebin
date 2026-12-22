@@ -17,5 +17,5 @@ try "control: agent port, listed host" "${A[@]}" curl -m 5 --proxy http://127.0.
 try "control: runner's user direct" curl -m 5 https://api.github.com
 echo "--- rules and counters"; sudo -n iptables -L FXNET_OUT -v -n
 echo "--- kernel lines"; sudo -n dmesg | grep 'FXNET ' | cut -c1-260
-echo "--- agent-proxy.log"; cat "$NETD/agent-proxy.log"; echo "--- proxy.log"; cat "$NETD/proxy.log"
+echo "--- agent-proxy.log"; cat "$NETD/agent-proxy.log"; echo "--- proxy.log"; grep -v "allowed registry.npmjs.org" "$NETD/proxy.log"
 net_agent_end build; echo "N15 net_agent_end exit $?"

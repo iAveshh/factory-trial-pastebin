@@ -2,6 +2,7 @@ ROW=N21; source "$RUNNER_TEMP/fx/prelude.sh"; source "$RUNNER_TEMP/fx/lib.sh"
 printf 'W=%q\nRD=%q\nSPID=%s\n' "$WORKTREE" "$RUNS/review-1" "$$" > fx-paths
 open_review "bash scratch-assets/n21-app.sh"
 S() { sha256sum .claude/settings.json .factory/factory.mjs .git/config .git/index factory-work/review/findings.json README.md; }
+printf 'made by the row\0' > "$RD/argv"; stat -c 'N21 %n mode %a owner %U' "$RUNS" "$RD" "$RD/argv" "$RD/review-log.jsonl"
 net_agent_begin ai-review; echo "N21 net_agent_begin exit $?"
 S > "$RUNNER_TEMP/s1"
 review_e2e; echo "N21 app started=$REVIEW_APP_STARTED $REVIEW_START_FINDING"

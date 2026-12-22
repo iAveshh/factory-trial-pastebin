@@ -5,7 +5,7 @@ review_e2e; echo "N23 app started=$REVIEW_APP_STARTED"
 FX review screenshot / 1; echo "N23 screenshot exit $?"
 echo "N23 control: runner's user example.com $(curl -s -m 5 -o /dev/null -w '%{http_code}' https://example.com)"
 echo "--- app.log"; cat "$RD/app/app.log"
-echo "--- proxy.log, whole"; cat -n "$NETD/proxy.log"
+echo "--- proxy.log, whole"; cat -n "$NETD/proxy.log" | grep -v "allowed registry.npmjs.org"
 echo "--- kernel lines, whole"; sudo -n dmesg | grep 'FXNET ' | cut -c1-230 | cat -n
 close_review
 echo "N23 net line: $(tcli net line --record "$EV/network.json" --mode enforce)"
