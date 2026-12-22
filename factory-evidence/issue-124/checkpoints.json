@@ -39,16 +39,22 @@
     "at": "2026-12-22T06:11:44.073Z"
   },
   {
-    "id": "pre-deploy",
+    "id": "pre-done",
     "source": "advisor",
     "summary": "",
-    "at": "2026-12-22T06:11:58.572Z",
+    "at": "2026-12-22T07:11:57.855Z",
     "advisorError": "no advisor tool in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: code matches the spec design, criteria 1-8 are tested, 355 of 355 tests and the lint and type checks passed on the current code, review and security review have no open findings. Minor, not blocking: no separate test for 59999.9.",
+    "at": "2026-12-22T07:12:22.237Z"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: evidence is complete and the deploy risk is negligible: a new pure function with no callers, no data, configuration or dependency change; reverting the pull request rolls it back.",
-    "at": "2026-12-22T06:11:59.151Z"
+    "summary": "APPROVE: a pure function with no imports or callers and no data, configuration or dependency change; reverting the pull request rolls it back. The workflow's test run on the final commit must pass before deploy.",
+    "at": "2026-12-22T07:12:31.135Z"
   }
 ]

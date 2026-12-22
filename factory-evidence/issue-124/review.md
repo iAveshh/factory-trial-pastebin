@@ -1,11 +1,11 @@
 # Review of issue-124
 
-Reviewed by reading the diff against the base branch: shared/formatDuration.ts and shared/test/formatDuration.spec.ts. The recorded run of the test and check commands exited 0 (41 test files, 355 tests, 17 of them for formatDuration).
+Reviewed by reading the change (shared/formatDuration.ts and shared/test/formatDuration.spec.ts) and the later commit that added a doc comment. On the current code, "npm run test:factory" passed (41 test files, 355 tests) and "npm run check:factory" (eslint and type check) passed.
 
 ## Spec compliance
 
 - Criteria 1 to 8: each has matching cases in shared/test/formatDuration.spec.ts.
-- Criterion 9: the change adds only the two files above; no package manifest, lockfile, worker or frontend change.
+- Criterion 9: the change holds only the two files above; no package manifest, lockfile, worker or frontend change.
 
 ## Correctness and quality
 
@@ -16,4 +16,6 @@ Reviewed by reading the diff against the base branch: shared/formatDuration.ts a
 
 ## Findings
 
-None.
+- Low, fixed and committed: the doc comment said seconds have "one decimal", but 2000 prints as 2s. It now says "at most one decimal".
+
+No open findings.
