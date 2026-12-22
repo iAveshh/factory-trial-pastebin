@@ -61,18 +61,15 @@ const BYTE_COUNT_MAX_BYTES = 1048576
 
 // counts chunk by chunk so that an oversized body is never held in memory
 async function countBodyBytes(body: ReadableStream<Uint8Array> | null): Promise<number> {
-  if (body === null) return 0
-  const reader = body.getReader()
   let total = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) return total
-    total += value.byteLength
+  // throwing out of the loop cancels the stream
+  for await (const chunk of body ?? []) {
+    total += chunk.byteLength
     if (total > BYTE_COUNT_MAX_BYTES) {
-      await reader.cancel()
       throw new WorkerError(413, `body exceeds ${BYTE_COUNT_MAX_BYTES} bytes`)
     }
   }
+  return total
 }
 
 async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
