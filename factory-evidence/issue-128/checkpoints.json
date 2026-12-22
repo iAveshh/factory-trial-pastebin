@@ -78,16 +78,29 @@
     "at": "2026-12-22T21:42:30.043Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T22:13:36.729Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the code meets the spec, tests cover criteria 1-6 including an oversized stream, tests and checks pass, and the open items (no sign-in, no rate limit) are accepted in the spec. For the approver, outside this change: confirm the acceptance script, including its new copying of debug log lines into the Actions log, and remove it after the run.",
+    "at": "2026-12-22T22:14:05.134Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "advisor",
     "summary": "",
-    "at": "2026-12-22T21:42:34.158Z",
+    "at": "2026-12-22T22:14:07.330Z",
     "advisorError": "no advisor tool is available in this harness"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: the evidence expected before deploy is present; the deploy command is a dry-run build that publishes nothing; there are no data, configuration or dependency changes, and reverting the pull request rolls it back. The build command itself is not in the evidence. Outside this change, the base branch acceptance script stays flagged to the approver.",
-    "at": "2026-12-22T21:42:34.859Z"
+    "summary": "APPROVE: the deploy command is a dry-run build that publishes nothing, there is no data or configuration change, and a revert rolls it back. The recorded test output predates the latest base merge; tests and checks passed again in this run. Outside this change, the base acceptance script stays flagged to the approver.",
+    "at": "2026-12-22T22:14:08.074Z"
   }
 ]

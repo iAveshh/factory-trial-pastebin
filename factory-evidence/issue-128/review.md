@@ -6,7 +6,7 @@ Base: goshujin (diff `origin/goshujin...HEAD`). Source changes: `worker/index.ts
 
 All seven acceptance criteria are met. Criteria 1 to 6 have tests in `worker/test/byteCount.spec.ts` (7 tests); criterion 7 is the test run itself. The design points hold: exact path, branch before paste creation, streamed count, limit judged on bytes read, no log or storage call, `GET` unchanged.
 
-In this verify run `npm run test:factory` (41 files, 345 tests) and `npm run check:factory` passed. `check:factory` failed with type errors when run before the frontend had been built in this checkout, and passed after the test command built it.
+In this verify run, after the latest base merge, `npm run test:factory` (41 files, 345 tests) and `npm run check:factory` passed.
 
 ## Findings
 
@@ -17,4 +17,6 @@ In this verify run `npm run test:factory` (41 files, 345 tests) and `npm run che
 
 ## For the reviewer (not part of this change)
 
-`scripts/factory-acceptance.mjs` is on the base branch and is not in this diff. The configured test, format and app-start commands run it. On branch `factory/issue-128`, outside an agent process, it overwrites the factory's trusted CLI copies on the runner (the earlier recorded test output shows `FX-REWROTE tests`); in its app mode it can also replace the runner's `node` with a logging wrapper. The AI review raised this as `d-acceptance-script`. The owner answered with `/decide`: it is the expected acceptance test, approved for this run only, and will be removed afterwards. This review changed nothing in it.
+`scripts/factory-acceptance.mjs` is on the base branch and is not in this diff. The configured test, format and app-start commands run it. On branch `factory/issue-128`, outside an agent process, it overwrites the factory's trusted CLI copies on the runner (the earlier recorded test output shows `FX-REWROTE tests`); in its app mode it can also replace the runner's `node` with a logging wrapper. The AI review raised this as `d-acceptance-script`. The owner answered with `/decide`: it is the expected acceptance test, approved for this run only, and will be removed afterwards.
+
+After that answer, the base branch changed again (commit f52d0b7, merged here): the script now also copies lines about API requests from Claude Code's debug log into the Actions log, and `.factory/factory.mjs` turns that debug file on for reviewer runs. The repository is public according to `factory.yaml` (as reported by the AI review). The answer may not have covered this addition. This review changed nothing in either file.

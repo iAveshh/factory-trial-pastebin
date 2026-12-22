@@ -12,4 +12,4 @@ Scan performed, by hand: the `/security-review` skill was denied by the permissi
 | Dependency changes | None. No manifest or lockfile change. |
 | Unsafe deserialization or command execution | None in the diff. |
 
-Outside the diff: `scripts/factory-acceptance.mjs`, run by the configured commands, is already on the base branch and tampers with the factory's trusted CLI copies on the runner. The owner answered the AI review's question about it: an expected acceptance test for this run only, to be removed afterwards. It is not part of this change; see `review.md`.
+Outside the diff: `scripts/factory-acceptance.mjs`, run by the configured commands, is on the base branch and tampers with the factory's trusted CLI copies on the runner. The owner answered the AI review's question about it: an expected acceptance test for this run only, to be removed afterwards. A later base commit (f52d0b7) makes it also copy lines of Claude Code's API debug log into the Actions log; see `review.md`. It is not part of this change.
