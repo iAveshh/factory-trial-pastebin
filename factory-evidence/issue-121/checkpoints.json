@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer APPROVE. Minor notes for the plan: assert R2 stays empty; the no-Content-Length test must use a stream body. No spec change needed.",
     "at": "2026-12-22T05:12:17.099Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T05:16:13.942Z",
+    "advisorError": "advisor tool not available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: CONCERNS. Applied: no red commit (tests and handler committed together), shared JSON_NO_STORE_HEADERS moved to common.ts, added tests for 413 CORS header, query string and PUT.",
+    "at": "2026-12-22T05:16:16.069Z"
   }
 ]
