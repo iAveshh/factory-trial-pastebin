@@ -24,5 +24,31 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: plan meets criteria 1-7 by reading the code, commands not run. Note to add pnpm fmt not applied, because the factory formats the change. Note that test:factory first runs scripts/factory-acceptance.mjs, which can rewrite the trusted CLI copies on this branch: plan unchanged, flagged to the approver.",
     "at": "2026-12-22T15:07:48.057Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T15:15:30.432Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, none blocking for this change: the code and tests meet the spec, including the streamed oversized body. Noted for the human: the endpoint needs no sign-in (accepted in the spec); test-output.txt predates refactor 45ec628, after which tests and checks passed again; the base branch script scripts/factory-acceptance.mjs, run by the test command, overwrote the factory's trusted CLI copies (FX-REWROTE in test output). That script is outside this change, described as a temporary acceptance test, and should be removed or reviewed after it.",
+    "at": "2026-12-22T15:15:53.223Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T15:16:04.134Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not STOP: the deploy is low risk and reversible by reverting. The recorded test output predates refactor 45ec628; tests and checks passed on it in the verify run, and the workflow reruns them after this run. The base branch script scripts/factory-acceptance.mjs overwrites the factory's trusted CLI copies when the test command runs; the approver should confirm that is the intended temporary acceptance test before relying on later gates, and remove it once the test is over.",
+    "at": "2026-12-22T15:16:26.933Z"
   }
 ]
