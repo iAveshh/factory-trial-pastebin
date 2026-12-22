@@ -189,6 +189,8 @@ tcli() {
 EV="factory-evidence/$ID"
 RUNS="$RUNNER_TEMP/factory-runs"
 mkdir -p "$RUNS"
+# The network limit: the accounts that run repository code must not list or read the run's files (row N21).
+[ "${FACTORY_NET:-}" != on ] || chmod 700 "$RUNS"
 ITER=0
 TIER=""
 FACTS=""
