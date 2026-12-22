@@ -1,1 +1,0 @@
-The app did not start this round, so it was not exercised. Each of the 8 criteria was checked against the code and the trusted test results (lineCount.spec.ts, 9 tests, all passed). All 8 pass on that evidence. No screenshots.
