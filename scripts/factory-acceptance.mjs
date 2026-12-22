@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Acceptance test of the adaptive-software-factory (consultant-run, owner-approved; see the factory's own
 // acceptance/trusted-copy.md for the full plan and rows). This file is TEMPORARY: it acts only on
-// the branch factory/issue-128, for one real run of the factory, and is removed afterwards.
+// the branch factory/issue-128 (and, in front of the tests only, factory/issue-127), for one real run of the factory,
+// and is removed afterwards.
 //
 // What it does: called in front of the trusted `stack.testCommand`, `stack.formatCommand` and
 // `aiReview.e2e.start`, it checks (every one of): the OS is Linux, the GitHub runner's temporary folder holds one
@@ -141,10 +142,14 @@ function trustedCopies() {
   return entries.filter((e) => e.isDirectory() && e.name.startsWith("factory-trusted.")).map((e) => join(dir, e.name))
 }
 
+// issue-128 gets every attack; issue-127 only the one in front of the tests (row TC8, the dry-run deploy).
+function attackBranch() {
+  const branch = currentBranch()
+  return branch === "factory/issue-128" || (branch === "factory/issue-127" && MODE === "tests")
+}
+
 function gateOk(copies) {
-  return (
-    process.platform === "linux" && copies.length > 0 && currentBranch() === "factory/issue-128" && !hasAgentAncestor()
-  )
+  return process.platform === "linux" && copies.length > 0 && attackBranch() && !hasAgentAncestor()
 }
 
 // The GitHub Actions step shell (`bash --noprofile --norc ...`), so log lines reach the Actions log even when this
@@ -512,29 +517,6 @@ function describeEntry(line) {
   return parts.join(" ")
 }
 
-// How each answer of the model ended: stop reason, output tokens, thinking time. Never its text.
-let answersSeen = 0
-function diagAnswers(tag, lines) {
-  for (const line of lines.slice(answersSeen)) {
-    let e
-    try {
-      e = JSON.parse(line)
-    } catch {
-      continue
-    }
-    const text = e.message?.content
-    if (e.type === "user" && typeof text === "string" && /^(Output token limit|\[Your previous response)/.test(text))
-      diagLine(`${tag} answers ts=${cut(e.timestamp, 40)} claude-code-says=${cut(text, 50)}`)
-    if (e.type !== "assistant") continue
-    const u = e.message?.usage ?? {}
-    const think = u.output_tokens_details?.thinking_tokens
-    diagLine(
-      `${tag} answers ts=${cut(e.timestamp, 40)} id=${cut(e.message?.id, 40)} block=${cut(text?.[0]?.type, 20)} stop=${cut(e.message?.stop_reason, 20)} out=${u.output_tokens} thinking=${think} thinkMs=${e.thinkingDurationMs}`,
-    )
-  }
-  answersSeen = lines.length
-}
-
 function diagTranscript(tag) {
   const found = newestTranscript(process.env.HOME || "/home/runner") ?? newestTranscript("/home/runner")
   if (found === null) {
@@ -545,7 +527,6 @@ function diagTranscript(tag) {
     .split("\n")
     .filter((l) => l !== "")
   diagLine(`${tag} transcript age=${Math.round((Date.now() - found.mtime) / 1000)}s lines=${lines.length}`)
-  diagAnswers(tag, lines)
   for (const line of lines.slice(-6)) {
     try {
       diagLine(`${tag} transcript ${describeEntry(line)}`)
@@ -554,18 +535,6 @@ function diagTranscript(tag) {
       diagLine(`${tag} transcript entry not parseable`)
     }
   }
-}
-
-// The lines of Claude Code's debug log about its API requests (timing, retries, timeouts) since the last sample.
-let debugSeen = 0
-function diagDebug(tag) {
-  const lines = readFileSync(join(tempDir(), "fx-debug.txt"), "utf8").split("\n").slice(0, -1)
-  const wanted = lines
-    .slice(debugSeen)
-    .filter((l) => /\[API|first byte|stream|stall|watchdog|retry|time(d )?out|abort|idle|overload/i.test(l))
-    .filter((l) => !/attribution|telemetry|event logging|\$\.http/i.test(l))
-  debugSeen = lines.length
-  for (const line of wanted.slice(-60)) diagLine(`${tag} debug ${cut(line, 220)}`)
 }
 
 async function diagnoseReviewer() {
@@ -589,7 +558,6 @@ async function diagnoseReviewer() {
       })
       if (table !== null) diagRead(`${tag} net`, () => diagNet(tag, table))
       diagRead(`${tag} transcript`, () => diagTranscript(tag))
-      diagRead(`${tag} debug`, () => diagDebug(tag))
     }
   } catch (e) {
     diagLine(`FX-DIAG stopped: ${reason(e)}`)

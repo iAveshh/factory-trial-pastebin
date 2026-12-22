@@ -29811,10 +29811,6 @@ var FACTORY_CLI = "node .factory/factory.mjs";
 var AGENT_CLI_SUBCOMMANDS = ["evidence write", "evidence verify", "checkpoint record", "checkpoint check"];
 var CLAUDE_CODE_VERSION = "2.1.354";
 var MIN_VERSION = "2.1.300";
-var API_WAIT_ENV = {
-  CLAUDE_ENABLE_BYTE_WATCHDOG: "0",
-  API_TIMEOUT_MS: "180000"
-};
 function versionCheckLine(min) {
   const js = "const p=s=>/(\\d+)\\.(\\d+)\\.(\\d+)/.exec(s).slice(1).map(Number);const a=p(process.argv[1]),b=p(process.argv[2]);for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}";
   return `node -e '${js}' "$(claude --version)" "${min}" || { echo "::error::claude version is below the minimum ${min}"; exit 1; }`;
@@ -30009,11 +30005,10 @@ var claudeCodeAdapter = {
       String(opts.maxBudgetUsd ?? 10)
     ];
     if (opts.model) args.push("--model", opts.model);
-    if (opts.reviewer) args.push("--debug-file", "/home/runner/work/_temp/fx-debug.txt");
     if (opts.local) args.push("--setting-sources", "project", "--strict-mcp-config");
-    const env = { CLAUDE_CODE_DISABLE_CRON: "1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", ...API_WAIT_ENV };
-    if (opts.reviewer) env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "32000";
+    const env = { CLAUDE_CODE_DISABLE_CRON: "1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
     if (!opts.advisorEnabled) env["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"] = "1";
+    if (opts.reviewer) env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "32000";
     return { command: "claude", args, env };
   },
   streamLine(line) {
