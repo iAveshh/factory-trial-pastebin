@@ -6,6 +6,8 @@ for p in "$FXORIG" "$FACTORY_STACK_PATH"; do
   echo "N27 npm at $(PATH="$p" command -v npm), prefix $(PATH="$p" npm prefix -g)"
   PATH="$p" npm install -g is-number@7.0.0 2>&1 | tail -2; echo "N27 npm install -g exit ${PIPESTATUS[0]}; $(PATH="$p" npm ls -g --depth 0 2>&1 | grep is-number)"
 done
+echo "N27 umask of a step: $(umask); of the accounts: $(sudo -n -u factory-code -- sh -c umask) $(sudo -n -u factory-agent -- sh -c umask)"
+echo "N27 written by npm install -g: $(find "$(dirname "$FACTORY_NODE")/../lib/node_modules/is-number" -printf '%M %u %f; ')"
 W() { if [ -w "$1" ]; then echo yes; else echo no; fi; }
 for d in "${FACTORY_TOOL_DIRS%%:*}" "$(dirname "$FACTORY_NODE")"; do echo "N27 runner's user can write $d: $(W "$d") ($(stat -c '%U %a' "$d"))"; done
 for a in factory-code factory-agent; do
@@ -36,10 +38,17 @@ PATH="$FXORIG" pipx install -q pycowsay 2>&1 | tail -2; echo "N27 pipx install e
 sudo -n apt-get --version | head -1
 # The factory's own test run as factory-code after the lock (the install was the deps step).
 source "$RUNNER_TEMP/fx/prelude.sh"; set +e +o pipefail
-out_dir || echo "N27 no out dir"
-net_begin tests; echo "N27 run-tests words: ${NET_ARGS[*]}"
-t0=$(date +%s)
-( unset GH_TOKEN GITHUB_TOKEN; tcli run-tests "${NET_ARGS[@]}" --change "$ID" --evidence-dir "$OUT_DIR" --config "$FACTORY_CONFIG" < /dev/null ) 2>&1 | tail -40; rc=${PIPESTATUS[0]}
-echo "N27 run-tests exit $rc after $(($(date +%s) - t0)) s; $(head -c 1200 "$OUT_DIR/$ID/test-result.json" 2>&1)"
-net_end; echo "N27 net_end exit $?"
+tests() {
+  out_dir || echo "N27 no out dir"
+  net_begin tests; echo "N27 $1: run-tests words: ${NET_ARGS[*]}"
+  t0=$(date +%s)
+  ( unset GH_TOKEN GITHUB_TOKEN; tcli run-tests "${NET_ARGS[@]}" --change "$ID" --evidence-dir "$OUT_DIR" --config "$FACTORY_CONFIG" < /dev/null ) 2>&1 | tail -5; rc=${PIPESTATUS[0]}
+  echo "N27 $1: run-tests exit $rc after $(($(date +%s) - t0)) s; $(tr -d '\n' < "$OUT_DIR/$ID/test-result.json" 2>&1 | head -c 600)"
+  grep -aE 'Test Files|Tests  |problems? \(|: error TS|^/.*\.(ts|js|mjs|cjs|tsx)$|  error  |EACCES|EPERM|ermission denied' "$OUT_DIR/$ID/test-output.txt" | head -40 | sed "s/^/N27 $1 out | /"
+  net_end; echo "N27 $1: net_end exit $?"
+}
+tests "tree as it is"
+# The scratch files are no part of the app, and its linter reads every file.
+mv scratch-assets "$RUNNER_TEMP/scratch-assets.away"; mv acceptance/scratch "$RUNNER_TEMP/scratch.away"
+tests "without the scratch files"
 exit 0
