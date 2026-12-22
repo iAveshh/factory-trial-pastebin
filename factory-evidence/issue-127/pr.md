@@ -10,7 +10,7 @@ The worker now answers POST /api/word-count with {"words": n} for the raw reques
 
 ## How verified
 
-The test command and the build command (lint and type check) exited 0: 41 test files and 349 tests passed, including the 11 tests in worker/test/wordCount.spec.ts. The diff was also reviewed for code quality and security, with no blocking finding. No request was sent to a deployed worker, and CPU time for a 1 MiB body on the platform was not measured.
+After the base branch was merged in, the test command and the build command (lint and type check) were run again and succeeded: 41 test files and 349 tests passed, including the 11 tests in worker/test/wordCount.spec.ts. The diff was also reviewed for code quality and security, with no blocking finding. In this verification no request was sent to a deployed worker, and CPU time for a 1 MiB body on the platform was not measured.
 
 - AC1: worker/test/wordCount.spec.ts, "counts words and answers no-store JSON with CORS" - passed
 - AC2: worker/test/wordCount.spec.ts, "ignores leading, repeated and trailing separators" - passed

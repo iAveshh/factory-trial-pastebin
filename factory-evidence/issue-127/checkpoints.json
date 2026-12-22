@@ -39,9 +39,22 @@
     "at": "2026-12-22T15:11:27.285Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T23:12:24.169Z",
+    "advisorError": "No advisor tool is available in this harness."
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: after the goshujin merge the code matches the spec, review.md and security.md report no blocking finding, tests (349) and check:factory passed when rerun by the verifying agent. For the human reviewer: endpoint has no sign-in or rate limit (accepted in spec) and CPU time for a 1 MiB body is unmeasured.",
+    "at": "2026-12-22T23:12:51.377Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "CONCERNS, not STOP: nothing is irreversible, no stored data or migration, rollback is redeploying the previous commit. Accepted risks for the approver: the deploy opens an endpoint with no sign-in or rate limit that scans up to 1 MiB per request, and its CPU time on the platform is unmeasured. The evidence gap it named (pre-done) is now recorded and evidence verify passed.",
-    "at": "2026-12-22T15:11:30.143Z"
+    "summary": "APPROVE: no data, migration, dependency or binding change; rollback is a revert. For the approver: deploy.json is from before the goshujin merge, and the deploy command it records is a wrangler dry run, so it shows nothing about a deployed worker.",
+    "at": "2026-12-22T23:12:55.724Z"
   }
 ]
