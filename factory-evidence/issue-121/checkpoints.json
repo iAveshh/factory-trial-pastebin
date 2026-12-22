@@ -24,5 +24,24 @@
     "source": "reviewer-subagent",
     "summary": "Reviewer: CONCERNS. Applied: no red commit (tests and handler committed together), shared JSON_NO_STORE_HEADERS moved to common.ts, added tests for 413 CORS header, query string and PUT.",
     "at": "2026-12-22T05:16:16.069Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T05:29:38.296Z",
+    "advisorError": "no advisor tool available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: matches spec, limit enforced by header and stream, all acceptance criteria tested, tests and checks pass, no open review or security findings.",
+    "at": "2026-12-22T05:29:52.912Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete, stateless low-risk change, easy rollback by revert; only caveat is the reserved path /api/line-count.",
+    "at": "2026-12-22T05:30:16.334Z"
   }
 ]
