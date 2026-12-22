@@ -16,6 +16,7 @@ test("counts lines", async () => {
     ["", 0],
     ["a\r\nb\r\n", 2],
     ["\n", 1],
+    ["\n\n", 2],
     ["é\n日本\n", 2],
   ]
   for (const [body, lines] of cases) {
