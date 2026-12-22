@@ -65,16 +65,29 @@
     "at": "2026-12-22T19:46:31.363Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T21:42:01.426Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the change meets the spec, tests cover criteria 1-6, the test and check commands pass, and there are no blocking findings. Accepted in the spec: no sign-in, no rate limit. For the approver, outside this change: scripts/factory-acceptance.mjs acted on the recorded test run; the owner answered that it is an expected acceptance test for this run only, to be removed afterwards.",
+    "at": "2026-12-22T21:42:30.043Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "advisor",
     "summary": "",
-    "at": "2026-12-22T19:46:33.798Z",
+    "at": "2026-12-22T21:42:34.158Z",
     "advisorError": "no advisor tool is available in this harness"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: the evidence expected before deploy is present; the change has no data, configuration or dependency changes and reverting the pull request rolls it back; the configured deploy command is a dry run. Outside this change, the base branch acceptance script stays flagged to the approver.",
-    "at": "2026-12-22T19:46:34.366Z"
+    "summary": "APPROVE: the evidence expected before deploy is present; the deploy command is a dry-run build that publishes nothing; there are no data, configuration or dependency changes, and reverting the pull request rolls it back. The build command itself is not in the evidence. Outside this change, the base branch acceptance script stays flagged to the approver.",
+    "at": "2026-12-22T21:42:34.859Z"
   }
 ]

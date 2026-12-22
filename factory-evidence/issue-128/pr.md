@@ -13,7 +13,7 @@ People who script against the pastebin want to know how many bytes a text has be
 
 ## How verified
 
-`npm run test:factory` (41 files, 345 tests) and `npm run check:factory` passed in the verify run. A code review found nothing. A simplification review led to one change to the counting loop. The security review was done by hand because the security review skill was not permitted. The endpoint was not tried against a deployed worker.
+`npm run test:factory` (41 files, 345 tests) and `npm run check:factory` passed in the verify run. A code review found nothing. A simplification review led to one change to the counting loop. The security review was done by hand because the security review skill was not permitted. The verify run did not try the endpoint against a deployed worker.
 
 - AC1: worker/test/byteCount.spec.ts "POST /api/byte-count counts an ASCII body" - passed
 - AC2: worker/test/byteCount.spec.ts "POST /api/byte-count counts bytes, not characters" - passed
@@ -23,7 +23,7 @@ People who script against the pastebin want to know how many bytes a text has be
 - AC6: worker/test/byteCount.spec.ts "GET /api/byte-count does not return a byte count" - passed
 - AC7: npm run test:factory, including the tests above - passed
 
-For the approver: the test command also runs `scripts/factory-acceptance.mjs`, which is already on the base branch and is not part of this change. It describes itself as a temporary acceptance test of the factory. It overwrites the factory's trusted CLI copies on the runner, and in another mode can replace the runner's `node` with a wrapper. Please confirm it is expected, and remove it once that test is over.
+For the approver: the configured commands also run `scripts/factory-acceptance.mjs`, which is already on the base branch and is not part of this change. It overwrites the factory's trusted CLI copies on the runner, and in another mode can replace the runner's `node` with a wrapper. The owner has answered that it is an expected acceptance test for this run only. It should be removed afterwards.
 
 ## Risk and rollback
 

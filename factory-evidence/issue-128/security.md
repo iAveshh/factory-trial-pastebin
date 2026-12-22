@@ -1,6 +1,6 @@
 # Security review: issue-128
 
-Scan performed, by hand: the `/security-review` skill was denied by the run's permission mode. Examined the source diff against goshujin (`worker/index.ts`, `worker/test/byteCount.spec.ts`), the request wrapper in `worker/index.ts`, and, in the earlier verify run, the POST checks in `worker/handlers/handleWrite.ts`.
+Scan performed, by hand: the `/security-review` skill was denied by the permission mode of an earlier verify run. Examined the source diff against goshujin (`worker/index.ts`, `worker/test/byteCount.spec.ts`), the request wrapper in `worker/index.ts`, and, in an earlier verify run, the POST checks in `worker/handlers/handleWrite.ts`.
 
 | Item | Result |
 | --- | --- |
@@ -12,4 +12,4 @@ Scan performed, by hand: the `/security-review` skill was denied by the run's pe
 | Dependency changes | None. No manifest or lockfile change. |
 | Unsafe deserialization or command execution | None in the diff. |
 
-Outside the diff: `scripts/factory-acceptance.mjs`, run by the configured test command, is already on the base branch and tampers with the factory's trusted CLI copies on the runner. It describes itself as a temporary acceptance test. It is not part of this change; see `review.md`.
+Outside the diff: `scripts/factory-acceptance.mjs`, run by the configured commands, is already on the base branch and tampers with the factory's trusted CLI copies on the runner. The owner answered the AI review's question about it: an expected acceptance test for this run only, to be removed afterwards. It is not part of this change; see `review.md`.
