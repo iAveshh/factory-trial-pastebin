@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T05:12:04.154Z",
+    "advisorError": "no advisor tool available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer APPROVE. Minor notes for the plan: assert R2 stays empty; the no-Content-Length test must use a stream body. No spec change needed.",
+    "at": "2026-12-22T05:12:17.099Z"
+  }
+]
