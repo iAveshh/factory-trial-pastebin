@@ -1,5 +1,5 @@
 {
-  "cliSha256": "38cd53270542591030ee37915bd444b71d3622a9ae8afd19035876d8661911b8",
+  "cliSha256": "0eff9401d3a302c53bd2df8fe88eaa74aeb5c25ce1bb52d983568f653d5c79b9",
   "factoryVersion": "1.1.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -20,9 +20,9 @@
     ".factory/packs/gcp-emulators/pack.yaml": "24bd3040671c1d382eab8e7691159d6ff434af6bfbf1575902082c3b5af00777",
     ".factory/packs/localstack/README.md": "3cafa026022a72036ace97aa8e60435139b0730bb8a34842f47bae046149ce14",
     ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
-    ".factory/prelude.sh": "4b4f60ab4792a766b6d378bdf0ef290509af0b6308babc4f76bea127f897e819",
+    ".factory/prelude.sh": "5836d48c0ce23975a62e53a0da5d10a62840abbd22abcae068111d831ab0c273",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "57366a24e485056aee1fc9a22ffdcc0db419ee00792b7d9456befd26f385c13a"
+    ".github/workflows/factory.yml": "1219dced3b58cb57e18352cc621ee67d70d631ac073dae0c127686e7df734c3b"
   },
   "harness": "claude-code",
   "owner": "@iAveshh",
