@@ -74,3 +74,44 @@ test("GET /api/word-count answers 404 and no word count", async () => {
   expect(resp.status).toStrictEqual(404)
   expect(await resp.text()).not.toContain('"words"')
 })
+
+describe("POST /api/word-count size limit", () => {
+  const MAX = 1048576
+  const TOO_LARGE = `Error 413: text is too large (max ${MAX} bytes)\n`
+
+  test("accepts exactly 1048576 bytes", async () => {
+    await expectWords("a".repeat(MAX), 1)
+    await expectWords(streamOf(["a".repeat(MAX - 1), "b"]), 1)
+  })
+
+  test("refuses 1048577 bytes", async () => {
+    const resp = await post("a".repeat(MAX + 1))
+    expect(resp.status).toStrictEqual(413)
+    expect(await resp.text()).toStrictEqual(TOO_LARGE)
+    expect(resp.headers.get("Access-Control-Allow-Origin")).toStrictEqual("*")
+  })
+
+  test("refuses a streamed body with no declared length", async () => {
+    const ctx = createExecutionContext()
+    const req = new Request(URL_WORD_COUNT, { method: "POST", body: streamOf(["a".repeat(MAX), "b"]) })
+    expect(req.headers.get("Content-Length")).toBeNull()
+    const resp = await workerFetch(ctx, req)
+    expect(resp.status).toStrictEqual(413)
+    expect(await resp.text()).toStrictEqual(TOO_LARGE)
+  })
+
+  test("stops reading once the limit is passed", async () => {
+    const chunk = new Uint8Array(65536).fill(0x61)
+    let pulled = 0
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled === 64) return controller.close()
+        pulled++
+        controller.enqueue(chunk.slice())
+      },
+    })
+    const resp = await post(body)
+    expect(resp.status).toStrictEqual(413)
+    expect(pulled).toBeLessThan(32)
+  })
+})
