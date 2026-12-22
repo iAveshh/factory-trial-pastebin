@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T14:57:38.912Z",
+    "advisorError": "no advisor tool is available in this run"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "Reviewer: APPROVE. Non-blocking points applied to the acceptance criteria: a POST with no body counts 0, a word split across streamed chunks counts once, and an oversized streamed body with no declared length gets 413.",
+    "at": "2026-12-22T14:58:02.811Z"
+  }
+]
