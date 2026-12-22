@@ -106,3 +106,16 @@ jobs:
         if: matrix.row == 'n27'
         shell: env -u BASH_ENV -u ENV bash --noprofile --norc -eo pipefail {0}
         run: echo "N27 later step ran; env is $(type -P env), bash is $(type -P bash)"
+  acl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: default ACLs of the image (N27)
+        run: |
+          umask
+          d="$(ls -d /opt/hostedtoolcache/node/*/x64/lib/node_modules | head -1)"
+          for p in "$d" /opt/hostedtoolcache /opt/pipx_bin /usr/local/bin /usr/share/dotnet; do echo "N27A $p: $(getfacl -cp "$p" | tr '\n' ' ')"; done
+          mkdir "$d/fx"; touch "$d/fx/f"; echo "N27A made in it: $(stat -c '%A' "$d/fx" "$d/fx/f" | tr '\n' ' ')"
+          chmod o-w "$d"; mkdir "$d/fx2"; echo "N27A after chmod o-w of the folder: $(stat -c '%A' "$d" "$d/fx2" | tr '\n' ' ')"
+          echo "N27A folders with a default ACL that gives other write: $(sudo getfacl -RPps /opt /usr /etc /home /var/lib 2> /dev/null | grep -cE '^default:other::.w')"
