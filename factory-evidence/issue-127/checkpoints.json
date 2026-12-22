@@ -24,5 +24,24 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: following the plan should meet criteria 1-7; tests fail first for the stated reasons; DOM and Workers type overlap only confirmable by check:factory. Format-step note not applied: the factory formats files. No plan changes.",
     "at": "2026-12-22T15:03:01.905Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T15:11:03.050Z",
+    "advisorError": "no advisor tool is available in this run"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, none blocking: code matches spec and plan, 349 tests and checks pass. For the human reviewer: endpoint is open with no sign-in or rate limit (accepted in spec), CPU time for a 1 MiB body is unmeasured, test spies are restored only on success. The missing pre-done record it noted is this entry; the Project template section it questioned is required by the verify skill.",
+    "at": "2026-12-22T15:11:27.285Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not STOP: nothing is irreversible, no stored data or migration, rollback is redeploying the previous commit. Accepted risks for the approver: the deploy opens an endpoint with no sign-in or rate limit that scans up to 1 MiB per request, and its CPU time on the platform is unmeasured. The evidence gap it named (pre-done) is now recorded and evidence verify passed.",
+    "at": "2026-12-22T15:11:30.143Z"
   }
 ]
