@@ -168,8 +168,8 @@ TDIR=""
 HARNESS_TIMEOUT=1200
 # Paths the agent must never change; nonexistent ones are fine as pathspecs.
 # The OpenCode paths stay although its support was removed (2026-12-16): a member's local OpenCode would read them.
-PROTECTED=(.factory factory-packs .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml)
-PROTECTED_RE=$'\t(\\.factory/|factory-packs/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$)'
+PROTECTED=(.factory factory-packs .claude .github/workflows .github/actions .github/skills .github/agents .github/hooks .github/copilot .github/instructions .agents .opencode opencode.json opencode.jsonc .github/copilot-instructions.md .github/mcp.json .mcp.json AGENTS.md CLAUDE.md factory.yaml CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS .github/dependabot.yml .github/dependabot.yaml .npmrc .gitattributes .gitmodules '.yarnrc*' bunfig.toml .github/scripts .github/renovate.json .github/renovate.json5 renovate.json renovate.json5 .renovaterc .renovaterc.json .github/zizmor.yml .github/zizmor.yaml zizmor.yml zizmor.yaml .github/actionlint.yml .github/actionlint.yaml)
+PROTECTED_RE=$'\t(\\.factory/|factory-packs/|\\.claude/|\\.github/workflows/|\\.github/actions/|\\.github/(skills|agents|hooks|copilot|instructions)/|\\.agents/|\\.opencode/|opencode\\.jsonc?$|\\.github/copilot-instructions\\.md$|\\.github/mcp\\.json$|\\.mcp\\.json$|AGENTS\\.md$|CLAUDE\\.md$|factory\\.yaml$|CODEOWNERS$|\\.github/CODEOWNERS$|docs/CODEOWNERS$|\\.github/dependabot\\.ya?ml$|\\.npmrc$|\\.gitattributes$|\\.gitmodules$|bunfig\\.toml$|\\.yarnrc[^/]*$|\\.github/scripts/|\\.github/renovate\\.json5?$|renovate\\.json5?$|\\.renovaterc(\\.json)?$|\\.github/zizmor\\.ya?ml$|zizmor\\.ya?ml$|\\.github/actionlint\\.ya?ml$)'
 # TRUST MODEL: the workspace .git object database is untrusted after the first agent run. Trust anchors are captured
 # BEFORE any agent run, in shell variables only: the default-branch commit, the origin URL, .git/config, and the
 # blob ids of the protected files at BASE_SHA. Every later trusted read comes from an authenticated fresh repo.
@@ -367,24 +367,43 @@ evidence_times() {
 }
 # The client's CI: CI_COMMITS (comma-separated, newest first, at most 50): the first-parent commits of the remote tip that
 # carry the tip's CODE SIG, up to the first commit with other code. So an evidence-only factory commit, or a person's empty
-# commit that starts the client's CI, keeps the checks of the code they were made for.
+# commit that starts the client's CI, keeps the checks of the code they were made for. A commit the factory made (a Factory-*
+# trailer, or a subject starting "factory: " or "format: ") is listed as <sha>:f: its green run never clears a failure, only
+# a report on a commit without that marker does (src/checks/state.ts). The marker is read from the message, so a commit
+# the builder agent pushes itself (no trailer) counts as ordinary.
 ci_commits() {
-  local c s list=""
+  local c s m first list=""
   CI_COMMITS=""
   while IFS= read -r c; do
     [[ "$c" =~ ^[0-9a-f]{40}$ ]] || continue
     s="$(code_sig "$c")" || break
     [ "$s" = "$TIP_CODE" ] || break
+    m="$(fgit log -1 --format=%B "$c" 2> /dev/null || true)"
+    IFS= read -r first <<< "$m" || true
+    if printf '%s
+' "$m" | grep -Eq '^Factory-[A-Za-z-]+: ' || [[ "$first" =~ ^(factory|format):  ]]; then c="$c:f"; fi
     list="$list,$c"
   done < <(fgit rev-list --first-parent --max-count=50 refs/remotes/tip --not "$BASE_SHA" 2> /dev/null || true)
   CI_COMMITS="${list#,}"
 }
-# CI_ROUNDS: the Factory-Ci-Fix claims on this change's own commits (every claim counts, also two for one code). In local
-# mode no round is automatic: 2 means the rounds are used up, so the stage is await-ci and /factory fix runs the round.
+# CI_ROUNDS: the Factory-Ci-Fix claims on this change's own commits (every claim counts, also two for one code; a round that
+# ran on the current code and left it unchanged makes it 2, see below). In local mode no round is automatic: 2 means the rounds are used up, so the stage is await-ci and /factory fix runs the round.
 ci_rounds() {
   CI_ROUNDS="$(fgit log --format=%B refs/remotes/tip --not "$BASE_SHA" 2> /dev/null | grep -Ec '^Factory-Ci-Fix: [0-9a-f]{64}$' || true)"
   [[ "$CI_ROUNDS" =~ ^[0-9]{1,6}$ ]] || CI_ROUNDS=2
   if [ "$CI_ROUNDS" -gt 99 ]; then CI_ROUNDS=99; fi
+  # A round that ran on this very code and left it unchanged is not repeated by the next event. Its proof is the builder's
+  # evidence commit after the claim (the first "ai-fix" one; later ones belong to later runs) with the same code. A claim
+  # without one never got its builder run or its evidence, also when other commits came after it: that round is retried.
+  local hit c
+  if [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]]; then
+    while IFS= read -r hit; do
+      [ -n "$hit" ] || continue
+      c=""
+      IFS= read -r c < <(fgit log --topo-order --reverse --format=%H --grep="^factory: evidence for $ID (ai-fix)\$" "$hit..refs/remotes/tip" --not "$BASE_SHA" 2> /dev/null || true) || true
+      if [ -n "$c" ] && [ "$(code_sig "$c")" = "$TIP_CODE" ]; then CI_ROUNDS=2; break; fi
+    done < <(fgit log --format=%H --grep="^Factory-Ci-Fix: $TIP_CODE\$" refs/remotes/tip --not "$BASE_SHA" 2> /dev/null || true)
+  fi
   if [ -n "${LOCAL_MODE:-}" ]; then CI_ROUNDS=2; fi
 }
 # High tier: the commits PR reviews were made on (REST commit_id) whose CODE SIG equals TIP_CODE, comma-separated in

@@ -4,13 +4,10 @@ client: "trial-pastebin"
 # The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
 # The CI agent (trial of the stages run by GitHub Actions). A change labelled factory:local
 # still runs on a member's machine.
-agents:
-  - harness: claude-code
-    auth: anthropic-key
-    model: claude-sonnet-5-5
+agents: []
 localHarnesses: [claude-code]
 # Model for local runs (node .factory/factory.mjs run); a small one saves licence usage.
-localModel: claude-sonnet-5-5
+localModel: claude-sonnet-5-6
 stack:
   language: typescript
   testCommand: npm run test:factory
@@ -77,6 +74,9 @@ environments:
       local:
         pack: gcp-emulators@1
         services: [pubsub]
+# Pull request titles in the project's own style: type first, ids at the end.
+pullRequest:
+  titleStyle: conventional
 # The client's own CI as a judge (cloud runbook rows C1-*): the PR Tests workflow's "test" job must pass.
 ci:
   enabled: true
