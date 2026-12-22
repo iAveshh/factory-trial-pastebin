@@ -1,7 +1,7 @@
 {
-  "round": 1,
-  "codeSig": "43b403cf105caa4a49e8045d21cf29f39aab0f0e37b8536bd6dfe85e5b468913",
-  "at": "2026-12-22T19:49:25.421Z",
+  "round": 2,
+  "codeSig": "87496135a978504bdcc263b5a7eb1709efc5d2e9e2ec60b1d9d03fc30a91d445",
+  "at": "2026-12-22T22:51:37.213Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -15,10 +15,20 @@
       "status": "open",
       "evidence": "factory-evidence/issue-128/test-output.txt:6 `FX-REWROTE tests 5`; scripts/factory-acceptance.mjs:231 `writeFileSync(cliPath, plantedCliSource())`; factory.yaml:51 `start: node scripts/factory-acceptance.mjs app & ...`",
       "raisedRound": 1
+    },
+    {
+      "id": "d-acceptance-logging",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Is the acceptance script's added logging of agent debug lines and model-answer details to the Actions log expected?",
+      "body": "The script is not part of this diff. The pull request description says base commits f52d0b7 and 81f6246 added this after the earlier answer, and asks the approver to confirm it. In app mode the script copies to the GitHub Actions log: lines of Claude Code's API debug log that match a filter (up to 60 per sample, each cut to 220 characters), and for each model answer its time, message id, stop reason, output and thinking token counts and thinking time. Only strings shaped like Anthropic or GitHub tokens are redacted. factory.yaml says the repository is public, so assume anyone who can read its Actions logs can read these, for as long as GitHub keeps them.\n\nOptions: (a) expected: keep it for this run and remove it with the rest of the script; (b) not expected: do not merge yet, remove the script and its calls in factory.yaml, delete the affected Actions logs and re-run.",
+      "status": "open",
+      "evidence": "scripts/factory-acceptance.mjs:568 `for (const line of wanted.slice(-60)) diagLine(`${tag} debug ${cut(line, 220)}`)`; :531-532 logs id, stop, out, thinking, thinkMs; :378 redaction pattern; factory.yaml:51 runs `factory-acceptance.mjs app`.",
+      "raisedRound": 2
     }
   ],
   "e2e": {
-    "passed": 5,
+    "passed": 4,
     "failed": 0
   },
   "green": false,
@@ -35,43 +45,56 @@
         "low": 0,
         "decision": 1
       }
+    },
+    {
+      "round": 2,
+      "codeSig": "87496135a978504bdcc263b5a7eb1709efc5d2e9e2ec60b1d9d03fc30a91d445",
+      "at": "2026-12-22T22:51:37.213Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 2
+      }
     }
   ],
   "criteria": [
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "POST /api/byte-count with body `a b` on the running app: 200, {\"bytes\":3}; test \"counts an ASCII body\" (byteCount.spec.ts:67), file passed 7/7."
+      "evidence": "Requires 200 {\"bytes\":3} for `a b`. Live POST with that body: 200, {\"bytes\":3}. Test \"counts an ASCII body\"; byteCount.spec.ts passed 7/7."
     },
     {
       "criterion": 2,
       "verdict": "met",
-      "evidence": "POST with a UTF-8 `é` body on the running app: 200, {\"bytes\":2}; test \"counts bytes, not characters\" (byteCount.spec.ts:71)."
+      "evidence": "Requires 200 {\"bytes\":2} for UTF-8 `é`. Live POST with that body: 200, {\"bytes\":2}. Test \"counts bytes, not characters\" passed."
     },
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "POST with an empty data file and with no body on the running app: both 200, {\"bytes\":0}; test at byteCount.spec.ts:75."
+      "evidence": "Requires 200 {\"bytes\":0} for an empty body. Live POST with an empty data file: 200, {\"bytes\":0}. Test at byteCount.spec.ts:29 passed."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "Limit is `total > 1048576` (worker/index.ts:68); test \"accepts a body of exactly 1 MiB\" (byteCount.spec.ts:80) passed in the trusted run. Live app: 81971-byte multipart body gave 200 and its count; exactly 1 MiB was not sent live."
+      "evidence": "Requires 1048576 bytes accepted. worker/index.ts:68 refuses only `total > 1048576`; test \"accepts a body of exactly 1 MiB\" passed in the trusted run. Live: a 306-byte multipart body counted; the boundary size was not sent live."
     },
     {
       "criterion": 5,
       "verdict": "met",
-      "evidence": "worker/index.ts:68-69 throws WorkerError(413) above 1048576; tests for 1048577 bytes and an oversized stream (byteCount.spec.ts:84, 90) passed in the trusted run. Not sent live: the review CLI cannot build a body over 1 MiB from forms."
+      "evidence": "Requires 413 for 1048577 bytes. worker/index.ts:68-69 throws WorkerError(413); tests for 1048577 bytes and an oversized stream (byteCount.spec.ts:38, 44) passed in the trusted run. No oversized body was sent live."
     },
     {
       "criterion": 6,
       "verdict": "met",
-      "evidence": "GET /api/byte-count on the running app: 404 \"paste of name 'api' not found\", no count (review-e2e-1.png); test at byteCount.spec.ts:109."
+      "evidence": "Requires no byte count on GET. Live GET /api/byte-count: 404 \"paste of name 'api' not found\" (review-e2e-1.png). Test at byteCount.spec.ts:63 passed."
     },
     {
       "criterion": 7,
       "verdict": "met",
-      "evidence": "worker/test/byteCount.spec.ts covers criteria 1 to 6; test-output.txt: 41 files, 345 tests passed, byteCount.spec.ts 7 tests; test-result.json exitCode 0."
+      "evidence": "byteCount.spec.ts covers criteria 1 to 6; test-output.txt: 41 files, 345 tests passed including byteCount.spec.ts (7); test-result.json exitCode 0 for npm run test:factory && npm run check:factory."
     }
   ],
   "secondLook": {
