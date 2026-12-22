@@ -1,7 +1,7 @@
 {
-  "round": 1,
-  "codeSig": "abd96119213b430c851f08e010dbd29fa3506a468b05f91581d0c052bf446264",
-  "at": "2026-12-22T05:37:35.013Z",
+  "round": 2,
+  "codeSig": "921e2ae599a24382db963f49833d074cda07cf374e9c3af76cbbf4f77c066350",
+  "at": "2026-12-22T06:02:52.158Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -12,15 +12,17 @@
       "file": "PR description",
       "title": "The app's port was already in use",
       "body": "Something answered at http://localhost:8787 before the app was started, so another process holds the port and the review would not test this change. The app was not started and the reviewer was not given access to http://localhost:8787. Stop that process and run the review again.",
-      "status": "open",
-      "raisedRound": 1
+      "status": "fixed",
+      "raisedRound": 1,
+      "closedRound": 2,
+      "closedBy": "trusted"
     }
   ],
   "e2e": {
-    "passed": 0,
+    "passed": 4,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -38,10 +40,61 @@
         "low": 0,
         "decision": 0
       }
+    },
+    {
+      "round": 2,
+      "codeSig": "921e2ae599a24382db963f49833d074cda07cf374e9c3af76cbbf4f77c066350",
+      "at": "2026-12-22T06:02:52.158Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
     }
   ],
-  "fixNoop": {
-    "codeSig": "abd96119213b430c851f08e010dbd29fa3506a468b05f91581d0c052bf446264",
-    "at": "2026-12-22T05:41:53.499Z"
-  }
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "POST /api/line-count with body 'a\\nb' returned 200 {\"lines\":2} from the running app; test 'counts lines' passes."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "POST with body 'a\\nb\\n' returned 200 {\"lines\":2} from the running app."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "POST with an empty body returned 200 {\"lines\":0} from the running app."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "handleLineCount.ts counts only 0x0A bytes, so \\r is never counted; test case 'a\\r\\nb\\r\\n' -> 2 in lineCount.spec.ts passed (test-output.txt, 9 tests). Not sent to the app: the request tool cannot write a CR byte."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "handleLineCount.ts caps at 1048576 bytes with a streamed count (413 above it) and a Content-Length check; tests 'accepts exactly the size limit', 'rejects a body over the limit' and 'rejects a streamed body over the limit' passed. Not sent to the app: a 1 MiB body was not practical here."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "GET /api/line-count returned 404 'Error 404: paste of name 'api' not found', with no lines body; test 'GET is not answered with a line count' passes."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "The handler touches no R2 binding and calls no console method; test 'stores and logs nothing' passed (R2 key list unchanged, console spies not called)."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "worker/test/lineCount.spec.ts, 9 tests, passed in the trusted run (test-output.txt: 41 files, 347 tests passed)."
+    }
+  ]
 }
