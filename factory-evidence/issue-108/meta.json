@@ -13,6 +13,6 @@
   "localRun": {
     "harness": "claude-code",
     "version": "2.1.317",
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-6"
   }
 }

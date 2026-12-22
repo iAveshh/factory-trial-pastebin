@@ -39,16 +39,29 @@
     "at": "2026-12-21T18:08:50.100Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T11:42:19.487Z",
+    "advisorError": "advisor tool unavailable on this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not blocking: code matches the approved spec and all criteria are tested; scheme-less user:pass@host, jdbc: URLs and ?password= stay unmasked, accepted by the spec, no callers, listed as open in review.md for the approver.",
+    "at": "2026-12-22T11:42:47.276Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "advisor",
     "summary": "",
-    "at": "2026-12-21T18:08:53.664Z",
+    "at": "2026-12-22T11:42:57.158Z",
     "advisorError": "advisor tool unavailable on this harness"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: evidence complete, change is a new pure function with no callers, low risk and fully reversible.",
-    "at": "2026-12-21T18:09:10.169Z"
+    "summary": "CONCERNS, not STOP: one pure function with no callers, no dependency or migration, rollback is deleting two files; nothing risky or irreversible. Its concerns were the then-missing checkpoint and older test output, which the workflow rewrites after this run.",
+    "at": "2026-12-22T11:42:57.902Z"
   }
 ]

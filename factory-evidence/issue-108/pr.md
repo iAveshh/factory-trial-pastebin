@@ -1,4 +1,4 @@
-# Mask the password in a database URL for log lines
+# feat: add maskDbUrl to hide database URL passwords in logs
 
 ## Why
 
@@ -10,7 +10,7 @@ Added `shared/maskDbUrl.ts` exporting `maskDbUrl(url)`. It replaces the URL pass
 
 ## How verified
 
-`npm run test:factory` and `npm run check:factory` passed (exit 0), including the new spec in the `Shared` vitest project. Security review done; see `security.md`. Not verified: behaviour in real log output, because the helper has no callers yet.
+`npm run test:factory` (41 files, 352 tests) and `npm run check:factory` passed after the latest merge of the base branch, including the new spec in the `Shared` vitest project. Security review done. Not verified: behaviour in real log output, because the helper has no callers yet.
 
 - AC1: shared/test/maskDbUrl.spec.ts, "masks the password in the ticket example" - passed
 - AC2: shared/test/maskDbUrl.spec.ts, "returns %s unchanged when there is no password" - passed
@@ -22,8 +22,20 @@ Added `shared/maskDbUrl.ts` exporting `maskDbUrl(url)`. It replaces the URL pass
 
 ## Risk and rollback
 
-Low: one new pure function with no callers. Multi-host URLs come back as `<invalid url>`, which is safe. Roll back by deleting the two new files.
+Low: one new pure function with no callers. Multi-host URLs come back as `<invalid url>`, which is safe. Known gaps to weigh before using it in logging: a string without `//` such as `user:pass@host:5432/db`, a `jdbc:` URL, and a `?password=` query parameter come back with the secret visible. The approved spec accepts these. Roll back by deleting the two new files.
 
 ## Out of scope
 
 Anything in `worker/` or `frontend/`, wiring the helper into existing log calls, and masking secrets other than the URL password.
+
+## Project template
+
+### What changed
+
+A `maskDbUrl` helper in `shared/` that hides the password of a database URL, with tests.
+
+### How to test
+
+Run `npm run test:factory`.
+
+- [x] The tests cover the change
