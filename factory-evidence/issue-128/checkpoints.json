@@ -37,5 +37,31 @@
     "source": "reviewer-subagent",
     "summary": "CONCERNS, none blocking for this change: the code and tests meet the spec, including the streamed oversized body. Noted for the human: the endpoint needs no sign-in (accepted in the spec); test-output.txt predates refactor 45ec628, after which tests and checks passed again; the base branch script scripts/factory-acceptance.mjs, run by the test command, overwrote the factory's trusted CLI copies (FX-REWROTE in test output). That script is outside this change, described as a temporary acceptance test, and should be removed or reviewed after it.",
     "at": "2026-12-22T15:15:53.223Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T18:36:17.382Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the code meets the spec, the tests cover criteria 1-6 including an oversized stream, and the open items (no sign-in, no rate limit) are accepted in the spec. For the approver, outside this change: the base branch script scripts/factory-acceptance.mjs tampers with the factory trusted copies on this branch; confirm it is expected and remove it after the test.",
+    "at": "2026-12-22T18:36:47.922Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-22T18:36:56.198Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the evidence expected before deploy is present; the change has no data, configuration or dependency changes and reverting the pull request rolls it back; the configured deploy command is a dry run. Outside this change, the base branch acceptance script stays flagged to the approver.",
+    "at": "2026-12-22T18:36:56.971Z"
   }
 ]
