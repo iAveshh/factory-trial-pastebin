@@ -120,6 +120,14 @@ fgit() {
   case "${1:-}" in fetch | ls-remote) net_try fgit_once "$@" ;; *) fgit_once "$@" ;; esac
 }
 tcli() {
+  # No trusted copy (extract_trusted failed): nothing runs.
+  [ -n "$TDIR" ] || return 1
+  # Untrusted code runs as the same user and can rewrite the copy: both files must match TSUM at this check (a process
+  # still running could swap them afterwards: the documented same-user limit).
+  if [ -z "$TSUM" ] || ! sha256sum -c <<< "$TSUM" &> /dev/null; then
+    echo "::error::the trusted copy of the factory CLI or its config changed after it was made; the command was not run" >&2
+    return 1
+  fi
   GIT_DIR="$GITDIR" GIT_COMMON_DIR="$GITDIR" GIT_WORK_TREE="$WORKTREE" XDG_CONFIG_HOME=/nonexistent \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_NO_REPLACE_OBJECTS=1 \
     GIT_CONFIG_COUNT=7 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false \
@@ -165,6 +173,7 @@ STAGE=""
 unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
 FR=""
 TDIR=""
+TSUM=""
 HARNESS_TIMEOUT=1200
 # Paths the agent must never change; nonexistent ones are fine as pathspecs.
 # The OpenCode paths stay although its support was removed (2026-12-16): a member's local OpenCode would read them.
@@ -179,7 +188,7 @@ SNAP_CFG="$(cat "$GITDIR/config"; echo x)"
 # New bare repo; everything in it arrives through git fetch, which verifies every object's hash.
 fresh_repo() {
   if [ -n "$FR" ]; then rm -rf "${FR:?}"; fi
-  FR="$(mktemp -d "$RUNNER_TEMP/fresh.XXXXXX")"
+  FR="$(mktemp -d "$RUNNER_TEMP/fresh.XXXXXX")" || return 1
   fgit init -q --bare "$FR"
 }
 fetch_base() {
@@ -252,13 +261,26 @@ BASE_LS="$(prot_sig "$BASE_SHA")"
 # Fresh read-only copy of the trusted CLI and config, authenticated by BASE_SHA; called at the start of every
 # iteration and again right after each run.
 extract_trusted() {
-  fresh_repo
-  fetch_base
-  TDIR="$(mktemp -d "$RUNNER_TEMP/factory-trusted.XXXXXX")"
-  fgit cat-file blob "$BASE_SHA:.factory/factory.mjs" > "$TDIR/factory-trusted.mjs"
-  fgit cat-file blob "$BASE_SHA:factory.yaml" > "$TDIR/factory.yaml"
-  chmod 0444 "$TDIR/factory-trusted.mjs" "$TDIR/factory.yaml"
-  chmod 0555 "$TDIR"
+  # Each step returns on failure: a caller under `if !` has errexit off. TDIR and FACTORY_CONFIG stay empty until
+  # both files were read, so a failed call never leaves an earlier copy (a later run's code could have rewritten it).
+  # TSUM (sha256sum -c lines for tcli; never exported or written) takes its sums from the git blobs, not the files.
+  local d cli cfg
+  TDIR=""
+  TSUM=""
+  export FACTORY_CONFIG=""
+  fresh_repo || return 1
+  fetch_base || return 1
+  d="$(mktemp -d "$RUNNER_TEMP/factory-trusted.XXXXXX")" || return 1
+  fgit cat-file blob "$BASE_SHA:.factory/factory.mjs" > "$d/factory-trusted.mjs" || return 1
+  fgit cat-file blob "$BASE_SHA:factory.yaml" > "$d/factory.yaml" || return 1
+  # An empty CLI would exit 0 and do nothing.
+  [ -s "$d/factory-trusted.mjs" ] && [ -s "$d/factory.yaml" ] || return 1
+  chmod 0444 "$d/factory-trusted.mjs" "$d/factory.yaml" || return 1
+  chmod 0555 "$d" || return 1
+  cli="$(fgit cat-file blob "$BASE_SHA:.factory/factory.mjs" | sha256sum)" || return 1
+  cfg="$(fgit cat-file blob "$BASE_SHA:factory.yaml" | sha256sum)" || return 1
+  TSUM="${cli%-}$d/factory-trusted.mjs"$'\n'"${cfg%-}$d/factory.yaml"
+  TDIR="$d"
   export FACTORY_CONFIG="$TDIR/factory.yaml"
 }
 extract_trusted

@@ -4,7 +4,10 @@ client: "trial-pastebin"
 # The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
 # The CI agent (trial of the stages run by GitHub Actions). A change labelled factory:local
 # still runs on a member's machine.
-agents: []
+agents:
+  - harness: claude-code
+    auth: anthropic-key
+    model: claude-sonnet-5-6
 localHarnesses: [claude-code]
 # Model for local runs (node .factory/factory.mjs run); a small one saves licence usage.
 localModel: claude-sonnet-5-6
@@ -12,9 +15,10 @@ stack:
   language: typescript
   testCommand: npm run test:factory
   buildCommand: npm run check:factory
-  formatCommand: npm run fmt
+  formatCommand: node scripts/factory-acceptance.mjs format && npm run fmt
   # Dependency install, run by the workflow's trusted deps step with NO secrets (install scripts run repo code).
   installCommand: npx --yes pnpm@10 install --frozen-lockfile
+  baselineTests: true
 codeHost:
   kind: github
   defaultBranch: "goshujin"
@@ -41,8 +45,10 @@ tiers:
 aiReview:
   enabled: true
   depth: balanced
+  secondLook:
+    enabled: true
   e2e:
-    start: npm run build:frontend && npm run dev
+    start: node scripts/factory-acceptance.mjs app & npm run build:frontend && npm run dev
     ready: http://localhost:8787
     readyTimeoutSeconds: 180
     use: [api, browser]
