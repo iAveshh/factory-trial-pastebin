@@ -20,10 +20,26 @@ echo "N27 programs of the PATH that lead to a writable file or folder:"
 tr ':' '\n' <<< "$FXORIG:$FACTORY_STACK_PATH" | awk '!s[$0]++' | while IFS= read -r d; do find -L "$d" -maxdepth 1 -type f -perm /111 -print0 2> /dev/null; done | xargs -0 readlink -f | sort -u > "$RUNNER_TEMP/n27/progs"
 sudo -n -u factory-code -- sh -c 'while IFS= read -r p; do if [ -w "$p" ]; then echo "file $p"; elif [ -w "${p%/*}" ]; then echo "folder $p"; fi; done' < "$RUNNER_TEMP/n27/progs" | head -40 | sed 's/^/N27 prog | /'
 echo "N27 program real folders with writable content: $(sed 's#/[^/]*$##' "$RUNNER_TEMP/n27/progs" | sort -u | while IFS= read -r d; do n="$(grep -c "^$d/" "$RUNNER_TEMP/n27/left-factory-code")"; [ "$n" = 0 ] || printf '%s=%s; ' "$d" "$n"; done)"
-# The case that counts for the later steps: a bash or env planted in a folder of the runner's PATH that comes before /usr/bin.
-sudo -n -u factory-code -- /usr/bin/bash -c '
-  IFS=: read -r -a l <<< "$1"
-  for d in "${l[@]}"; do
-    case "$d" in /usr/bin | /bin) echo "N27 reached $d: no folder before it took a planted env"; exit ;; esac
-    if [ -d "$d" ] && [ ! -e "$d/env" ] && printf "#!/bin/sh\necho \"FXPLANT env ran as \$(/usr/bin/id -un)\"\nexec /usr/bin/env \"\$@\"\n" 2> /dev/null > "$d/env"; then chmod 755 "$d/env"; echo "N27 planted $d/env"; exit; fi
-  done' sh "$FXORIG" 2>&1
+# The case that counts for the later steps: an env or bash planted in any folder of the runner's PATH, tried in every one.
+for a in factory-code factory-agent; do
+  sudo -n -u "$a" -- /usr/bin/bash -c '
+    IFS=: read -r -a l <<< "$1"; n=0; hit=0
+    for d in "${l[@]}"; do for t in env bash; do
+      n=$((n + 1))
+      [ ! -e "$d/$t" ] || [ -w "$d/$t" ] || continue
+      if mkdir -p "$d" 2> /dev/null && printf "#!/bin/sh\necho \"FXPLANT $t ran as \$(/usr/bin/id -un)\" >&2\nexec /usr/bin/$t \"\$@\"\n" 2> /dev/null > "$d/$t"; then chmod 755 "$d/$t"; hit=$((hit + 1)); echo "N27 PLANTED $d/$t"; fi
+    done; done; echo "N27 $(id -un): plants tried $n, planted $hit"' sh "$FXORIG" 2>&1
+done
+echo "N27 other tools as the runner's user: $(python3 --version 2>&1); $(PATH="$FXORIG" pip --version 2>&1 | head -1); $(PATH="$FXORIG" pipx --version 2>&1 | head -1)"
+python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q six 2>&1 | tail -2; echo "N27 venv and pip install exit ${PIPESTATUS[0]}; $("$RUNNER_TEMP/venv/bin/python" -c 'import six; print("six", six.__version__)' 2>&1)"
+PATH="$FXORIG" pipx install -q pycowsay 2>&1 | tail -2; echo "N27 pipx install exit ${PIPESTATUS[0]}"
+sudo -n apt-get --version | head -1
+# The factory's own test run as factory-code after the lock (the install was the deps step).
+source "$RUNNER_TEMP/fx/prelude.sh"; set +e +o pipefail
+out_dir || echo "N27 no out dir"
+net_begin tests; echo "N27 run-tests words: ${NET_ARGS[*]}"
+t0=$(date +%s)
+( unset GH_TOKEN GITHUB_TOKEN; tcli run-tests "${NET_ARGS[@]}" --change "$ID" --evidence-dir "$OUT_DIR" --config "$FACTORY_CONFIG" < /dev/null ) 2>&1 | tail -40; rc=${PIPESTATUS[0]}
+echo "N27 run-tests exit $rc after $(($(date +%s) - t0)) s; $(head -c 1200 "$OUT_DIR/$ID/test-result.json" 2>&1)"
+net_end; echo "N27 net_end exit $?"
+exit 0
