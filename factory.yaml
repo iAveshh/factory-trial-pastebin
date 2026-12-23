@@ -7,10 +7,10 @@ client: "trial-pastebin"
 agents:
   - harness: claude-code
     auth: claude-licence
-    model: claude-sonnet-5-6
+    model: claude-opus-5-6
 localHarnesses: [claude-code]
 # Model for local runs (node .factory/factory.mjs run); a small one saves licence usage.
-localModel: claude-sonnet-5-6
+localModel: claude-opus-5-6
 stack:
   language: typescript
   testCommand: npm run test:factory
@@ -63,7 +63,7 @@ jira:
     "60e5b3804ee1be0071423bbf": iAveshh
 advisor:
   enabled: false
-  model: claude-haiku-5-5
+  model: claude-opus-5-6
 telemetry:
   optIn: false
 # Local services for the tests: db through the local-only profile (runbook E1b-1), events direct (E1-4).
