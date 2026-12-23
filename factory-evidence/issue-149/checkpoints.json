@@ -52,9 +52,22 @@
     "at": "2026-12-23T08:24:41.346Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T08:30:09.585Z",
+    "advisorError": "no advisor tool in this harness run"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not blocking: code meets the spec; tests (350) and check passed on the current head in this run. The fourth test is not in the spec and checks source size (open low finding). The CI coverage run and an automated security scan were not run.",
+    "at": "2026-12-23T08:30:38.305Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "CONCERNS, no STOP: no runtime change as nothing calls the helper, rollback is a revert, nothing irreversible. Recorded test output predates commit e2d94c2 until the workflow reruns it; tests (350) and check passed in this run. Open low finding on the fourth test. The ticket says it is to be closed without a merge.",
-    "at": "2026-12-23T08:24:45.421Z"
+    "summary": "CONCERNS, no STOP: no runtime change, deploy is a dry run, rollback is a revert. Recorded test output predates commit a844401 until the workflow reruns it; the client CI coverage run should pass on the current head before deploy.",
+    "at": "2026-12-23T08:30:40.694Z"
   }
 ]
