@@ -65,9 +65,22 @@
     "at": "2026-12-23T08:30:38.305Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T08:40:52.172Z",
+    "advisorError": "no advisor tool in this harness run"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not blocking: code meets the spec; tests (350) and check passed on head 85351cf in this run; the coverage fix is sound by reading but the coverage run was not run. The fourth test is not in the spec (open low finding). Security review was manual only. The stale pr.md it named is rewritten after this checkpoint.",
+    "at": "2026-12-23T08:41:27.565Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "CONCERNS, no STOP: no runtime change, deploy is a dry run, rollback is a revert. Recorded test output predates commit a844401 until the workflow reruns it; the client CI coverage run should pass on the current head before deploy.",
-    "at": "2026-12-23T08:30:40.694Z"
+    "summary": "CONCERNS, no STOP: two new files with no caller, the configured deploy publishes nothing, rollback is a revert. Recorded test output predates head 85351cf until the workflow reruns it; the AI review and client CI coverage run have not covered this head yet.",
+    "at": "2026-12-23T08:41:34.581Z"
   }
 ]

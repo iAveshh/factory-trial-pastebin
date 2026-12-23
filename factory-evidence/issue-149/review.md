@@ -1,13 +1,13 @@
 # Review (issue-149)
 
-Scope: `shared/truncate.ts` and `shared/test/truncate.spec.ts`, the change's two code files, at head `d5df8bb` (last code commit `a844401`). Method: both files and the diff of `a844401` were read by hand; `/code-review` and `/simplify` were not run for a diff of this size.
+Scope: `shared/truncate.ts` and `shared/test/truncate.spec.ts`, the change's two code files, at head `85351cf`, including commit `0b23acc` (the source-size test replaced by a side-effects test). Method: both files, the diff of `0b23acc` and the coverage provider's instrumentation code were read by hand; `/code-review` and `/simplify` were not run for a diff of this size.
 
 ## Spec compliance
 
 - AC1: `("abcdef", 3)` returns `"abc..."`: met, tested.
 - AC2: `("abc", 3)` returns `"abc"`: met, tested.
 - AC3: `("", 0)` returns `""`: met, tested.
-- AC4: the tests are in `shared/test/truncate.spec.ts`; `npm run test:factory` run in this verify run passed (350 tests in 42 files); `npm run check:factory` passed too.
+- AC4: the tests are in `shared/test/truncate.spec.ts`; `npm run test:factory` run on this code passed (350 tests in 42 files); `npm run check:factory` passed too.
 - Non-goals hold: no caller added.
 
 ## Correctness and quality
@@ -17,5 +17,6 @@ Scope: `shared/truncate.ts` and `shared/test/truncate.spec.ts`, the change's two
 
 ## Findings
 
-1. Partly resolved (AI reviewer finding f-1, high): the fourth test measured `truncateForLog.toString()`, which coverage instrumentation makes longer. Commit `a844401` makes it read `shared/truncate.ts` from disk instead, which instrumentation does not change. The coverage run itself (`pnpm coverage`) was not run here, so the effect on the client CI is not verified.
-2. Open, low: the fourth test "truncateForLog stays a small function" still checks source size (under 200 characters from the `export` line to the end of the file), not behaviour. A longer comment or code added below the function can make it fail. Neither the spec nor the plan asks for it. Not fixed: it was added on purpose in its own commit, so a person should decide whether to keep it. Suggested action: remove that test.
+1. Resolved (medium, commit `85351cf`): the side-effects test of `0b23acc` compared all global names before and after loading `truncate.ts`. In a coverage run the instrumented module creates `globalThis.__VITEST_COVERAGE__` on load, so the test was expected to fail `pnpm coverage` in the client CI. The test now leaves out that one name. Found and checked by reading the code; the coverage run itself was not run here.
+2. Resolved (AI reviewer findings f-1 and f-2): the source-size test no longer exists (`0b23acc`).
+3. Open, low: the fourth test is not one of the cases the ticket, spec and plan list. It checks only that loading the module adds or removes no enumerable global name, which is narrower than "no side effects". Kept, as it was put there on purpose; removing it is the simpler alternative.
