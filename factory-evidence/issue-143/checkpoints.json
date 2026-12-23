@@ -24,5 +24,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE. Applied its minor points: cancel the reader over the limit; added criteria for a streamed oversized body without Content-Length and for non-UTF-8 bytes; GET asserts 404; narrowed the logging assumption.",
     "at": "2026-12-23T05:36:39.807Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T05:42:37.688Z",
+    "advisorError": "No advisor tool is available in this harness session"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE, by reading only (nothing was run). All criteria map to a test and the predicted failing run is correct. Unproven until build: the streamed-body test's runtime behaviour and the lint/type result; the plan's own test and check runs show both. Optional note on repeated JSON header values accepted as is. No plan change.",
+    "at": "2026-12-23T05:44:10.731Z"
   }
 ]
