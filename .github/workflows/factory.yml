@@ -116,8 +116,8 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
-          FACTORY_PRELUDE: 07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
+          FACTORY_PRELUDE: 778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -857,8 +857,6 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ env.FACTORY_LOCAL != '1' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-          CLAUDE_ENABLE_BYTE_WATCHDOG: "0"
-          API_TIMEOUT_MS: "180000"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
           FACTORY_PLAYWRIGHT_DIR: ${{ runner.temp }}/factory-tools/node_modules/playwright
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/factory-tools/browsers
@@ -921,7 +919,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -1089,9 +1087,6 @@ jobs:
           FIX_CODE=""
           FIX_REPLIES=""
           REVIEW_CMD=()
-          SL_FROZEN=""
-          SL_OUT=""
-          SL_RESULT=""
           REVIEW_HARNESS=""
           REVIEW_INTEGRITY=unknown
           REVIEW_APP_STARTED=yes
@@ -1168,7 +1163,6 @@ jobs:
           }
           review_take() {
             local w=factory-work/review f pid
-            if [ -n "$SL_FROZEN" ]; then return 0; fi
             unset FACTORY_REVIEW_LOG
             if [ "$1" = ai-review ] && [ -f "$RD/app.pid" ]; then
               pid="$(head -c 32 -- "$RD/app.pid")"
@@ -1187,36 +1181,6 @@ jobs:
             for f in findings.json e2e.json replies.json e2e.md; do
               if [ -f "$w/$f" ] && [ ! -L "$w/$f" ]; then head -c 5242880 -- "$w/$f" > "$RD/$f" || return 1; fi
             done
-          }
-          second_look() {
-            local n j p code=0 pid src w=factory-work/review skill=factory-second-look sl="$RD/second-look-result.json"
-            local -a cmd=()
-            review_take ai-review || return 1
-            SL_FROZEN=1
-            export GH_CONFIG_DIR="$(mktemp -d "$RUNNER_TEMP/gh.XXXXXX")"
-            extract_trusted || return 1
-            if [ -L factory-work ] || [ -L "$w" ] || [ ! -d "$w" ] || [ ! -f "$RD/findings.json" ]; then return 0; fi
-            n="$(tcli review second-look --change "$ID" --findings "$RD/findings.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --out "$RD/second-look-input.json" --config "$FACTORY_CONFIG")" || { echo "::warning::the second look was not run: its list of findings could not be made"; return 0; }
-            [[ "$n" =~ ^[1-9][0-9]?$ ]] || return 0
-            rm -rf -- "$w/data" "$w/second-look-input.json" || return 1
-            cp -- "$RD/second-look-input.json" "$w/second-look-input.json" || return 1
-            j="$(tcli harness-args --stage second-look --harness claude-code --config "$FACTORY_CONFIG" ${FACTORY_CREDENTIAL_ENV:+--secret-env "$FACTORY_CREDENTIAL_ENV"})" || { echo "::warning::the second look was not run: harness-args gave no command"; return 0; }
-            p="Run the $skill skill for change $ID. Stage: $stage. Do this stage, then end. Never wait, poll or schedule anything: a person's approval starts a new run. Pull request: ${PR:-none}. Tier: $TIER. Ticket file: factory-work/ticket.md. Put temporary and draft files in factory-work/ (removed after the run). Facts: $FACTS. Shell rules: only listed commands are allowed. Run one command per shell call, as the skill writes it, with no ; && || or pipes, and read files with your file tools. A denied call means that command line is not allowed; it does not mean the shell is unavailable, so run the allowed commands one at a time. Apart from the git, gh and factory CLI commands the skill writes, the only project commands you may run are: $PROJECT_COMMANDS. The plan and the build must not rely on any other project command, such as another package script or tool.$FORMAT_NOTE${CMD_NOTE:-} Second look: check the findings in factory-work/review/second-look-input.json against the code and write factory-work/review/data/second-look.json."
-            printf '%s' "$j" | FACTORY_PROMPT="$p" node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));const ok=(s)=>typeof s==="string"&&!s.includes("\0");const e=j&&j.env&&typeof j.env==="object"?Object.entries(j.env):[];if(!j||!/^[A-Za-z0-9._-]+$/.test(j.command)||!Array.isArray(j.args)||!j.args.every(ok)||!e.every(([k,v])=>/^[A-Z_][A-Z0-9_]*$/.test(k)&&ok(v)))process.exit(1);const out=[...e.map(([k,v])=>k+"="+v),j.command,...j.args.map((a)=>a==="__FACTORY_PROMPT__"?process.env.FACTORY_PROMPT:a)];process.stdout.write(out.map((x)=>x+"\0").join(""))' > "$RD/second-look-argv" || { echo "::warning::the second look was not run: harness-args gave no usable command"; return 0; }
-            mapfile -d '' -t cmd < "$RD/second-look-argv" || return 0
-            [ "${#cmd[@]}" -gt 0 ] || { echo "::warning::the second look was not run: no command"; return 0; }
-            setsid timeout -k 30 600 env -u GH_TOKEN -u GITHUB_TOKEN -u FACTORY_REVIEW_LOG GIT_CONFIG_GLOBAL=/dev/null "${cmd[@]}" > "$sl" &
-            pid=$!
-            wait "$pid" || code=$?
-            SL_RESULT="$sl"
-            kill_session "$pid" || return 1
-            tools_dirty
-            rf_restore || true
-            if [ "$code" -ne 0 ] || ! node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));if(o.length===0||o.some((x)=>x.is_error===true||x.type==="error"||x.level==="error"||x.status==="error"||(typeof x.error==="string"&&x.error!=="")||(typeof x.error==="object"&&x.error!==null)))process.exit(1)' "$sl" 2> /dev/null; then echo "::warning::the second look failed (exit status $code); every finding stands"; return 0; fi
-            src="$w/data/second-look.json"
-            if [ -L factory-work ] || [ -L "$w" ] || [ -L "$w/data" ] || [ -L "$src" ] || [ ! -f "$src" ]; then echo "::warning::the second look wrote no verdict file; every finding stands"; return 0; fi
-            head -c 1048576 -- "$src" > "$RD/second-look.json" || return 1
-            SL_OUT="$RD/second-look.json"
           }
           review_evidence() {
             local f
@@ -1241,7 +1205,6 @@ jobs:
             local -a facts=()
             if [ -n "$REVIEW_TAMPER" ]; then
               changed=yes
-              SL_OUT=""
               printf '%s\n' '{"findings":[]}' > "$f"
               printf '{"passed":0,"failed":0}\n' > "$RD/e2e.json"
             fi
@@ -1252,7 +1215,7 @@ jobs:
             [ -f "$RD/e2e.json" ] || printf '{"passed":0,"failed":0}\n' > "$RD/e2e.json"
             if [ "${1:-}" = local ]; then facts=(--local-facts); else facts=(--reviewer-changed-files "$changed" --app-started "$REVIEW_APP_STARTED" --start-findings "$RD/start-findings.json"); rm -f -- "$RD/start-findings.json"; if [ "$REVIEW_APP_STARTED" = no ] && [ -n "$REVIEW_START_FINDING" ]; then printf '%s\n' "$REVIEW_START_FINDING" > "$RD/start-findings.json" || return 1; fi; fi
             [[ "$TIP_CODE" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no CODE SIG of the reviewed code"; return 1; }
-            tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG" --e2e-log "$RD/review-log.jsonl" "${facts[@]}" ${SL_OUT:+--second-look "$SL_OUT"}
+            tcli review record --change "$ID" --findings "$f" --e2e "$RD/e2e.json" --diff "$RD/diff.patch" --changed-files "$RD/changed-files.txt" --code "$TIP_CODE" --config "$FACTORY_CONFIG" --e2e-log "$RD/review-log.jsonl" "${facts[@]}"
           }
           review_fix_noop() {
             local tip now
@@ -1303,9 +1266,6 @@ jobs:
               RD="$RUNS/review-$ITER"
               rm -rf -- "$RD"
               mkdir -p -- "$RD"
-              SL_FROZEN=""
-              SL_OUT=""
-              SL_RESULT=""
             fi
             if [ "$stage" = ai-review ]; then review_open || return 1; fi
             if [ "$stage" = ai-fix ]; then
@@ -1327,9 +1287,6 @@ jobs:
             rc=$?
             set -e
             kill_session "$pid" || viol=1
-            tools_dirty
-            rf_restore || true
-            if [ "$stage" = ai-review ] && [ "$rc" -eq 0 ] && [ "$viol" -eq 0 ] && node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8");let o;try{o=[JSON.parse(t)]}catch{o=t.split("\n").map((l)=>{try{return JSON.parse(l)}catch{return null}})}o=o.filter((x)=>x&&typeof x==="object"&&!Array.isArray(x));if(o.length===0||o.some((x)=>x.is_error===true||x.type==="error"||x.level==="error"||x.status==="error"||(typeof x.error==="string"&&x.error!=="")||(typeof x.error==="object"&&x.error!==null)))process.exit(1)' "$result" 2> /dev/null; then second_look || viol=1; fi
             if [ "$stage" = ai-review ] || [ "$stage" = ai-fix ]; then review_take "$stage" || viol=1; fi
             work_close || viol=1
             tools_dirty
@@ -1352,7 +1309,6 @@ jobs:
                 echo "::warning::cost record refused the failed run (its message says whether the cost was recorded); the failure stands"
               fi
             fi
-            if [ -n "$SL_RESULT" ] && [ -n "$TDIR" ]; then tcli cost record --change "$ID" --from "$SL_RESULT" --config "$FACTORY_CONFIG" --stage second-look || echo "::warning::the cost of the second look could not be recorded"; fi
             if [ "$viol" -ne 0 ]; then
               rewind_unpersisted "the agent run could not be contained"
               return 1
@@ -1606,7 +1562,6 @@ jobs:
               return 1
             fi
             REVIEW_TAMPER=""
-            SL_OUT="$RD/findings.json"
             if ! review_record local; then
               comment "Factory stopped: the findings of the local ai-review run could not be recorded (see the workflow logs). Run the stage locally again: node .factory/factory.mjs run $ID"
               return 1
@@ -2452,8 +2407,8 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
-          FACTORY_PRELUDE: 07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
+          FACTORY_PRELUDE: 778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
@@ -3022,7 +2977,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3095,8 +3050,6 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CLAUDE_CODE_DISABLE_CRON: "1"
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-          CLAUDE_ENABLE_BYTE_WATCHDOG: "0"
-          API_TIMEOUT_MS: "180000"
           CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1"
           FACTORY_DB_HOST: localhost
           FACTORY_DB_PORT: "5432"
@@ -3155,7 +3108,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3425,7 +3378,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3603,7 +3556,7 @@ jobs:
             "$FACTORY_NODE" "$@"
           }
           FX_PRELUDE="$(cat -- "$RUNNER_TEMP/factory-prelude.sh" 2> /dev/null)" || FX_PRELUDE=""
-          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "07ed08e35170d9b226529d6a37ea5e652640828c907e4f3a4002fefe67266b5f" ]; then
+          if [ "$(printf '%s' "$FX_PRELUDE" | sha256sum | cut -d' ' -f1)" != "778420cfce4be7ecba14c3b1868d9e8721c455138507c2db64ced23706153ecb" ]; then
             echo "::error::.factory/prelude.sh on the default branch is missing or is not the one this workflow was rendered with; run the factory install again and commit all its files (on a pull request: gh pr update-branch)"
             exit 1
           fi
@@ -3693,7 +3646,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -3911,7 +3864,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -4131,7 +4084,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          FACTORY_COMMANDS: abd8553c7454c0ddba51c3011659f915788a45433ba10472a94df78b10fdbf00
+          FACTORY_COMMANDS: 9f68563e6fa6f9c8566c85c3a4548b58b97d66f364b173138e4a2ae09577eab9
         run: |
           set -euo pipefail
           TP=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
