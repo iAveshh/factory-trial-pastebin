@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T07:46:56.098Z",
+    "advisorError": "advisor tool not available in this run (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec is faithful to the ticket, testable and complete, no blocking risk missing. Non-blocking notes on formatting (the factory formats after build) and the ticket's npm test command (matches factory.yaml). Spec unchanged.",
+    "at": "2026-12-23T07:47:11.315Z"
+  }
+]
