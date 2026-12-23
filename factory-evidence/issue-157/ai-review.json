@@ -1,0 +1,51 @@
+{
+  "round": 1,
+  "codeSig": "bac5e35fa68645c133457fe135f083949b7ad0a934e6cc1c5e39cd60f202b811",
+  "at": "2026-12-23T13:27:44.467Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 1,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "bac5e35fa68645c133457fe135f083949b7ad0a934e6cc1c5e39cd60f202b811",
+      "at": "2026-12-23T13:27:44.467Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "shared/clamp.ts:2 Math.min(Math.max(5,1),10) = 5; test 'returns a value inside the range unchanged' (clamp.spec.ts:4-6); clamp.spec.ts 3 tests passed in test-output.txt. No app route calls the helper."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "shared/clamp.ts:2 Math.min(Math.max(-3,1),10) = 1; test 'returns min for a value below the range' (clamp.spec.ts:8-10); clamp.spec.ts 3 tests passed in test-output.txt. No app route calls the helper."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "shared/clamp.ts:2 Math.min(Math.max(42,1),10) = 10; test 'returns max for a value above the range' (clamp.spec.ts:12-14); clamp.spec.ts 3 tests passed in test-output.txt. No app route calls the helper."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "shared/test/clamp.spec.ts holds the three cases; vitest.config.js:45 includes shared/test/**/*.spec.ts; test-output.txt shows '✓ Shared shared/test/clamp.spec.ts (3 tests)', 349 passed, exit 0."
+    }
+  ]
+}
