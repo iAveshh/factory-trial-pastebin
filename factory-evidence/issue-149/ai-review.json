@@ -1,7 +1,7 @@
 {
-  "round": 2,
-  "codeSig": "064ffc59f8b964bd087641047322fad2c5a6ce5ddd2826e200bd5f6f15328f71",
-  "at": "2026-12-23T08:26:48.861Z",
+  "round": 3,
+  "codeSig": "f39ee34860665048404e7e6b35697dbc530a8ff903583b1f5c35937cc55271ad",
+  "at": "2026-12-23T08:32:35.511Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [
@@ -10,11 +10,25 @@
       "severity": "high",
       "file": "shared/test/truncate.spec.ts",
       "title": "Source-length test is out of scope and is expected to fail CI's coverage run",
-      "body": "The fourth test asserts that `truncateForLog.toString().length` is below 200. It checks the size of the transformed source, not behaviour, and neither the ticket, spec nor plan asks for it. CI's test job runs `pnpm coverage` with the istanbul provider. That instruments `shared/truncate.ts` and puts counters inside the function, which makes its source text longer, very likely past 200. The factory's `npm run test:factory` runs without coverage, so it passes there. CI is reported as failed for this pull request. I did not run coverage or read the CI log, so the link to that failure is inferred.",
-      "status": "open",
-      "evidence": "shared/test/truncate.spec.ts:17 `expect(truncateForLog.toString().length).toBeLessThan(200)`; .github/workflows/pr.yml:118 `pnpm coverage --testTimeout 15000`; vitest.config.js:49 `provider: \"istanbul\"` (Shared project, only test dirs excluded). Run facts: ci.state failed.",
+      "body": "The coverage failure is f​ixed in the code: the test now reads shared/truncate.ts from disk, which instrumentation does not rewrite, so counters no longer count towards the length. This was checked by reading the code; the coverage run and the client CI were not run. The remaining scope problem, with no high impact, is raised separately as f-2.",
+      "status": "fixed",
+      "evidence": "shared/test/truncate.spec.ts:19 `const source = readFileSync(new URL(\"../truncate.ts\", import.meta.url), \"utf8\")`; no `toString()` call remains. vitest.config.js:47 Shared project runs in the node environment. test-output.txt: truncate.spec.ts (4 tests) passed.",
       "line": 17,
-      "raisedRound": 2
+      "raisedRound": 2,
+      "closedRound": 3,
+      "closedBy": "fix"
+    },
+    {
+      "id": "f-2",
+      "severity": "medium",
+      "file": "shared/test/truncate.spec.ts",
+      "title": "Fourth test limits source size, which the ticket, spec and plan do not ask for",
+      "body": "The ticket, spec and plan ask for tests of the three cases only. \"truncateForLog stays a small function\" asserts that the text from the `export` line to the end of the file is under 200 characters. It tests no behaviour, and harmless edits to the function, or code added below it, can make it fail.",
+      "status": "open",
+      "suggestion": "Remove the fourth test (lines 17-23) and the `readFileSync` import on line 1, and update the pull request description to match.",
+      "evidence": "shared/test/truncate.spec.ts:22 `expect(source.slice(start).length).toBeLessThan(200)`; spec.md AC4: tests \"cover criteria 1 to 3\"; plan.md Task 1 lists three tests.",
+      "line": 18,
+      "raisedRound": 3
     }
   ],
   "bodyOnly": [],
@@ -53,28 +67,45 @@
         "low": 0,
         "decision": 0
       }
+    },
+    {
+      "round": 3,
+      "codeSig": "f39ee34860665048404e7e6b35697dbc530a8ff903583b1f5c35937cc55271ad",
+      "at": "2026-12-23T08:32:35.511Z",
+      "open": [
+        "shared/test/truncate.spec.ts\u0000Fourth test limits source size, which the ticket, spec and plan do not ask for"
+      ],
+      "serious": [
+        "shared/test/truncate.spec.ts\u0000Fourth test limits source size, which the ticket, spec and plan do not ask for"
+      ],
+      "counts": {
+        "high": 0,
+        "medium": 1,
+        "low": 0,
+        "decision": 0
+      }
     }
   ],
   "criteria": [
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "Requires ('abcdef',3) -> 'abc...'. shared/truncate.ts:3 slices to 'abc' and appends '...'; truncate.spec.ts:4-6 asserts it; trusted run passed (4/4 in file). No caller, so not reachable via app."
+      "evidence": "Needs ('abcdef',3) -> 'abc...'. shared/truncate.ts:3 slices to 'abc' and appends '...'; truncate.spec.ts:5-7 asserts it; trusted run passed. No caller, so not reachable via the app."
     },
     {
       "criterion": 2,
       "verdict": "met",
-      "evidence": "Requires ('abc',3) -> 'abc'. shared/truncate.ts:3 returns text when length &lt;= max (3 &lt;= 3); truncate.spec.ts:8-10 asserts it; trusted run passed. Not reachable via app."
+      "evidence": "Needs ('abc',3) -> 'abc'. shared/truncate.ts:3 returns text when length &lt;= max (3 &lt;= 3); truncate.spec.ts:9-11 asserts it; trusted run passed. Not reachable via the app."
     },
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "Requires ('',0) -> ''. shared/truncate.ts:3 returns text as 0 &lt;= 0; truncate.spec.ts:12-14 asserts it; trusted run passed. Not reachable via app."
+      "evidence": "Needs ('',0) -> ''. shared/truncate.ts:3 returns text as 0 &lt;= 0; truncate.spec.ts:13-15 asserts it; trusted run passed. Not reachable via the app."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "Requires tests for 1-3 that pass in npm run test:factory. truncate.spec.ts:4-14 covers them; test-output.txt shows the file passed (4 tests), 350/350, exit 0. CI's coverage run is a separate matter (f-1)."
+      "evidence": "Needs tests for 1-3 passing in npm run test:factory. truncate.spec.ts:5-15 covers them; test-output.txt shows the file passed (4 tests), 350/350, exit 0."
     }
   ]
 }

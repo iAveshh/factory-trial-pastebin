@@ -1,16 +1,9 @@
 # End to end (issue-149)
 
-`truncateForLog` has no caller, so no request or page reaches it. Criteria 1 to 4 were checked in the code and in the factory's trusted test output, not through the app.
+The helper has no caller, so no acceptance criterion can be exercised through the app. One request, `GET /`, was sent with `review http` as a smoke check for the whole change: 200 with the index page. No screenshot was taken.
 
-- Criterion 1: not reachable through the app. Test passed in `test-output.txt`.
-- Criterion 2: not reachable through the app. Test passed in `test-output.txt`.
-- Criterion 3: not reachable through the app. Test passed in `test-output.txt`.
-- Criterion 4: not an app behaviour. `shared/test/truncate.spec.ts` passed (4 tests).
-
-Smoke check that the app still works (pass):
-
-- `GET /` returned 200.
-- `HEAD /` returned 200.
-- `GET /doc/api` returned 200.
-- `GET /nonexistentpaste` returned 404 with a clear message.
-- Screenshot of `/`: the page renders (`review-e2e-1.png`).
+- AC1: not exercised through the app; checked from code and the trusted test run.
+- AC2: not exercised through the app; checked from code and the trusted test run.
+- AC3: not exercised through the app; checked from code and the trusted test run.
+- AC4: not an app behaviour; checked in test-output.txt.
+- Smoke check, `GET /`: pass.
