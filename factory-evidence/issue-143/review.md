@@ -1,8 +1,8 @@
 # Review: issue-143, POST /api/checksum
 
-Scope: commit c6dd4a8, three files: `worker/handlers/handleChecksum.ts`, `worker/index.ts`, `worker/test/checksum.spec.ts`. Reviewed by reading the diff and the code it touches (`handleWrite.ts`, `handleCors.ts`, the error handling in `index.ts`).
+Scope: `git diff origin/goshujin...HEAD` outside the evidence folder: `worker/handlers/handleChecksum.ts`, `worker/index.ts`, `worker/test/checksum.spec.ts` (commit c6dd4a8). Reviewed again after `goshujin` was merged into the branch (039bdc3). Since c6dd4a8 the only change outside the evidence folder is the agent model in `factory.yaml`, which came from `goshujin` and is not part of this change.
 
-Tests: `npm run test:factory` passed (41 files, 346 tests, 8 of them in `checksum.spec.ts`) and `npm run check:factory` (eslint and tsc) passed, both in the recorded run and again during this review.
+Tests: `npm run test:factory` (41 files, 346 tests) and `npm run check:factory` (eslint and tsc) passed when run again on the merged branch.
 
 ## Spec compliance
 
@@ -19,7 +19,7 @@ All tests named here are in `worker/test/checksum.spec.ts`.
 | 7. Not valid UTF-8 | "hashes bytes that are not valid UTF-8 as they are" | yes |
 | 8. Tests pass | the run above | yes |
 
-The diff matches the approved plan. No unrelated change, dead code, new dependency or configuration change was found.
+The diff matches the approved plan. No unrelated change, dead code, new dependency or configuration change was found in the change.
 
 ## Findings
 

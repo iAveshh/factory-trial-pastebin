@@ -1,6 +1,6 @@
 # Security review: issue-143, POST /api/checksum
 
-Scan performed: a manual security review of commit c6dd4a8 and the code paths it reaches. No automated scanner was run.
+Scan performed: a manual security review of the diff against `goshujin` and the code paths it reaches, repeated after the merge of `goshujin`. No automated scanner was run.
 
 | Examined | Result |
 | --- | --- |

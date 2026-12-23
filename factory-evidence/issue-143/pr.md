@@ -13,7 +13,7 @@ The endpoint stores nothing, adds no log line and needs no sign-in. The handler 
 One side effect: a paste upload sent to exactly `/api/checksum` used to create a paste, and now returns a checksum. Uploads to `/` are unchanged.
 
 ## How verified
-`npm run test:factory` passed: 346 tests in 41 files, 8 of them new. `npm run check:factory` (eslint and tsc) passed. The change also had a code review and a manual security review, with no blocking finding.
+`npm run test:factory` passed on the branch with the base branch merged in: 346 tests in 41 files, 8 of them new. `npm run check:factory` (eslint and tsc) passed. The change also had a code review and a manual security review, with no blocking finding.
 
 The tests named below are in `worker/test/checksum.spec.ts`.
 
