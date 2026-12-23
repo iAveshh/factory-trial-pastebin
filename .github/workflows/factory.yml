@@ -2304,6 +2304,10 @@ jobs:
               FAILED=1
               break
             fi
+            if [ "$STAGE" = draft-spec ] && [ -n "$ISSUE" ] && [ -z "$SPEC_AT" ]; then
+              NOID="$(tcli ticket jira-id --change "$ID" --from "$RUNNER_TEMP/ticket-snapshot.json" --sig "$FACTORY_TICKET_SIG" --pr="$PR" --config "$FACTORY_CONFIG")"
+              if [ -n "$NOID" ]; then comment "$NOID"; FAILED=1; break; fi
+            fi
             if [ -n "$DEPS_STALE" ] && { [ "$STAGE" = build ] || [ "$STAGE" = verify ]; }; then
               if trusted_tests install; then DEPS_STALE=""; else echo "::warning::stack.installCommand failed after merging $DEFAULT_BRANCH; no verification is recorded in this job"; fi
               extract_trusted || { echo "::error::no new trusted CLI copy after stack.installCommand"; FAILED=1; break; }
