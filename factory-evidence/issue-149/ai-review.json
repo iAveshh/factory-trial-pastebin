@@ -1,16 +1,28 @@
 {
-  "round": 1,
-  "codeSig": "c465e0ac889785d58a4be62cfacc2c204bd07488ccf963687fcd53404b871092",
-  "at": "2026-12-23T07:57:25.231Z",
+  "round": 2,
+  "codeSig": "064ffc59f8b964bd087641047322fad2c5a6ce5ddd2826e200bd5f6f15328f71",
+  "at": "2026-12-23T08:26:48.861Z",
   "depth": "balanced",
   "restarts": 0,
-  "findings": [],
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "high",
+      "file": "shared/test/truncate.spec.ts",
+      "title": "Source-length test is out of scope and is expected to fail CI's coverage run",
+      "body": "The fourth test asserts that `truncateForLog.toString().length` is below 200. It checks the size of the transformed source, not behaviour, and neither the ticket, spec nor plan asks for it. CI's test job runs `pnpm coverage` with the istanbul provider. That instruments `shared/truncate.ts` and puts counters inside the function, which makes its source text longer, very likely past 200. The factory's `npm run test:factory` runs without coverage, so it passes there. CI is reported as failed for this pull request. I did not run coverage or read the CI log, so the link to that failure is inferred.",
+      "status": "open",
+      "evidence": "shared/test/truncate.spec.ts:17 `expect(truncateForLog.toString().length).toBeLessThan(200)`; .github/workflows/pr.yml:118 `pnpm coverage --testTimeout 15000`; vitest.config.js:49 `provider: \"istanbul\"` (Shared project, only test dirs excluded). Run facts: ci.state failed.",
+      "line": 17,
+      "raisedRound": 2
+    }
+  ],
   "bodyOnly": [],
   "e2e": {
     "passed": 1,
     "failed": 0
   },
-  "green": true,
+  "green": false,
   "history": [
     {
       "round": 1,
@@ -24,28 +36,45 @@
         "low": 0,
         "decision": 0
       }
+    },
+    {
+      "round": 2,
+      "codeSig": "064ffc59f8b964bd087641047322fad2c5a6ce5ddd2826e200bd5f6f15328f71",
+      "at": "2026-12-23T08:26:48.861Z",
+      "open": [
+        "shared/test/truncate.spec.ts\u0000Source-length test is out of scope and is expected to fail CI's coverage run"
+      ],
+      "serious": [
+        "shared/test/truncate.spec.ts\u0000Source-length test is out of scope and is expected to fail CI's coverage run"
+      ],
+      "counts": {
+        "high": 1,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
     }
   ],
   "criteria": [
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "shared/truncate.ts:3 gives slice(0,3) + '...' = 'abc...' for ('abcdef',3); truncate.spec.ts:4-6 asserts it and passed in the trusted test-output.txt. Not reachable through the app (no caller)."
+      "evidence": "Requires ('abcdef',3) -> 'abc...'. shared/truncate.ts:3 slices to 'abc' and appends '...'; truncate.spec.ts:4-6 asserts it; trusted run passed (4/4 in file). No caller, so not reachable via app."
     },
     {
       "criterion": 2,
       "verdict": "met",
-      "evidence": "shared/truncate.ts:3 returns text when length &lt;= max (3 &lt;= 3), so 'abc'; truncate.spec.ts:8-10 asserts it and passed in the trusted test-output.txt. Not reachable through the app."
+      "evidence": "Requires ('abc',3) -> 'abc'. shared/truncate.ts:3 returns text when length &lt;= max (3 &lt;= 3); truncate.spec.ts:8-10 asserts it; trusted run passed. Not reachable via app."
     },
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "shared/truncate.ts:3 returns '' for ('',0) as 0 &lt;= 0; truncate.spec.ts:12-14 asserts it and passed in the trusted test-output.txt. Not reachable through the app."
+      "evidence": "Requires ('',0) -> ''. shared/truncate.ts:3 returns text as 0 &lt;= 0; truncate.spec.ts:12-14 asserts it; trusted run passed. Not reachable via app."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "truncate.spec.ts has one test for each of criteria 1-3; trusted test-output.txt shows shared/test/truncate.spec.ts (3 tests) passed, 349/349 overall, npm run test:factory exit 0."
+      "evidence": "Requires tests for 1-3 that pass in npm run test:factory. truncate.spec.ts:4-14 covers them; test-output.txt shows the file passed (4 tests), 350/350, exit 0. CI's coverage run is a separate matter (f-1)."
     }
   ]
 }

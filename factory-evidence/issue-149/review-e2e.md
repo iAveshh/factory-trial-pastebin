@@ -1,11 +1,16 @@
-# End to end: issue-149
+# End to end (issue-149)
 
-`truncateForLog` has no caller and no route (a repository search finds it only in its own file and test), so no request to the app can run it. One smoke request was sent; it applies to all four criteria and proves none of them.
+`truncateForLog` has no caller, so no request or page reaches it. Criteria 1 to 4 were checked in the code and in the factory's trusted test output, not through the app.
 
-- Smoke check: `review http GET /` returned HTTP 200 with the index page. Pass.
-- AC1: not exercisable end to end. Checked by the code and the trusted test run (`factory-evidence/issue-149/test-output.txt`).
-- AC2: not exercisable end to end. Checked the same way.
-- AC3: not exercisable end to end. Checked the same way.
-- AC4: a test-run criterion, not an app behaviour. The trusted test run shows the 3 tests passed.
+- Criterion 1: not reachable through the app. Test passed in `test-output.txt`.
+- Criterion 2: not reachable through the app. Test passed in `test-output.txt`.
+- Criterion 3: not reachable through the app. Test passed in `test-output.txt`.
+- Criterion 4: not an app behaviour. `shared/test/truncate.spec.ts` passed (4 tests).
 
-No screenshots were taken. The counts in `e2e.json` cover the smoke check only.
+Smoke check that the app still works (pass):
+
+- `GET /` returned 200.
+- `HEAD /` returned 200.
+- `GET /doc/api` returned 200.
+- `GET /nonexistentpaste` returned 404 with a clear message.
+- Screenshot of `/`: the page renders (`review-e2e-1.png`).
