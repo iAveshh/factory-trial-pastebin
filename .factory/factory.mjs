@@ -31481,7 +31481,7 @@ Factory: the redraft for the \`/factory revise\` (comment ${o.id}) left the ${do
   let n = 0;
   for (const t of o.threads) {
     if (!Number.isSafeInteger(t.comment) || t.comment <= 0 || replied.has(t.comment)) continue;
-    const what = o.changed ? `the commit that followed it is ${o.commit}` : `it changed no code (commit ${o.commit} records the run)`;
+    const what = o.lost === true ? `its commits did not reach the branch (commit ${o.commit} records the run)` : o.changed ? `the commit that followed it is ${o.commit}` : `it changed no code (commit ${o.commit} records the run)`;
     await gh.replyToReviewComment(o.pr, t.comment, `${marker}
 Factory: this thread went to the fix run of \`/factory fix\` (comment ${o.id}) as ${/^h[0-9]{1,3}$/.test(t.finding) ? t.finding : "a finding"}; ${what}. The factory does not resolve threads: resolve it when the change answers it.`);
     n++;
@@ -37714,7 +37714,7 @@ var recordSchema = external_exports.object({
     serious: external_exports.array(external_exports.string()),
     counts: countsSchema
   })),
-  fixNoop: external_exports.object({ codeSig: external_exports.string(), at: external_exports.string() }).optional(),
+  fixNoop: external_exports.object({ codeSig: external_exports.string(), at: external_exports.string(), lost: external_exports.boolean().optional() }).optional(),
   dropped: external_exports.number().int().nonnegative().optional(),
   criteria: external_exports.array(external_exports.object({
     criterion: external_exports.number().int().positive(),
@@ -39217,10 +39217,15 @@ ${CLI} jira check --config factory.yaml
 var PLAYWRIGHT_VERSION = "1.65.2";
 var REVIEW_TOOLS_SCRIPT = `set -euo pipefail
 cd "$RUNNER_TEMP"
-if ! npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} \\
-  || ! "$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install --with-deps chromium; then
+install_browser() {
   rm -rf -- "\${RUNNER_TEMP:?}/factory-tools"
-  echo "::warning::the reviewer's browser (Playwright ${PLAYWRIGHT_VERSION}) could not be installed; the AI review takes no screenshots in this run"
+  timeout -k 30 120 npm install --prefix "$RUNNER_TEMP/factory-tools" --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} \\
+    && sudo -n timeout -k 30 240 "$(command -v node)" "$RUNNER_TEMP/factory-tools/node_modules/playwright/cli.js" install-deps chromium \\
+    && timeout -k 30 240 "$RUNNER_TEMP/factory-tools/node_modules/.bin/playwright" install chromium
+}
+if ! install_browser && ! install_browser; then
+  rm -rf -- "\${RUNNER_TEMP:?}/factory-tools"
+  echo "::warning::the reviewer's browser (Playwright ${PLAYWRIGHT_VERSION}) could not be installed in two tries (each download has a time limit); the AI review takes no screenshots in this run"
 fi
 `;
 var EARLY_FAILURE_SCRIPT = `N="\${PR_NUMBER:-$ISSUE_NUMBER}"
@@ -39434,6 +39439,39 @@ var trustedFormat = (net3) => {
 `).replace(call, () => 'tcli run-format --config "$FACTORY_CONFIG" "${NET_ARGS[@]}" --tree-file "$d/tree"').replace(tail2, () => " --redact-fd 3 3<&0 < /dev/null ) || rc=1\n  net_end\n  tools_dirty\n").replace(back, () => `${back}  net_report "\${STAGE:-run}" format proxy
 `);
 };
+var KEEP_UNPUSHED = `FIX_LOST=""
+replay_on() {
+  local c new="$2" parent="$1"
+  while IFS= read -r c; do
+    [ "$(fgit rev-list --parents -n 1 "$c")" = "$c $parent" ] || return 1
+    new="$(fgit cat-file commit "$c" | sed '1,/^$/d' \\
+      | GIT_AUTHOR_NAME="$(fgit log -1 --format=%an "$c")" GIT_AUTHOR_EMAIL="$(fgit log -1 --format=%ae "$c")" GIT_AUTHOR_DATE="$(fgit log -1 --format=%aI "$c")" \\
+      GIT_COMMITTER_NAME="$(fgit log -1 --format=%cn "$c")" GIT_COMMITTER_EMAIL="$(fgit log -1 --format=%ce "$c")" fgit commit-tree "$c^{tree}" -p "$new")" || return 1
+    parent="$c"
+  done < <(fgit rev-list --reverse --topo-order "$1..$3")
+  [ "$new" != "$2" ] || return 1
+  printf '%s' "$new"
+}
+keep_unpushed() {
+  local head tip="" fork new
+  head="$(tgit rev-parse -q --verify 'HEAD^{commit}' 2> /dev/null)" || return 0
+  [ "$head" != "$PRE_HEAD" ] || return 0
+  fresh_repo
+  if tip="$(own_sha)" && fgit fetch -q --no-tags "$ORIGIN_URL" "$tip" 2> /dev/null && fgit fetch -q --no-tags "$GITDIR" "$head" 2> /dev/null; then
+    if fgit merge-base --is-ancestor "$head" "$tip"; then return 0; fi
+    fork="$(fgit merge-base "$head" "$tip" || true)"
+    if [ "$1" -eq 0 ] && [ -n "$fork" ] && [ "$fork" != "$tip" ] && fgit merge-base --is-ancestor "$PRE_REMOTE_TIP" "$fork" \\
+      && [ "$(fgit rev-parse "$fork^{tree}")" = "$(fgit rev-parse "$tip^{tree}")" ] && new="$(replay_on "$fork" "$tip" "$head")" \\
+      && fgit diff --quiet "$tip" "$new" -- "\${PROTECTED[@]}" factory-work \\
+      && fgit push -q --force-with-lease="refs/heads/factory/$ID:$tip" "$ORIGIN_URL" "$new:refs/heads/factory/$ID"; then
+      echo "::notice::an empty commit was pushed during the fix run; the fix was put on top of it"
+      return 0
+    fi
+  fi
+  FIX_LOST=1
+  comment "Factory: the fix run made commits that are not on factory/$ID (its push was refused or did not happen, for example because someone pushed while it ran), so they were not kept. If the fix is still wanted, comment /factory fix."
+}
+`;
 var tierArg = (ai) => ai?.tierLevel === true ? ' ${TIER:+--tier "$TIER"}' : "";
 var lastIteration = (ai, ci = true) => MAX_ITERATIONS + (ai === null ? 0 : 1) + (ci ? 2 : 0);
 var trustedRecords = (ai, net3 = false) => `TRUSTED_RECORDS=(ticket.md baseline.json cost.json${ai ? " ai-review.json ai-review-replies.json ai-review-decisions.json ai-review-posted.json" : ""}${net3 ? " network.json" : ""})
@@ -39692,7 +39730,7 @@ review_fix_noop() {
   fgit fetch -q --no-tags "$ORIGIN_URL" "$tip" || return 1
   now="$(code_sig "$tip")" || return 1
   [ "$now" = "$1" ] || return 0
-  tcli review fix-noop --change "$ID" --code "$now" --config "$FACTORY_CONFIG"
+  tcli review fix-noop --change "$ID" --code "$now" \${FIX_LOST:+--lost} --config "$FACTORY_CONFIG"
 }
 # The builder's replies to low findings (ai-fix), then the input is gone.
 review_replies() {
@@ -40925,8 +40963,9 @@ work_open() {
     return 1
   fi
 }
-${RECORD_FUNCTIONS}${rv === null ? "" : reviewFunctions(rv, appNet, net3)}run_harness() {
+${RECORD_FUNCTIONS}${rv === null ? "" : reviewFunctions(rv, appNet, net3)}${KEEP_UNPUSHED}run_harness() {
   local stage="$1" skill="$2" result rc=0 bad=0 viol=0 pid pok attempt why built raced
+  FIX_LOST=""
   result="$RUNS/run-$ITER-$stage.json"
   LAST_RESULT="$result"
   if [ -n "\${LOCAL_MODE:-}" ]; then
@@ -41007,6 +41046,7 @@ ${rv === null || rv.secondLook !== true ? "" : '  if [ -n "$SL_RESULT" ] && [ -n
     rewind_unpersisted "the agent run could not be contained"
     return 1
   fi
+  if [ "$stage" = ai-fix ]; then keep_unpushed "$bad"; fi
 ${rv === null ? "" : `  # The reviewer's findings (or the builder's replies) become trusted records before the persist below.
   if [ "$stage" = ai-review ] && [ "$bad" -eq 0 ] && [ -z "$REVIEW_TAMPER" ]; then review_evidence || bad=1; fi
   REVIEW_SUM=""
@@ -41820,6 +41860,7 @@ cmd_done() {
   local changed=yes at="$PERSISTED" c
   if [ "$HUMAN_FIX" = 1 ]; then
     [ "\${PERSIST_CODE:-}" != "$TIP_CODE" ] || changed=no
+    [ -z "\${FIX_LOST:-}" ] || changed=lost
     # The replies name the commit that changed the code, not the evidence commit on top of it.
     if [ "$changed" = yes ]; then
       # With the history (the persist's repository may be shallow, where its oldest commit seems to change every file).
@@ -42200,6 +42241,32 @@ ci_age() {
   if [[ "$t" =~ ^[0-9]{9,12}$ ]]; then echo $(( $(date +%s) - t )); else echo 999999; fi
 }
 ci_time_left() { echo $(( CI_JOB_SECONDS - $(ci_age) )); }
+# The commit list as the branch has it now: a person's empty commit that starts the CI counts (ci_commits' rules). A tip
+# with other code, or one that cannot be read, keeps the list.
+ci_refresh() {
+  local prev="$CI_COMMITS"
+  { fresh_repo && fgit fetch -q --no-tags "$ORIGIN_URL" "+refs/heads/factory/$ID:refs/remotes/tip" && base_full \\
+    && [ "$(code_sig refs/remotes/tip)" = "$TIP_CODE" ]; } || return 0
+  ci_commits
+  [ -n "$CI_COMMITS" ] || CI_COMMITS="$prev"
+}
+# Waits at most $1 seconds while a required check runs, or none is reported and fewer than $2 seconds passed. Every poll
+# is one read by the CLI of the commits the branch has then.
+CI_POLL=45
+ci_wait_checks() {
+  local start state waited
+  start="$(date +%s)"
+  while :; do
+    ci_refresh
+    state="$(tcli ci wait --repo "$GITHUB_REPOSITORY" --commits "$CI_COMMITS" --max-seconds 0 --grace-seconds 0 --config "$FACTORY_CONFIG")" \\
+      || { echo "::warning::the wait for the CI checks failed"; return 0; }
+    echo "CI checks: $state"
+    waited=$(( $(date +%s) - start ))
+    [ "$state" = pending ] || { [ "$state" = missing ] && [ "$waited" -lt "$2" ]; } || return 0
+    [ "$waited" -lt "$1" ] || return 0
+    sleep "$CI_POLL"
+  done
+}
 # A fix round is claimed before the builder starts: a trusted commit with only its Factory-Ci-Fix line (the verified CODE SIG),
 # on the tip this iteration read, same tree, pushed with a lease on that tip as cmd_claim does it. Another run that claims
 # the same tip loses the lease. The rounds used are the number of these lines on the change's own commits (ci_rounds).
@@ -42231,9 +42298,7 @@ function ciArms(ai) {
       if [ $((2700 - CI_AGE)) -lt "$CI_LEFT" ]; then CI_LEFT=$((2700 - CI_AGE)); fi
       CI_GRACE=0
       if [ -n "$VERIFY_RAN" ]; then CI_GRACE=90; fi
-      if [ "$CI_LEFT" -gt 0 ]; then
-        tcli ci wait --repo "$GITHUB_REPOSITORY" --commits "$CI_COMMITS" --max-seconds "$CI_LEFT" --grace-seconds "$CI_GRACE" --config "$FACTORY_CONFIG" || echo "::warning::the wait for the CI checks failed"
-      fi
+      if [ "$CI_LEFT" -gt 0 ]; then ci_wait_checks "$CI_LEFT" "$CI_GRACE"; fi
       CI_WAITED=yes
       # The last pass of the loop ends here at await-ci, with its comment: nothing would read the facts again.
       if [ "$i" -ge ${lastIteration(ai)} ]; then
@@ -42248,7 +42313,7 @@ function ciArms(ai) {
       # code would do the same. The comment says the factory does not try again (rounds used up). ci_rounds reads this from the
       # round's evidence commit; CI_FIX_SIG is only a backstop for when the persist made no commit.
       if [ -n "$CI_FIX_SIG" ] && [ "$CI_FIX_SIG" = "$TIP_CODE" ]; then
-        echo "::notice::the fix round changed no code; this run ends at await-ci"
+        echo "::notice::the fix round left the code on the branch unchanged; this run ends at await-ci"
         gate ci --code "\${TIP_CODE:-unknown}" --commits "$CI_COMMITS" --rounds 2 --waited "$CI_WAITED"
         DONE=1
         break
@@ -44825,7 +44890,7 @@ function pausedComment(rec, replies2, code) {
   const noop = rec.fixNoop?.codeSig === code;
   const owed = reviewerOwed(rec);
   const untried = startBlocked(rec);
-  const why = noop ? "the builder's last fix run changed no code and replied to nothing" : "the same findings stayed open without progress";
+  const why = !noop ? "the same findings stayed open without progress" : rec.fixNoop?.lost === true ? "the builder's last fix run committed changes that did not reach the branch (its push was refused or did not happen)" : "the builder's last fix run changed no code and replied to nothing";
   const couldNot = open2.some((f) => f.id === "criteria-unverified") ? (rec.criteria ?? []).filter((c) => c.verdict === "unverified" && c.evidence !== "") : [];
   const incomplete = open2.some((f) => f.id === "findings-dropped") || (rec.criteria ?? []).some((c) => c.verdict === "unverified" && c.evidence === "");
   const shown2 = couldNot.slice(0, PAUSED_QUOTED);
@@ -45451,7 +45516,7 @@ async function reviewFacts(argv) {
   return 0;
 }
 async function reviewFixNoop(argv) {
-  const v = parse4(argv, { ...COMMON_OPTS, code: { type: "string" } });
+  const v = parse4(argv, { ...COMMON_OPTS, code: { type: "string" }, lost: { type: "boolean" } });
   const folder = folderFor(v);
   const code = required2(v, "code");
   if (!/^[0-9a-f]{64}$/.test(code)) throw new UsageError("--code must be a CODE SIG (64 lowercase hex characters)");
@@ -45461,7 +45526,7 @@ async function reviewFixNoop(argv) {
     process.stdout.write("no review record for this code: nothing marked\n");
     return 0;
   }
-  const next = { ...rec, fixNoop: { codeSig: code, at: (/* @__PURE__ */ new Date()).toISOString() } };
+  const next = { ...rec, fixNoop: { codeSig: code, at: (/* @__PURE__ */ new Date()).toISOString(), ...v["lost"] === true ? { lost: true } : {} } };
   writeEvidence(folder, REVIEW_RECORD, JSON.stringify(next, null, 2), secretValuesFrom());
   process.stdout.write(`round ${rec.round}: the fix changed nothing; waiting for a person
 `);
@@ -48770,7 +48835,7 @@ async function commandDoneCmd(argv) {
   const kind = required2(v, "kind");
   if (kind !== "revise-spec" && kind !== "revise-plan" && kind !== "fix") throw new UsageError("--kind must be revise-spec, revise-plan or fix");
   const changed = required2(v, "changed");
-  if (changed !== "yes" && changed !== "no" && changed !== "failed") throw new UsageError("--changed must be yes, no or failed");
+  if (changed !== "yes" && changed !== "no" && changed !== "lost" && changed !== "failed") throw new UsageError("--changed must be yes, no, lost or failed");
   const commit = changed === "failed" ? "0".repeat(40) : required2(v, "commit");
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new UsageError("--commit must be a full commit id");
   let threads = [];
@@ -48781,7 +48846,7 @@ async function commandDoneCmd(argv) {
     } catch {
     }
   }
-  const n = await commandDone(gh, { pr: parsePr(required2(v, "pr")), kind, id: commentId(required2(v, "comment")), commit, changed: changed === "yes", threads, failed: changed === "failed" });
+  const n = await commandDone(gh, { pr: parsePr(required2(v, "pr")), kind, id: commentId(required2(v, "comment")), commit, changed: changed === "yes", lost: changed === "lost", threads, failed: changed === "failed" });
   process.stdout.write(`${kind}: ${n} posted
 `);
   return 0;
