@@ -104,16 +104,29 @@
     "at": "2026-12-22T22:44:49.303Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T05:09:41.824Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the change meets the spec, the 7 tests cover criteria 1 to 6 including an oversized stream without Content-Length, tests and checks pass after the latest base merge, and the open items (no sign-in, no rate limit, two minor efficiency points) are accepted or not blocking. For the approver, outside this change: the base acceptance script runs with the tests and the owner accepts it for one last run.",
+    "at": "2026-12-23T05:10:14.706Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "advisor",
     "summary": "",
-    "at": "2026-12-22T22:44:51.666Z",
+    "at": "2026-12-23T05:10:17.045Z",
     "advisorError": "no advisor tool is available in this harness"
   },
   {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: the deploy command is a dry-run build that publishes nothing, there is no data or configuration change, and a revert rolls it back. The recorded test output names no commit; tests and checks passed again in this run after the latest base merge. Outside this change, the base acceptance script stays flagged to the approver.",
-    "at": "2026-12-22T22:44:52.376Z"
+    "summary": "APPROVE: the deploy command is a dry-run build that publishes nothing, there is no data, configuration or dependency change, and a revert rolls it back. The recorded test output predates the latest base merge; tests and checks passed again in this run and the workflow runs the tests again. Outside this change, the base acceptance script stays noted for the approver.",
+    "at": "2026-12-23T05:10:17.824Z"
   }
 ]
