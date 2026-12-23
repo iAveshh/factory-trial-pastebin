@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T05:32:01.027Z",
+    "advisorError": "advisor tool not available in this run (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE of stopping without a spec: the ticket has no KAN Jira id and none may be invented. No spec.md was written. For the later spec: state public access as an assumption, cap by counting bytes, hash raw bytes, add no logging, state other methods, set JSON and no-store headers.",
+    "at": "2026-12-23T05:32:27.065Z"
+  }
+]
