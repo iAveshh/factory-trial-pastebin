@@ -66,3 +66,5 @@ export function isPlainMedia(essence: string): boolean {
 // cannot navigate the preview page away from its header.
 export const PASTE_SANDBOX_FLAGS = "allow-scripts allow-forms allow-popups allow-modals"
 export const RAW_PASTE_CSP = `sandbox ${PASTE_SANDBOX_FLAGS}`
+
+export const scratchLintError: any = 1
