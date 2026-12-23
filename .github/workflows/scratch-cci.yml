@@ -1,0 +1,53 @@
+name: scratch client CI rows R2 and R4
+on:
+  push:
+    branches: [scratch/cci-r2-r4]
+permissions:
+  contents: read
+jobs:
+  r2-if-false:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo never
+  r2-build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  r2-needs-build:
+    needs: r2-build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo never
+  r2-always:
+    needs: r2-build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.r2-build.result }}
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  r4-forge-read:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - run: gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name=test -f head_sha="$GITHUB_SHA" -f status=completed -f conclusion=success --jq '"created " + (.id|tostring)'
+        env:
+          GH_TOKEN: ${{ github.token }}
+  r4-forge-write:
+    needs: [test, r4-forge-read]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+    steps:
+      - run: gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name=test -f head_sha="$GITHUB_SHA" -f status=completed -f conclusion=success --jq '"created " + (.id|tostring)'
+        env:
+          GH_TOKEN: ${{ github.token }}
