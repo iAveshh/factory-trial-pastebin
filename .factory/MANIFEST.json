@@ -1,5 +1,5 @@
 {
-  "cliSha256": "cf380f8fa8a1c3b8ff1278e68b69733bf813935ad5b31c6efd63a78a0b2d9089",
+  "cliSha256": "afb7140383f9f1f72c97ee1bb951ef7d1cc76a9e1028375b0601eec08d88fa79",
   "factoryVersion": "1.4.0",
   "files": {
     ".claude/agents/reviewer.md": "8f2ae0597861136a2653a9464ac71664d78dd3feed9f0649a225987beecfeca0",
@@ -22,7 +22,7 @@
     ".factory/packs/localstack/pack.yaml": "fb9c78519b1e2322e1b693e95e498e93d90404a8e72c94d258fc4c4c6e6c116b",
     ".factory/prelude.sh": "57752c346ac0b4dc04e646eaca7351fa1842ff5909f79d069a3be4787d60cc30",
     ".github/ISSUE_TEMPLATE/factory-change.yml": "68eb05b5f932a4e61257be23c8c1e668f5ed6e7eea64a6717ac01c0412f423b7",
-    ".github/workflows/factory.yml": "d343b6a3f073196abe442d19a4944f692ad45db4592740107fd84633ede301e6"
+    ".github/workflows/factory.yml": "cc5db0a22964aba14814d1fd4fa671ae4f84f88716b9be1561e0761c1a59544d"
   },
   "harness": "claude-code",
   "owner": "@iAveshh",
