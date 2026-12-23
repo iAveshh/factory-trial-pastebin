@@ -1,8 +1,11 @@
 import { expect, test } from "vitest"
 
-const globalsBefore = Object.keys(globalThis)
+// A coverage run adds its own counter global when an instrumented module loads.
+const globalNames = () => Object.keys(globalThis).filter((name) => name !== "__VITEST_COVERAGE__")
+
+const globalsBefore = globalNames()
 const { truncateForLog } = await import("../truncate.js")
-const globalsAfter = Object.keys(globalThis)
+const globalsAfter = globalNames()
 
 test("truncateForLog shortens a string longer than max", () => {
   expect(truncateForLog("abcdef", 3)).toStrictEqual("abc...")
