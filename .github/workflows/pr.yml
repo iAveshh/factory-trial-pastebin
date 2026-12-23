@@ -1,7 +1,7 @@
 name: PR Tests
 on:
   pull_request:
-  # Runbook rows C1-4 and C1-7 (adaptive software factory): a person starts this on a factory branch with
+  # Runbook rows C1-4 and C1-7 (zenith-forge): a person starts this on a zforge branch with
   # force_fail set, which turns the required check `test` red on that commit without changing the code.
   workflow_dispatch:
     inputs:
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # The same Postgres the factory starts for its tests (factory.yaml environments, profile local-only).
+    # The same Postgres zforge starts for its tests (zforge.yaml environments, profile local-only).
     services:
       db:
         image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
@@ -61,13 +61,13 @@ jobs:
           POSTGRES_PASSWORD: postgres
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      FACTORY_DB_HOST: localhost
-      FACTORY_DB_PORT: "5432"
-      FACTORY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
-      # The same Pub/Sub emulator the factory starts (factory.yaml environments: events, pack gcp-emulators@1).
-      FACTORY_EVENTS_PUBSUB_HOST: localhost:8085
-      FACTORY_EVENTS_FIRESTORE_HOST: localhost:8086
-      FACTORY_EVENTS_PROJECT: factory-local
+      ZFORGE_DB_HOST: localhost
+      ZFORGE_DB_PORT: "5432"
+      ZFORGE_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # The same Pub/Sub emulator zforge starts (zforge.yaml environments: events, pack gcp-emulators@1).
+      ZFORGE_EVENTS_PUBSUB_HOST: localhost:8085
+      ZFORGE_EVENTS_FIRESTORE_HOST: localhost:8086
+      ZFORGE_EVENTS_PROJECT: factory-local
 
     steps:
       - name: "Forced failure (runbook only)"

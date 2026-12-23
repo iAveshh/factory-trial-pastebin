@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .factory/factory.mjs hook stop"
+            "command": "node .zforge/zforge.mjs hook stop"
           }
         ]
       }
@@ -16,8 +16,8 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(node .factory/factory.mjs deploy *)",
-            "command": "node .factory/factory.mjs hook pre-deploy"
+            "if": "Bash(node .zforge/zforge.mjs deploy *)",
+            "command": "node .zforge/zforge.mjs hook pre-deploy"
           }
         ]
       }

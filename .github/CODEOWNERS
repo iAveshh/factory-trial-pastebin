@@ -1,13 +1,13 @@
 * @iAveshh
 
-# BEGIN adaptive-factory
-/.factory/ @iAveshh
-/factory-packs/ @iAveshh
+# BEGIN zforge
+/.zforge/ @iAveshh
+/zforge-packs/ @iAveshh
 /.claude/ @iAveshh
 /.github/workflows/ @iAveshh
 /.github/actions/ @iAveshh
 /.github/CODEOWNERS @iAveshh
-/factory.yaml @iAveshh
+/zforge.yaml @iAveshh
 /CODEOWNERS @iAveshh
 /docs/CODEOWNERS @iAveshh
 /.github/skills/ @iAveshh
@@ -44,4 +44,4 @@
 /zizmor.yaml @iAveshh
 /.github/actionlint.yml @iAveshh
 /.github/actionlint.yaml @iAveshh
-# END adaptive-factory
+# END zforge
