@@ -14214,7 +14214,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve12) {
+function isRecursive(inst, stack, resolve11) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -14224,7 +14224,7 @@ function isRecursive(inst, stack, resolve12) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve12);
+      const answer = isRecursive(child, stack, resolve11);
       if (answer > result)
         result = answer;
     }
@@ -14235,7 +14235,7 @@ function isRecursive(inst, stack, resolve12) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve12) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve11) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -14299,7 +14299,7 @@ function isRecursive(inst, stack, resolve12) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve12 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve11 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -29236,20 +29236,6 @@ var factoryConfigSchema = external_exports.strictObject({
     deploy: external_exports.array(hostEntry).default([])
   }).optional(),
   /**
-   * The client's own CI inside the loop (docs/superpowers/specs/2026-12-20-client-ci-in-the-loop-design.md). Absent: off,
-   * nothing changes. Each check is a job of one of the client's workflow files, by file name and job name. The names are
-   * data from this protected file, never from a pull request. `reenter` adds the workflow_run trigger (a later task).
-   */
-  clientCi: external_exports.strictObject({
-    checks: external_exports.array(
-      external_exports.strictObject({
-        workflow: external_exports.string().regex(/^[A-Za-z0-9._-]+\.ya?ml$/, "must be a workflow file name under .github/workflows (letters, digits, . _ -; ending in .yml or .yaml)"),
-        job: external_exports.string().regex(/^[^\u0000-\u001f\u007f]{1,100}$/, "must be a job name of 1 to 100 characters with no control character")
-      })
-    ).min(1, "needs at least one check").max(20, "at most 20 checks"),
-    reenter: external_exports.boolean().optional()
-  }).optional(),
-  /**
    * Optional Jira: when set, specs, pull requests and tickets carry an id of this project. With `tickets: true` a Jira
    * Cloud ticket of this project starts a change by its key (docs/superpowers/specs/2026-12-19-jira-tickets-design.md).
    * The new fields have no defaults, so a config with only `projectKey` parses exactly as before.
@@ -29306,6 +29292,9 @@ var factoryConfigSchema = external_exports.strictObject({
       if (names2.indexOf(n) !== i) ctx.addIssue({ code: "custom", path: ["requiredChecks", i], message: `${n} is listed twice` });
     });
   })
+}, {
+  // A file from before the key was removed gets the way out, not only "unrecognized key".
+  error: (i) => i.code === "unrecognized_keys" && i.keys.includes("clientCi") ? `clientCi was removed (it never changed a run): delete it, and use ci.enabled with ci.requiredChecks${i.keys.length > 1 ? `. Unrecognized keys: ${i.keys.filter((k) => k !== "clientCi").join(", ")}` : ""}` : void 0
 }).superRefine((c, ctx) => {
   const issue2 = (path2, message) => ctx.addIssue({ code: "custom", path: path2, message });
   const keepOutOfDeploy = (a2) => {
@@ -30456,10 +30445,10 @@ function toolPath(cmd, env = process.env, platform = process.platform) {
   return findOnPath(cmd, env, platform) ?? (platform === "win32" ? win32 : posix).join("/not-on-PATH", cmd);
 }
 var running = /* @__PURE__ */ new Set();
-var fullRunner = (cmd, args, env) => new Promise((resolve12) => {
+var fullRunner = (cmd, args, env) => new Promise((resolve11) => {
   let stdout = "";
   let stderr = "";
-  const failed = (e) => resolve12({ stdout: `spawn failed: ${e.message}`, stderr, exitCode: 1 });
+  const failed = (e) => resolve11({ stdout: `spawn failed: ${e.message}`, stderr, exitCode: 1 });
   let child;
   try {
     child = spawn(toolPath(cmd), args, { stdio: ["ignore", "pipe", "pipe"], shell: false, ...env === void 0 ? {} : { env: { ...process.env, ...env } } });
@@ -30475,7 +30464,7 @@ var fullRunner = (cmd, args, env) => new Promise((resolve12) => {
   child.on("error", failed);
   child.on("close", (code) => {
     running.delete(child);
-    resolve12({ stdout, stderr, exitCode: code ?? 1 });
+    resolve11({ stdout, stderr, exitCode: code ?? 1 });
   });
 });
 var spawnRunner = async (cmd, args) => {
@@ -30612,6 +30601,8 @@ function specTitle(text2) {
   if (title === null) return null;
   return { title, jiraId: JIRA_ANY.exec(title)?.[1] ?? null };
 }
+var jiraIdRe = (key) => new RegExp(`(?:^|[\\s(,])(${key}-[1-9][0-9]*)(?=$|[\\s),])`, "g");
+var hasJiraId = (text2, key) => new RegExp(`(?<![A-Za-z0-9])${key}-[1-9][0-9]*(?![A-Za-z0-9])`, "i").test(text2.replace(/<!--[\s\S]*?-->/g, " "));
 function docOpts(jiraKey, changeId2, tickets = false) {
   if (jiraKey === void 0) return {};
   return tickets && isJiraChange(changeId2, jiraKey) ? { jiraKey, jiraId: changeId2 } : { jiraKey };
@@ -30622,10 +30613,9 @@ function checkDocument(kind, text2, opts = {}) {
   const problems = [];
   if (title === null) problems.push("missing title line");
   else if (kind === "spec" && opts.jiraKey !== void 0) {
-    const id = new RegExp(`(?:^|[\\s(,])${opts.jiraKey}-[1-9][0-9]*(?=$|[\\s),])`);
-    if (!id.test(title)) problems.push(`spec title needs a Jira id like ${opts.jiraKey}-123`);
+    const ids = [...title.matchAll(jiraIdRe(opts.jiraKey))].map((m) => m[1]);
+    if (ids.length === 0) problems.push(`spec title needs a Jira id like ${opts.jiraKey}-123`);
     else if (opts.jiraId !== void 0) {
-      const ids = [...title.matchAll(new RegExp(`(?:^|[\\s(,])(${opts.jiraKey}-[1-9][0-9]*)(?=$|[\\s),])`, "g"))].map((m) => m[1]);
       if (ids.some((x) => x !== opts.jiraId)) problems.push(`spec title must carry the Jira id of this change, ${opts.jiraId}, and no other`);
     }
   }
@@ -30775,7 +30765,7 @@ function verifyEvidence(folder, tier2, gates, opts) {
 }
 
 // src/ci/workflow.ts
-var import_yaml6 = __toESM(require_dist(), 1);
+var import_yaml7 = __toESM(require_dist(), 1);
 
 // src/local/prompt.ts
 function promptText(p) {
@@ -30820,9 +30810,10 @@ import { join as join10 } from "node:path";
 // src/checks/state.ts
 var CI_FIX_ROUNDS = 2;
 var PASS_CONCLUSIONS = /* @__PURE__ */ new Set(["success", "neutral", "skipped"]);
+var SKIPPED_AFTER_FAILURE = "skipped after a failure";
 function fromCheckRun(r) {
   const at = r.completed_at ?? r.started_at ?? "";
-  const base = { name: r.name, at, checkRunId: r.id, source: "check-run", ...typeof r.app?.id === "number" ? { appId: r.app.id } : {} };
+  const base = { name: r.name, at, checkRunId: r.id, source: "check-run", ...typeof r.app?.id === "number" ? { appId: r.app.id } : {}, ...typeof r.check_suite?.id === "number" ? { suiteId: r.check_suite.id } : {} };
   if (r.status !== "completed") return { ...base, result: "pending", conclusion: r.status };
   const conclusion = r.conclusion ?? "unknown";
   return { ...base, result: PASS_CONCLUSIONS.has(conclusion) ? "pass" : "fail", conclusion };
@@ -30831,12 +30822,26 @@ function fromStatus(s2) {
   const result = s2.state === "success" ? "pass" : s2.state === "pending" ? "pending" : "fail";
   return { name: s2.context, result, conclusion: s2.state, at: s2.updated_at ?? "", source: "status" };
 }
-var RANK2 = { fail: 2, pending: 1, pass: 0 };
+function judgeSkips(reports) {
+  const inSuite = (result) => new Map(reports.filter((r) => r.suiteId !== void 0 && r.result === result).map((r) => [r.suiteId, r.checkRunId]));
+  const broken = inSuite("fail");
+  const running2 = inSuite("pending");
+  return reports.map((r) => {
+    if (r.conclusion !== "skipped") return r;
+    if (broken.has(r.suiteId)) {
+      const id = broken.get(r.suiteId);
+      return { ...r, result: "fail", conclusion: SKIPPED_AFTER_FAILURE, ...id !== void 0 ? { checkRunId: id } : {} };
+    }
+    return running2.has(r.suiteId) ? { ...r, result: "pending", conclusion: "skipped beside a pending run" } : r;
+  });
+}
+var RANK2 = { fail: 3, pending: 2, pass: 1 };
+var rank = (r) => r.conclusion === "skipped" ? 0 : r.conclusion === SKIPPED_AFTER_FAILURE ? 2.5 : RANK2[r.result];
 var CLOCK_SKEW_MS = 6e4;
 function worstOnCommit(reports, app, now) {
   const limit = now.getTime() + CLOCK_SKEW_MS;
   const usable = reports.filter((r) => (app === void 0 || r.source === "check-run" && r.appId === app) && !(Date.parse(r.at) > limit));
-  const worse = (r, w) => w === void 0 || RANK2[r.result] > RANK2[w.result] ? r : w;
+  const worse = (r, w) => w === void 0 || rank(r) > rank(w) ? r : w;
   const runs = usable.filter((r) => r.source !== "status");
   const statuses = usable.filter((r) => r.source === "status");
   const latestStatus = statuses.reduce((best, r) => {
@@ -30849,21 +30854,30 @@ function worstOnCommit(reports, app, now) {
 }
 function ciReport(required4, commits, now = /* @__PURE__ */ new Date()) {
   if (required4 === null || required4.length === 0) return { state: "unknown", checks: [] };
+  const read2 = commits.map((c) => ({ ...c, reports: judgeSkips(c.reports) }));
   const checks = required4.map((req) => {
     const name = typeof req === "string" ? req : req.name;
     const app = typeof req === "string" ? void 0 : req.app;
     const make = (c, w) => ({ name, result: w.result, conclusion: w.conclusion, commit: c.sha, ...w.checkRunId !== void 0 ? { checkRunId: w.checkRunId } : {} });
     let weak;
-    for (const c of commits) {
+    let skip;
+    let cleanSkip = false;
+    for (const c of read2) {
       const w = worstOnCommit(c.reports.filter((r) => r.name === name), app, now);
       if (w === void 0) continue;
+      if (w.conclusion === "skipped") {
+        skip ??= make(c, w);
+        cleanSkip ||= c.factory !== true;
+        continue;
+      }
+      if (w.conclusion === SKIPPED_AFTER_FAILURE && cleanSkip) continue;
       if (c.factory === true && w.result !== "fail") {
         weak ??= make(c, w);
         continue;
       }
       return make(c, w);
     }
-    return weak ?? { name, result: "missing", conclusion: "missing" };
+    return weak ?? skip ?? { name, result: "missing", conclusion: "missing" };
   });
   const has = (r) => checks.some((c) => c.result === r);
   const state2 = has("fail") ? "failed" : has("pending") ? "pending" : has("missing") ? "missing" : "green";
@@ -32119,40 +32133,6 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
       ...typeof c.html_url === "string" ? { url: c.html_url } : {}
     }));
   }
-  /**
-   * Workflow runs whose head commit is `sha`, every page (client CI, Task 17). Throws on an API error, on a body that is
-   * not the documented shape, and when fewer runs came than `total_count` says (a cut list is never an answer).
-   */
-  async workflowRuns(sha3) {
-    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(sha3)) throw new Error("workflowRuns: not a full commit sha");
-    const pages = pagesOf(await this.gh(["api", `repos/${this.repo}/actions/runs?head_sha=${sha3}&per_page=100`, "--paginate", "--slurp"]), "workflow_runs");
-    const raw = pages.items;
-    return raw.map((r) => {
-      if (typeof r.id !== "number" || typeof r.path !== "string" || typeof r.event !== "string" || typeof r.status !== "string") throw new Error("workflowRuns: a run has an unexpected shape");
-      return { id: r.id, workflowPath: r.path, event: r.event, status: r.status, conclusion: typeof r.conclusion === "string" ? r.conclusion : null, headRepo: typeof r.head_repository?.full_name === "string" ? r.head_repository.full_name : "", url: typeof r.html_url === "string" ? r.html_url : null };
-    });
-  }
-  /** The latest attempt's jobs of a workflow run, every page; the same rules as workflowRuns. */
-  async runJobs(runId) {
-    if (!Number.isSafeInteger(runId) || runId <= 0) throw new Error("runJobs: bad run id");
-    const pages = pagesOf(await this.gh(["api", `repos/${this.repo}/actions/runs/${runId}/jobs?per_page=100`, "--paginate", "--slurp"]), "jobs");
-    const raw = pages.items;
-    return raw.map((j) => {
-      if (typeof j.id !== "number" || typeof j.name !== "string" || typeof j.status !== "string") throw new Error("runJobs: a job has an unexpected shape");
-      return { id: j.id, name: j.name, status: j.status, conclusion: typeof j.conclusion === "string" ? j.conclusion : null, url: typeof j.html_url === "string" ? j.html_url : null, startedAt: typeof j.started_at === "string" ? j.started_at : null };
-    });
-  }
-  /** A check run's title and summary, and every page of its annotations (the client-CI read). Throws on an API error. */
-  async checkOutput(checkRunId) {
-    if (!Number.isSafeInteger(checkRunId) || checkRunId <= 0) throw new Error("annotations: bad check run id");
-    const run = JSON.parse(await this.gh(["api", `repos/${this.repo}/check-runs/${checkRunId}`]));
-    const list6 = JSON.parse(await this.gh(["api", `repos/${this.repo}/check-runs/${checkRunId}/annotations?per_page=100`, "--paginate", "--slurp"])).flat();
-    return {
-      title: typeof run?.output?.title === "string" ? run.output.title : "",
-      summary: typeof run?.output?.summary === "string" ? run.output.summary : "",
-      annotations: list6.map((a) => ({ path: typeof a?.path === "string" ? a.path : "", line: typeof a?.start_line === "number" ? a.start_line : 1, message: typeof a?.message === "string" ? a.message : "" }))
-    };
-  }
   async revocations(pr) {
     return (await this.issueComments(pr)).filter((c) => c.login === WORKFLOW_BOT && c.body.includes(REVOKE_MARKER)).map((c) => c.at);
   }
@@ -33018,20 +32998,20 @@ function bareGit(gitDir, identity) {
   return spawnGit(env, void 0);
 }
 function spawnGit(env, cwd) {
-  return (args) => new Promise((resolve12) => {
+  return (args) => new Promise((resolve11) => {
     let stdout = "";
     let child;
     try {
       child = spawn2(toolPath("git", env), [...HARDENED, ...args], { env, cwd, stdio: ["ignore", "pipe", "pipe"] });
     } catch {
-      resolve12({ stdout: "", code: 127 });
+      resolve11({ stdout: "", code: 127 });
       return;
     }
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (d) => stdout += d);
     child.stderr.resume();
-    child.on("error", () => resolve12({ stdout: "", code: 127 }));
-    child.on("close", (c) => resolve12({ stdout, code: c ?? 1 }));
+    child.on("error", () => resolve11({ stdout: "", code: 127 }));
+    child.on("close", (c) => resolve11({ stdout, code: c ?? 1 }));
   });
 }
 var ok = async (git, args) => {
@@ -33176,7 +33156,7 @@ Factory: the \`/factory update\` (comment ${o.id}) could not merge ${o.defaultBr
 }
 
 // src/install/install.ts
-var import_yaml5 = __toESM(require_dist(), 1);
+var import_yaml6 = __toESM(require_dist(), 1);
 import { createHash as createHash4 } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
@@ -33197,6 +33177,7 @@ import path, { dirname as dirname2, isAbsolute as isAbsolute3, join as join9, re
 import { fileURLToPath } from "node:url";
 
 // src/cli/stage.ts
+var import_yaml5 = __toESM(require_dist(), 1);
 import { readdirSync as readdirSync5, readFileSync as readFileSync13 } from "node:fs";
 import { join as join8 } from "node:path";
 
@@ -33272,123 +33253,6 @@ function deployAfter(deployUpdatedAt, ai) {
   if (ai === void 0 || ai.overridden || deployUpdatedAt === void 0) return deployUpdatedAt;
   if (ai.greenAt === void 0 || Number.isNaN(Date.parse(ai.greenAt))) return void 0;
   return Date.parse(ai.greenAt) > Date.parse(deployUpdatedAt) ? ai.greenAt : deployUpdatedAt;
-}
-
-// src/client-ci/read.ts
-var CI_CAPS = { title: 200, summary: 2e3, message: 2e3, path: 300, annotations: 50, url: 500 };
-function cleanCiText(s2, cap2, multiline) {
-  let t = scrubSecrets(
-    s2.normalize("NFKC").replace(/[\u202a-\u202e\u2066-\u2069\u200b-\u200f\u2060\ufeff]/g, "").replace(/\r\n?/g, "\n").replace(/[\u2028\u2029]/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, " ")
-  );
-  t = multiline ? t.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n") : t.replace(/\s+/g, " ");
-  t = unmention(defang(t)).replace(/`/g, "'");
-  t = t.replace(/^(\s*)::/gm, "$1: :");
-  return scrubSecrets(sliceSafe(t.trim(), cap2));
-}
-var SAFE_URL = /^https:\/\/([A-Za-z0-9.-]+)\/[^\s\u0000-\u001f\u007f]*$/;
-function safeUrl(u, host = "github.com") {
-  if (u === null || u.length > CI_CAPS.url) return null;
-  const m = SAFE_URL.exec(u);
-  return m !== null && m[1].toLowerCase() === host.toLowerCase() ? u : null;
-}
-function jobResult(status, conclusion) {
-  if (["queued", "in_progress", "waiting", "pending", "requested"].includes(status)) return "pending";
-  if (status !== "completed") return "missing";
-  switch (conclusion) {
-    case "success":
-    case "neutral":
-    case "skipped":
-      return "passed";
-    case "failure":
-    case "timed_out":
-    case "cancelled":
-    case "action_required":
-      return "failed";
-    default:
-      return "missing";
-  }
-}
-var waitsForApproval = (r) => r.status === "waiting" || r.conclusion === "action_required";
-var RANK3 = { failed: 3, pending: 2, passed: 1, missing: 0 };
-var NONE2 = { result: "missing", commit: null, job: null };
-async function readClientCi(o) {
-  const repo = o.repo.toLowerCase();
-  const runsAt = /* @__PURE__ */ new Map();
-  const jobsOf = /* @__PURE__ */ new Map();
-  const runs = (sha3) => {
-    if (!runsAt.has(sha3)) runsAt.set(sha3, o.gh.workflowRuns(sha3));
-    return runsAt.get(sha3);
-  };
-  const jobs = (id) => {
-    if (!jobsOf.has(id)) jobsOf.set(id, o.gh.runJobs(id));
-    return jobsOf.get(id);
-  };
-  async function answerAt(sha3, c) {
-    const wanted = `.github/workflows/${c.workflow}`;
-    let best = NONE2;
-    for (const r of await runs(sha3)) {
-      if (r.workflowPath.split("@")[0] !== wanted) continue;
-      if (r.event !== "pull_request" && r.event !== "push") continue;
-      if (r.headRepo.toLowerCase() !== repo) continue;
-      if (waitsForApproval(r)) continue;
-      for (const j of await jobs(r.id)) {
-        if (j.name !== c.job) continue;
-        const result = jobResult(j.status, j.conclusion);
-        if (result === "missing") continue;
-        if (RANK3[result] > RANK3[best.result] || RANK3[result] === RANK3[best.result] && (j.startedAt ?? "") > (best.job?.startedAt ?? "")) best = { result, commit: sha3, job: j };
-      }
-    }
-    return best;
-  }
-  async function answer(shas2, c) {
-    for (const sha3 of shas2) {
-      const a = await answerAt(sha3, c);
-      if (a.result !== "missing") return a;
-    }
-    return NONE2;
-  }
-  const sig = o.commits[0]?.codeSig;
-  const shas = [];
-  for (const k of o.commits) {
-    if (k.codeSig !== sig) break;
-    shas.push(k.sha);
-  }
-  const out = [];
-  for (const c of o.checks) {
-    const own2 = await answer(shas, c);
-    const def = await answer([o.defaultTip], c);
-    let title = "";
-    let summary = "";
-    let annotations = [];
-    if (own2.result === "failed" && own2.job !== null) {
-      const x = await o.gh.checkOutput(own2.job.id);
-      title = cleanCiText(x.title, CI_CAPS.title, false);
-      summary = cleanCiText(x.summary, CI_CAPS.summary, true);
-      annotations = x.annotations.slice(0, CI_CAPS.annotations).map((a) => ({
-        path: cleanCiText(a.path, CI_CAPS.path, false),
-        line: Number.isInteger(a.line) && a.line > 0 ? a.line : 1,
-        message: cleanCiText(a.message, CI_CAPS.message, true)
-      }));
-    }
-    out.push({
-      workflow: c.workflow,
-      job: c.job,
-      result: own2.result,
-      commit: own2.commit,
-      url: safeUrl(own2.job?.url ?? null, o.host),
-      startedAt: own2.job?.startedAt ?? null,
-      title,
-      summary,
-      annotations,
-      onDefault: def.result,
-      defaultCommit: o.defaultTip
-    });
-  }
-  return out;
-}
-async function missingOnDefaultWarnings(o) {
-  const reads = await readClientCi({ checks: o.checks, commits: [{ sha: o.defaultTip, codeSig: "-" }], defaultTip: o.defaultTip, repo: o.repo, gh: o.gh });
-  return reads.filter((r) => r.onDefault === "missing").map((r) => `clientCi: ${r.workflow} job "${r.job}" has no result on the default branch's tip (${o.defaultTip.slice(0, 7)}); a change that names it waits for ever unless the name is wrong here or the check is overridden`);
 }
 
 // src/install/github-files.ts
@@ -34265,7 +34129,7 @@ function configProblems(cfg) {
   return [];
 }
 function validateConfigProblems(cfg, now = /* @__PURE__ */ new Date(), pin = CLAUDE_CODE_VERSION) {
-  return [...checkRegistry(cfg.thirdParty, now).problems.map((p) => `thirdParty: ${p}`), ...configProblems(cfg), ...stackProblems(cfg), ...aiReviewProblems(cfg), ...modelProblems(cfg, pin), ...environmentsProblems(cfg), ...networkProblems(cfg), ...clientCiProblems(cfg), ...ciProblems(cfg)];
+  return [...checkRegistry(cfg.thirdParty, now).problems.map((p) => `thirdParty: ${p}`), ...configProblems(cfg), ...stackProblems(cfg), ...aiReviewProblems(cfg), ...modelProblems(cfg, pin), ...environmentsProblems(cfg), ...networkProblems(cfg), ...ciProblems(cfg)];
 }
 function modelProblems(cfg, pin = CLAUDE_CODE_VERSION) {
   const agent = cfg.agents[0];
@@ -34333,40 +34197,73 @@ function ciProblems(cfg) {
   });
   return out;
 }
-function clientCiProblems(cfg) {
-  const c = cfg.clientCi;
-  if (c === void 0) return [];
-  const out = [];
-  if (reviewerHarnesses(cfg).some((h) => h !== "claude-code")) {
-    out.push("clientCi works with Claude Code only for now; remove clientCi or use claude-code");
-  }
-  c.checks.forEach((k, i) => {
-    if (FACTORY_WORKFLOW_FILES.includes(k.workflow)) out.push(`clientCi.checks[${i}].workflow: ${JSON.stringify(k.workflow)} is the factory's own workflow; name one of the client's files`);
-    if (FACTORY_JOB_NAMES.includes(k.job)) out.push(`clientCi.checks[${i}].job: ${JSON.stringify(k.job)} is a job name of the factory's own workflow; a check must not share it`);
-  });
-  return out;
+function admitsFactory(pattern) {
+  if (["**", "factory/**", "factory/*"].includes(pattern)) return "yes";
+  const prefix = pattern.split(/[*[]|.[?+]/)[0];
+  if (!prefix.startsWith("factory/") && !"factory/".startsWith(prefix)) return "no";
+  return pattern.includes("/") || pattern.includes("**") ? "maybe" : "no";
 }
-function clientCiSecretWarnings(cfg, read2) {
-  const c = cfg.clientCi;
-  if (c === void 0) return [];
+function pushAdmitsFactory(text2) {
+  let on;
+  try {
+    on = (0, import_yaml5.parse)(text2)?.on;
+  } catch {
+    return /^[^#\n]*\bpush\b/m.test(text2) ? "maybe" : "no";
+  }
+  if (typeof on === "string") return on === "push" ? "yes" : "no";
+  if (Array.isArray(on)) return on.includes("push") ? "yes" : "no";
+  if (typeof on !== "object" || on === null || !("push" in on)) return "no";
+  const f = on.push ?? {};
+  const list6 = (v) => (Array.isArray(v) ? v : [v]).map(String);
+  let branch = "yes";
+  if (f["branches"] !== void 0) {
+    const all2 = list6(f["branches"]);
+    const found = all2.filter((p) => !p.startsWith("!")).map(admitsFactory);
+    const negated = all2.some((p) => p.startsWith("!"));
+    if (found.every((x) => x === "no")) branch = "no";
+    else branch = !negated && found.includes("yes") ? "yes" : "maybe";
+  } else if (f["branches-ignore"] !== void 0) {
+    const found = list6(f["branches-ignore"]).map(admitsFactory);
+    if (found.includes("yes")) branch = "no";
+    else if (found.includes("maybe")) branch = "maybe";
+  } else if (f["tags"] !== void 0 || f["tags-ignore"] !== void 0) {
+    return "no";
+  }
+  if (branch !== "no" && (f["paths"] !== void 0 || f["paths-ignore"] !== void 0)) return "maybe";
+  return branch;
+}
+var TAKES_HEAD = /gh\s+pr\s+checkout|refs\/pull\/|\bpull\/\$\{\{|head\.(sha|ref)\b|head_(sha|ref|branch|commit)\b|^[^#\n]*\bref\s*:.*\$\{\{|download-artifact/m;
+function otherEventRunsFactoryCode(text2) {
+  let on;
+  try {
+    on = (0, import_yaml5.parse)(text2)?.on;
+  } catch {
+    on = [...text2.matchAll(/^[^#\n]*\b(create|issue_comment|workflow_run)\b/gm)].map((m) => m[1]);
+  }
+  const events = typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on ?? {});
+  return events.includes("create") || (events.includes("issue_comment") || events.includes("workflow_run")) && TAKES_HEAD.test(text2);
+}
+function ciSecretWarnings(cfg, workflows) {
+  if (!cfg.ci.enabled) return [];
   const out = [];
   const limit = "A text search cannot tell where a secret is defined (repository, environment or organisation level), or what a reusable workflow from another repository uses.";
-  const runs = "once a person approves the client's CI, agent-written code runs there with it";
-  for (const w of [...new Set(c.checks.map((k) => k.workflow))]) {
-    const text2 = read2(w);
-    if (text2 === null) continue;
+  for (const { name: w, text: text2 } of workflows) {
+    if (FACTORY_WORKFLOW_FILES.includes(w)) continue;
+    const push = /^[^#\n]*\bpull_request(_target|_review|_review_comment)?\b/m.test(text2) || otherEventRunsFactoryCode(text2) ? "yes" : pushAdmitsFactory(text2);
+    if (push === "no") continue;
+    const runs = `once a person starts the client's CI, agent-written code runs there with it${push === "maybe" ? " (if its push filter admits factory/*)" : ""}`;
     const found = [
       ...[...text2.matchAll(/secrets\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]),
       ...[...text2.matchAll(/secrets\[\s*(['"])([^'"\]]+)\1\s*\]/g)].map((m) => m[2])
     ];
     const names2 = [...new Set(found)].filter((n) => n !== "GITHUB_TOKEN");
     if (names2.length > 0) {
-      out.push(`clientCi: ${w} uses secrets (${names2.slice(0, 5).join(", ")}${names2.length > 5 ? ", ..." : ""}); ${runs} with them. ${limit}`);
+      out.push(`ci.enabled: ${w} uses secrets (${names2.slice(0, 5).join(", ")}${names2.length > 5 ? ", ..." : ""}); ${runs} with them. ${limit}`);
     }
-    if (/toJSON\(\s*secrets\s*\)/i.test(text2)) out.push(`clientCi: ${w} passes all secrets on with toJSON(secrets); ${runs} with every secret it can reach. ${limit}`);
-    if (/^[^#\n]*\bsecrets\s*:\s*inherit\b/m.test(text2)) out.push(`clientCi: ${w} has \`secrets: inherit\`, which hands every secret to a called workflow; ${runs} with them. ${limit}`);
-    if (/^[^#\n]*\bid-token\s*:\s*write\b/m.test(text2)) out.push(`clientCi: ${w} has \`id-token: write\` (cloud access with no stored secret); ${runs} with that access.`);
-    if (/^[^#\n]*\bruns-on\s*:.*self-hosted/m.test(text2) || /^[^#\n]*\bruns-on\s*:\s*\n(?:\s*-.*\n)*?\s*-\s*self-hosted/m.test(text2)) out.push(`clientCi: ${w} runs on a self-hosted runner; ${runs} on a machine of the client's, with whatever it can reach.`);
+    if (/toJSON\(\s*secrets\s*\)/i.test(text2)) out.push(`ci.enabled: ${w} passes all secrets on with toJSON(secrets); ${runs} with every secret it can reach. ${limit}`);
+    if (/^[^#\n]*\bsecrets\s*:\s*inherit\b/m.test(text2)) out.push(`ci.enabled: ${w} has \`secrets: inherit\`, which hands every secret to a called workflow; ${runs} with them. ${limit}`);
+    if (/^[^#\n]*\bid-token\s*:\s*write\b/m.test(text2)) out.push(`ci.enabled: ${w} has \`id-token: write\` (cloud access with no stored secret); ${runs} with that access.`);
+    if (/^[^#\n]*\bruns-on\s*:.*self-hosted/m.test(text2) || /^[^#\n]*\bruns-on\s*:\s*\n(?:\s*-.*\n)*?\s*-\s*self-hosted/m.test(text2)) out.push(`ci.enabled: ${w} runs on a self-hosted runner; ${runs} on a machine of the client's, with whatever it can reach.`);
   }
   return out;
 }
@@ -34460,11 +34357,12 @@ async function validateConfig(argv) {
   const cfg = config2(v);
   const problems = validateConfigProblems(cfg);
   if (problems.length > 0) throw new Blocked("invalid config", problems);
-  for (const w of clientCiSecretWarnings(cfg, readWorkflowFile)) process.stderr.write(`warning: ${w}
+  const workflows = readWorkflowFiles();
+  for (const w of ciSecretWarnings(cfg, workflows)) process.stderr.write(`warning: ${w}
 `);
   for (const w of ciEnvironmentWarnings(cfg)) process.stderr.write(`warning: ${w}
 `);
-  for (const w of ciWorkflowPermissionWarnings(cfg, readWorkflowFiles())) process.stderr.write(`warning: ${w}
+  for (const w of ciWorkflowPermissionWarnings(cfg, workflows)) process.stderr.write(`warning: ${w}
 `);
   for (const w of tierLevelWarnings(cfg)) process.stderr.write(`warning: ${w}
 `);
@@ -34482,18 +34380,6 @@ async function validateConfig(argv) {
     }
     if (w !== null) process.stderr.write(`warning: ${w}
 `);
-    if (cfg.clientCi !== void 0) {
-      try {
-        const tip = (await spawnRunner("git", ["rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}^{commit}`])).stdout.trim();
-        if (!/^[0-9a-f]{40,64}$/.test(tip)) throw new Error(`could not read origin/${branch}; run git fetch first`);
-        const repo = typeof v["repo"] === "string" ? v["repo"] : process.env["GITHUB_REPOSITORY"] ?? "";
-        for (const m of await missingOnDefaultWarnings({ checks: cfg.clientCi.checks, defaultTip: tip, repo, gh: ghClient(v) })) process.stderr.write(`warning: ${m}
-`);
-      } catch (e) {
-        process.stderr.write(`warning: could not check the clientCi names against ${branch}: ${e.message.split("\n")[0].slice(0, 200)}
-`);
-      }
-    }
   }
   const out = v["reviewers"] === true ? cfg.reviewers.join(",") : v["deploy-approval"] === true ? cfg.deploy.approval : v["baseline-tests"] === true ? String(cfg.stack.baselineTests) : v["ci-wait-minutes"] === true ? String(cfg.ci.waitMinutes) : "ok";
   process.stdout.write(`${out}
@@ -34640,7 +34526,7 @@ async function nextStageCmd(argv) {
 }
 
 // src/version.ts
-var FACTORY_VERSION = "1.3.0";
+var FACTORY_VERSION = "1.4.0";
 
 // src/install/remembered.ts
 var BEGIN_HASH = "# BEGIN adaptive-factory";
@@ -35246,7 +35132,7 @@ ${rules.map((l) => `  ${l}
 `).join("")}`;
 }
 function scaffold(client4, harness2, auth, model, branch, entries, stack, answers) {
-  const tp = (0, import_yaml5.stringify)(entries.map((e) => ({ name: e.name, version: e.version, license: e.license, reviewedAt: e.reviewedAt, source: e.source })), { lineWidth: 0 }).trimEnd().split("\n").map((l) => `  ${l}`).join("\n");
+  const tp = (0, import_yaml6.stringify)(entries.map((e) => ({ name: e.name, version: e.version, license: e.license, reviewedAt: e.reviewedAt, source: e.source })), { lineWidth: 0 }).trimEnd().split("\n").map((l) => `  ${l}`).join("\n");
   const agents = answers?.runs === "local" ? `# No CI agent: members run the agent stages on their own computers (factory run).
 agents: []
 localHarnesses: [${harness2}]` : `# The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
@@ -35328,7 +35214,7 @@ function ticketForm(jiraKey) {
     });
   }
   body.push(...TICKET_SECTIONS.map((x) => field(x.name, x.description, x.required)));
-  return "# Managed by `factory install`. Add the label `factory` after creating the ticket to start the run.\n" + (0, import_yaml5.stringify)({
+  return "# Managed by `factory install`. Add the label `factory` after creating the ticket to start the run.\n" + (0, import_yaml6.stringify)({
     name: "Factory change",
     description: "A change for the software factory to build",
     title: "Add ...",
@@ -35423,7 +35309,7 @@ ${check2.problems.map((p) => `  - ${p}`).join("\n")}`);
       result.warnings.push("factory.yaml: deploy.approval is environment and reviewers is empty, so nobody can approve a deploy: name a reviewer");
     }
     if (found === void 0) result.warnings.push("factory.yaml: could not find the default branch, wrote 'main'; check codeHost.defaultBranch or re-run with --default-branch");
-    const parsed = (0, import_yaml5.parse)(text2);
+    const parsed = (0, import_yaml6.parse)(text2);
     if (harness2 === "copilot" && parsed.agents.length > 0) {
       parsed.agents[0]["version"] = UNPINNED_VERSION;
       result.warnings.push("factory.yaml: agents[0].version is a placeholder; validate-config fails until you pin the Copilot CLI version you tested, then re-run the install (the generated workflow installs @github/copilot@0.0.0 until then and fails)");
@@ -35463,7 +35349,7 @@ ${checked.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join(
       }
     }
     ops.push({ path: "factory.yaml", content: cfgExisting, managed: false });
-    const raw = (0, import_yaml5.parse)(cfgExisting.toString("utf8"));
+    const raw = (0, import_yaml6.parse)(cfgExisting.toString("utf8"));
     if (raw?.aiReview?.enabled === void 0) {
       const ci = hasCiAgent(config3) ? config3.harness : void 0;
       const can = (h) => REVIEWER_HARNESSES.includes(h);
@@ -35875,11 +35761,11 @@ function outcomeOfError(code) {
   return "error";
 }
 function directOutcome(t, timeoutMs) {
-  return new Promise((resolve12) => {
+  return new Promise((resolve11) => {
     const s2 = net.connect(t.port, t.host);
     const done = (o) => {
       s2.destroy();
-      resolve12(o);
+      resolve11(o);
     };
     s2.setTimeout(timeoutMs, () => done("timeout"));
     s2.once("connect", () => done("connected"));
@@ -35888,12 +35774,12 @@ function directOutcome(t, timeoutMs) {
 }
 var isBlock = (o) => o === "refused" || o === "no-route";
 function proxyRefuses(proxy, host, timeoutMs) {
-  return new Promise((resolve12) => {
+  return new Promise((resolve11) => {
     const s2 = net.connect(Number(proxy.port), proxy.hostname);
     let out = "";
     const done = (ok2) => {
       s2.destroy();
-      resolve12(ok2);
+      resolve11(ok2);
     };
     s2.setTimeout(timeoutMs, () => done(false));
     s2.once("error", () => done(false));
@@ -36392,7 +36278,7 @@ var NAMED_PATH_CAP = 300;
 function fingerprint(f) {
   return `${f.file}\0${f.title}`;
 }
-var RANK4 = { high: 0, decision: 1, medium: 2, low: 3 };
+var RANK3 = { high: 0, decision: 1, medium: 2, low: 3 };
 function trustedStatus(r, was, replies2, codeChanged) {
   if (was === void 0) return "open";
   if (r.status === "fixed") {
@@ -36438,7 +36324,7 @@ function validateFindings(raw, ctx) {
     read2.push({ r, title });
   }
   if (read2.length > MAX_FINDINGS) {
-    const keep = new Set(read2.map((e, i) => ({ e, i })).sort((a, b) => RANK4[a.e.r.severity] - RANK4[b.e.r.severity] || a.i - b.i).slice(0, MAX_FINDINGS).map((x) => x.e));
+    const keep = new Set(read2.map((e, i) => ({ e, i })).sort((a, b) => RANK3[a.e.r.severity] - RANK3[b.e.r.severity] || a.i - b.i).slice(0, MAX_FINDINGS).map((x) => x.e));
     dropped += read2.length - keep.size;
     read2 = read2.filter((e) => keep.has(e));
   }
@@ -36447,7 +36333,7 @@ function validateFindings(raw, ctx) {
     const outside = r.file !== PR_DESCRIPTION && !changed.has(r.file);
     const named = outside ? `${sliceSafe(oneLine6(r.file), NAMED_PATH_CAP)}${r.line === void 0 ? "" : `:${r.line}`}` : "";
     const was = previousById.get(r.id);
-    const severity = was !== void 0 && RANK4[was.severity] < RANK4[r.severity] ? was.severity : r.severity;
+    const severity = was !== void 0 && RANK3[was.severity] < RANK3[r.severity] ? was.severity : r.severity;
     const file2 = was !== void 0 ? was.file : outside ? PR_DESCRIPTION : r.file;
     const line = was !== void 0 ? r.line !== void 0 ? r.file === was.file ? r.line : void 0 : r.file === was.file || r.noFile === true ? was.line : void 0 : outside ? void 0 : r.line;
     const heldBody = was !== void 0 && was.severity === "decision" && severity === "decision" && was.body.trim() !== "";
@@ -36482,7 +36368,7 @@ ${r.body}` : r.body, CAPS.body, secrets),
     }
     const key = was !== void 0 ? `${r.id}` : `${r.file}\0${f.title}\0${r.line ?? ""}`;
     const had = byKey.get(key);
-    if (had === void 0 || RANK4[f.severity] < RANK4[had.f.severity]) byKey.set(key, { f, line });
+    if (had === void 0 || RANK3[f.severity] < RANK3[had.f.severity]) byKey.set(key, { f, line });
   }
   const findings = [];
   const bodyOnly = [];
@@ -37090,7 +36976,7 @@ function forwardedEnv(parent = process.env) {
   return out;
 }
 function runOne(command, env, secrets, timeoutMs, as) {
-  return new Promise((resolve12) => {
+  return new Promise((resolve11) => {
     let timedOut = false;
     let settled = false;
     const out = streamCapture(MAX_OUTPUT);
@@ -37102,13 +36988,13 @@ function runOne(command, env, secrets, timeoutMs, as) {
       const o = out.end(secrets);
       const e = err.end(secrets);
       const joined = joinStreams(o.text, e.text, MAX_OUTPUT);
-      resolve12({ exitCode, output: joined.text + scrubSecrets(extra, secrets), timedOut, cut: o.cut || e.cut || joined.cut });
+      resolve11({ exitCode, output: joined.text + scrubSecrets(extra, secrets), timedOut, cut: o.cut || e.cut || joined.cut });
     };
     let child;
     try {
       child = as === void 0 ? spawn3(projectShell(), ["-c", command], { cwd: process.cwd(), env, detached: true, stdio: ["ignore", "pipe", "pipe"] }) : spawn3("sudo", ["-n", "-u", as.account, "--", "env", "-i", ...Object.entries(env).map(([k, v]) => `${k}=${v}`), projectShell(), "-c", command], { cwd: process.cwd(), env: { PATH: sudoPath() }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     } catch (e) {
-      resolve12({ exitCode: null, output: `spawn failed: ${e.message}`, timedOut: false, cut: false });
+      resolve11({ exitCode: null, output: `spawn failed: ${e.message}`, timedOut: false, cut: false });
       return;
     }
     child.stdout.on("data", out.push);
@@ -37391,7 +37277,7 @@ function runScreenshot(o) {
   if (parent["FACTORY_TRUSTED_PATH"]) env["PATH"] = parent["FACTORY_TRUSTED_PATH"];
   if (parent["PLAYWRIGHT_BROWSERS_PATH"]) env["PLAYWRIGHT_BROWSERS_PATH"] = parent["PLAYWRIGHT_BROWSERS_PATH"];
   const sp = o.spawnImpl ?? nodeSpawn;
-  return new Promise((resolve12) => {
+  return new Promise((resolve11) => {
     const child = sp(command, args, { cwd: o.cwd, env, stdio: ["ignore", "pipe", "pipe"], shell: false });
     let out = "";
     const add2 = (d) => {
@@ -37402,11 +37288,11 @@ function runScreenshot(o) {
     const timer = setTimeout(() => child.kill("SIGKILL"), o.timeoutMs ?? SCREENSHOT_TIMEOUT_MS);
     child.on("error", (e) => {
       clearTimeout(timer);
-      resolve12({ exitCode: null, output: scrubSecrets(e.message, o.secrets) });
+      resolve11({ exitCode: null, output: scrubSecrets(e.message, o.secrets) });
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      resolve12({ exitCode: code, output: scrubSecrets(out.slice(0, BODY_CAP3), o.secrets) });
+      resolve11({ exitCode: code, output: scrubSecrets(out.slice(0, BODY_CAP3), o.secrets) });
     });
   });
 }
@@ -37631,7 +37517,7 @@ function stopApp(pid, graceMs = 5e3, ctx = {}) {
 }
 function runCheck(cmd, cwd, env, timeoutMs = CHECK_TIMEOUT_MS, other) {
   const secrets = secretValuesFrom(env);
-  return new Promise((resolve12) => {
+  return new Promise((resolve11) => {
     let out = "";
     let settled = false;
     let timer;
@@ -37641,7 +37527,7 @@ function runCheck(cmd, cwd, env, timeoutMs = CHECK_TIMEOUT_MS, other) {
       if (timer) clearTimeout(timer);
       let text2 = scrubSecrets(out + extra, secrets);
       if (text2.length > OUTPUT_CAP) text2 = "[output truncated]\n" + text2.slice(-OUTPUT_CAP);
-      resolve12({ exitCode, output: text2 });
+      resolve11({ exitCode, output: text2 });
     };
     let sessionKilled = false;
     const kill = (child2) => {
@@ -41715,7 +41601,7 @@ if [ "\${GITHUB_EVENT_NAME:-}" = workflow_dispatch ]${jiraStart ? ' && [ -z "${F
   tcli review restart --change "$ID" --count --config "$FACTORY_CONFIG" || echo "::warning::the restart could not be counted"
 fi
 `;
-function runHarnessScript(command, head = "", credential = null, projectCommands = [], mode = "agent", format = false, ai = null, envNames = [], ci = false, net3 = false) {
+function runHarnessScript(command, head = "", credential = null, projectCommands = [], mode = "agent", format = false, ai = null, envNames = [], ci = false, net3 = false, jiraId2 = false) {
   if (credential !== null && !ENV_NAME.test(credential)) throw new Error(`invalid credential env name ${JSON.stringify(credential)}`);
   if (mode === "local" && credential !== null) throw new Error("the local-mode loop holds no credential");
   return `${prelude(command, head, projectCommands, format, ai, true, true, envNames, ci, net3)}
@@ -42222,7 +42108,12 @@ ${ci ? '  if [ "$STAGE" = verify ]; then VERIFY_RAN=1; fi\n' : ""}  # The spec i
     FAILED=1
     break
   fi
-  # C3/N1: after an update merge in this job, stack.installCommand runs again before a build or verify (no command: at once).
+${jiraId2 ? `  # jira.projectKey: a spec needs the ticket's Jira id, so a ticket without one gets no first agent run.
+  if [ "$STAGE" = draft-spec ] && [ -n "$ISSUE" ] && [ -z "$SPEC_AT" ]; then
+    NOID="$(tcli ticket jira-id --change "$ID" --from "$RUNNER_TEMP/ticket-snapshot.json" --sig "$FACTORY_TICKET_SIG" --pr="$PR" --config "$FACTORY_CONFIG")"
+    if [ -n "$NOID" ]; then comment "$NOID"; FAILED=1; break; fi
+  fi
+` : ""}  # C3/N1: after an update merge in this job, stack.installCommand runs again before a build or verify (no command: at once).
   if [ -n "$DEPS_STALE" ] && { [ "$STAGE" = build ] || [ "$STAGE" = verify ]; }; then
     if trusted_tests install; then DEPS_STALE=""; else echo "::warning::stack.installCommand failed after merging $DEFAULT_BRANCH; no verification is recorded in this job"; fi
     # The install could have rewritten the trusted copy.
@@ -42660,7 +42551,6 @@ function commandsFingerprint(config3) {
     parts.push({ aiReview: [r.e2e?.start !== void 0, r.e2e?.command !== void 0, r.e2e?.use.includes("browser") === true, ...r.secondLook?.enabled === true ? ["second-look"] : [], ...r.levelByTier !== void 0 ? ["tier-level"] : []] });
   }
   if (config3.network !== void 0) parts.push({ network: [config3.network.mode, networkLists(config3)] });
-  if (config3.clientCi !== void 0) parts.push({ clientCi: [config3.clientCi.checks.map((c) => [c.workflow, c.job]), config3.clientCi.reenter === true] });
   const env = config3.environments;
   if (env !== void 0 && hasLocalResources(env)) parts.push({ environments: sortDeep(env) });
   if (config3.ci.enabled) parts.push({ ci: true });
@@ -42901,7 +42791,7 @@ function harnessStep(config3, adapter, auth, script, extraIf = "", runJob = fals
     // The only places the agent credential appears: this step, in the run and deploy jobs, under the env name the
     // adapter's ciAuth gives it.
     env: withEnvVars({ ...fixed, ...authEnv, ...h.env, ...tools }),
-    run: script(harnessCommand(h), cred === null ? "" : agentSecretCheck(cred, auth.secretName, runJob), cred, prefixes, runJob ? "either" : "agent", runJob && config3.stack.formatCommand !== void 0, aiRender(config3), envVarNames(), config3.ci.enabled, netOn(config3))
+    run: script(harnessCommand(h), cred === null ? "" : agentSecretCheck(cred, auth.secretName, runJob), cred, prefixes, runJob ? "either" : "agent", runJob && config3.stack.formatCommand !== void 0, aiRender(config3), envVarNames(), config3.ci.enabled, netOn(config3), runJob && config3.jira?.projectKey !== void 0)
   };
 }
 function harnessFixedEnv(config3, cred) {
@@ -43038,7 +42928,7 @@ function jiraReportJob(config3, after) {
     ]
   };
 }
-var FACTORY_JOB_NAMES = ["gate", "run", "deploy", "restart", "jira-report", "jira-report-deploy", "health", "client-ci"];
+var FACTORY_JOB_NAMES = ["gate", "run", "deploy", "restart", "jira-report", "jira-report-deploy", "health"];
 var FACTORY_WORKFLOW_FILES = ["factory.yml", "factory.yaml"];
 function renderWorkflow(config3, adapter, opts = {}) {
   const pins = opts.pins ?? {};
@@ -43205,7 +43095,7 @@ function renderDoc(config3, adapter, ship) {
   for (const job of Object.values(doc.jobs)) {
     job.steps = job.steps.map((st) => typeof st["run"] === "string" ? { ...st, run: ship(st["run"]), shell: STEP_SHELL } : st);
   }
-  return (0, import_yaml6.stringify)(doc, { lineWidth: 0 });
+  return (0, import_yaml7.stringify)(doc, { lineWidth: 0 });
 }
 
 // src/checks/read.ts
@@ -43700,7 +43590,7 @@ var CommandDeployAdapter = class {
     const { env, cleanup } = deployEnv(ctx.environment);
     const secrets = [...secretValuesFrom(env), ...(this.cfg.secrets ?? []).map((n) => env[n] ?? "").filter((x) => x.length >= 4)];
     const command = scrubSecrets(this.cfg.command, secrets);
-    return new Promise((resolve12) => {
+    return new Promise((resolve11) => {
       const out = streamCapture(WORK_BUF);
       const err = streamCapture(WORK_BUF);
       let timedOut = false;
@@ -43713,7 +43603,7 @@ var CommandDeployAdapter = class {
         cleanup();
         const last = scrubSecrets(extra, secrets);
         const output2 = joinStreams(out.end(secrets).text, err.end(secrets).text, MAX_OUTPUT2 - last.length).text + last;
-        resolve12({
+        resolve11({
           adapter: this.name,
           command,
           startedAt,
@@ -44316,8 +44206,8 @@ function cell(evidence) {
 function criteriaTable(criteria) {
   const met = criteria.filter((c) => c.verdict === "met").length;
   const first = `Acceptance criteria: ${met} of ${criteria.length} met`;
-  const rank = (c) => c.verdict === "met" ? 1 : 0;
-  const taken = criteria.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).slice(0, MAX_ROWS).sort((a, b) => a.i - b.i).map((x) => x.c);
+  const rank2 = (c) => c.verdict === "met" ? 1 : 0;
+  const taken = criteria.map((c, i) => ({ c, i })).sort((a, b) => rank2(a.c) - rank2(b.c) || a.i - b.i).slice(0, MAX_ROWS).sort((a, b) => a.i - b.i).map((x) => x.c);
   const rows = taken.map((c) => `| ${c.criterion} | ${VERDICT_TEXT[c.verdict]} | ${cell(c.evidence)} |`);
   const more = criteria.length - taken.length;
   const lines = [first, "", "| # | Verdict | Evidence |", "|---|---|---|", ...rows, ...more > 0 ? ["", `(${more} more in the review record ai-review.json)`] : []];
@@ -45873,7 +45763,7 @@ import { resolve as resolve10 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // src/local/run.ts
-var import_yaml7 = __toESM(require_dist(), 1);
+var import_yaml8 = __toESM(require_dist(), 1);
 import { execFile, spawn as spawn5 } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
 import { mkdirSync as mkdirSync9, mkdtempSync as mkdtempSync6, readFileSync as readFileSync30, realpathSync as realpathSync5, rmSync as rmSync8, writeFileSync as writeFileSync12 } from "node:fs";
@@ -46776,25 +46666,25 @@ var WAITS_ON = {
   done: "It is done."
 };
 function gitRunner(cwd, env = process.env) {
-  return (args) => new Promise((resolve12, reject) => {
+  return (args) => new Promise((resolve11, reject) => {
     execFile(toolPath("git", env), args, { cwd, env, encoding: "utf8", maxBuffer: 256 << 20 }, (e, stdout, stderr) => {
       if (e) reject(new Error(`git ${args[0] ?? ""} failed: ${(stderr || e.message).trim()}`));
-      else resolve12(stdout);
+      else resolve11(stdout);
     });
   });
 }
 function envRunner(env) {
-  return (cmd, args) => new Promise((resolve12) => {
+  return (cmd, args) => new Promise((resolve11) => {
     let stdout = "";
     const child = spawn5(toolPath(cmd, env), args, { env, stdio: ["ignore", "pipe", "ignore"] });
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (d) => stdout += d);
-    child.on("error", (e) => resolve12({ stdout: `spawn failed: ${e.message}`, exitCode: 1 }));
-    child.on("close", (code) => resolve12({ stdout, exitCode: code ?? 1 }));
+    child.on("error", (e) => resolve11({ stdout: `spawn failed: ${e.message}`, exitCode: 1 }));
+    child.on("close", (code) => resolve11({ stdout, exitCode: code ?? 1 }));
   });
 }
 var FORCE_MS = 3e3;
-var spawnStreaming = (cmd, args, o) => new Promise((resolve12) => {
+var spawnStreaming = (cmd, args, o) => new Promise((resolve11) => {
   let stdout = "";
   let timedOut = false;
   let signalled = false;
@@ -46851,7 +46741,7 @@ var spawnStreaming = (cmd, args, o) => new Promise((resolve12) => {
     process.off("SIGTERM", onSignal);
     group("SIGKILL");
     if (hard !== void 0) clearTimeout(hard);
-    resolve12({ ...r, ...signalled && process.platform === "win32" ? { exitCode: 130 } : {}, timedOut, ...signalled ? { signalled } : {} });
+    resolve11({ ...r, ...signalled && process.platform === "win32" ? { exitCode: 130 } : {}, timedOut, ...signalled ? { signalled } : {} });
   };
   child.on("error", (e) => done({ exitCode: 127, stdout: `spawn failed: ${e.message}` }));
   child.on("close", (code) => done({ exitCode: code ?? 1, stdout }));
@@ -47100,7 +46990,7 @@ async function pendingLocalRun(git, start, baseSha, changeId2) {
 }
 async function runLocal(o, d) {
   const env = o.env ?? process.env;
-  const gitIn2 = d.git ?? ((cwd, e = env) => gitRunner(cwd, e));
+  const gitIn = d.git ?? ((cwd, e = env) => gitRunner(cwd, e));
   const out = d.out ?? ((l) => process.stdout.write(l + "\n"));
   const err = d.err ?? ((l) => process.stderr.write(l + "\n"));
   const now = d.now ?? (() => /* @__PURE__ */ new Date());
@@ -47116,13 +47006,13 @@ async function runLocal(o, d) {
   let claim2 = null;
   let claimDone = false;
   try {
-    const top = (await gitIn2(o.cwd)(["rev-parse", "--show-toplevel"])).trim();
-    git = gitIn2(top);
+    const top = (await gitIn(o.cwd)(["rev-parse", "--show-toplevel"])).trim();
+    git = gitIn(top);
     const g = git;
     await g(["fetch", "--quiet", "origin"]);
     let defaultBranch;
     try {
-      defaultBranch = (0, import_yaml7.parse)(readFileSync30(join29(top, "factory.yaml"), "utf8"))?.codeHost?.defaultBranch;
+      defaultBranch = (0, import_yaml8.parse)(readFileSync30(join29(top, "factory.yaml"), "utf8"))?.codeHost?.defaultBranch;
     } catch {
       defaultBranch = void 0;
     }
@@ -47221,17 +47111,20 @@ async function runLocal(o, d) {
       throw new Stop(`could not create a worktree on ${branch}: ${firstLine(e)} (a worktree kept by an earlier run may hold the branch: git worktree list)`);
     }
     worktree = path2;
-    const wt = gitIn2(path2);
+    const wt = gitIn(path2);
     const issueNumber = issueNumberOf(id);
     let ticketText = ticketFile({ issue: null, comments: [], commentsLeft: 0, refs: [] });
     let snapshot = null;
     let feature = null;
     let parentUnread = false;
+    let ticketWords = "";
     if (issueNumber !== null) {
       try {
         const t = await readTicket(d.gh, issueNumber, (m) => err(`warning: ${m}`));
         ticketText = ticketFile(t.parts);
         snapshot = t.snapshot;
+        ticketWords = `${t.snapshot.title}
+${t.snapshot.body}`;
         parentUnread = t.parentUnread;
         feature = await featureContext(d.gh, {
           n: issueNumber,
@@ -47244,6 +47137,8 @@ async function runLocal(o, d) {
         if (feature !== null && !feature.relations.read && typeof d.gh.issueRelations === "function") err("warning: the sub-issues and dependencies of the ticket could not be read; the facts say so");
       } catch {
         const t = await d.gh.issueText(issueNumber);
+        ticketWords = `${t.title}
+${t.body}`;
         ticketText = ticketFile({ issue: { number: issueNumber, title: t.title, body: t.body, author: t.author, labels: [], assignees: [], updatedAt: "", state: "open", isPr: false }, comments: [], commentsLeft: 0, refs: [] });
         err("warning: the ticket could not be read with its labels, comments and references; it has its title and description only, and no snapshot is taken");
       }
@@ -47412,6 +47307,10 @@ Factory-Local-Run: factory run`
     }
     const pending = await pendingLocalRun(wt, start, baseSha, id);
     if (pending !== null && pending === stage) throw new Stop(`${WAITING[pending]} ${id}.`, 0, true);
+    const key = config3.jira?.projectKey;
+    if (key !== void 0 && issueNumber !== null && stage === "draft-spec" && command === null && !hasJiraId(ticketWords, key)) {
+      throw new Stop(`this project needs a Jira id on every ticket, and issue #${issueNumber} has none: add ${key}-<number> to the text of the issue, then run again; nothing was run`);
+    }
     const reviewing = stage === "ai-review";
     if (reviewing && !REVIEWER_HARNESSES.includes(adapter.id)) {
       throw new Stop(`the AI review runs locally only with ${REVIEWER_HARNESSES.join(", ")}: ${adapter.id} has no reviewer allowance (use --harness ${REVIEWER_HARNESSES[0]})`);
@@ -47511,10 +47410,10 @@ Factory-Local-Run: factory run`
     const hooksBefore = snapshotHooks(commonDir);
     const hardArgs = snap.args;
     const snapEnv = snap.env;
-    const hwWith = (extra) => /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn2(path2, { ...snapEnv, ...extra }));
+    const hwWith = (extra) => /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(path2, { ...snapEnv, ...extra }));
     const hw = hwWith({});
     const hrg = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(spawnGit(snap.env, path2));
-    git = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn2(top, snap.baseEnv));
+    git = /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(top, snap.baseEnv));
     const reviewLog = `${path2}.review-log.jsonl`;
     const harnessEnv = { ...env, ...h.env, FACTORY_CHANGE_ID: id, FACTORY_STAGE: stage };
     for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "JIRA_API_TOKEN", "JIRA_EMAIL"]) delete harnessEnv[k];
@@ -47530,7 +47429,7 @@ Factory-Local-Run: factory run`
       installFinding = await (d.installDeps ?? installDeps)({ cmd: config3.stack.installCommand, cwd: path2, env });
       if (installFinding !== null) out("The install failed; that is recorded as a high finding and the app is not started.");
     }
-    const withIndex = (idx) => /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn2(path2, { ...snap.env, GIT_INDEX_FILE: idx }));
+    const withIndex = (idx) => /* @__PURE__ */ ((r) => (args) => r([...hardArgs, ...args]))(gitIn(path2, { ...snap.env, GIT_INDEX_FILE: idx }));
     const treeBefore = reviewing ? await treeOutsideWork(withIndex, tmp) : null;
     out(`Running ${stage} for ${id} with ${cli} ${version2.found} in ${path2}`);
     keepWorktree = true;
@@ -47982,7 +47881,7 @@ async function signInCheckCmd(argv) {
   const cfg = config2(v);
   if (typeof v["commands"] === "string") {
     if (v["commands"] !== commandsFingerprint(cfg)) {
-      const m = "this workflow was not installed for the stack commands factory.yaml configures now (testCommand, buildCommand, installCommand or formatCommand, stack.tools, aiReview: on, e2e start, command, browser, secondLook or levelByTier, environments, network, clientCi, or ci.enabled), or the factory was updated since; re-run the factory install and commit the workflow";
+      const m = "this workflow was not installed for the stack commands factory.yaml configures now (testCommand, buildCommand, installCommand or formatCommand, stack.tools, aiReview: on, e2e start, command, browser, secondLook or levelByTier, environments, network, or ci.enabled), or the factory was updated since; re-run the factory install and commit the workflow";
       throw new Blocked(m, [m]);
     }
     process.stdout.write("ok: the workflow was installed for the configured stack commands\n");
@@ -48583,6 +48482,22 @@ async function ticketSnapshot(argv) {
 `);
   return 0;
 }
+async function ticketJiraId(argv) {
+  const v = parse4(argv, { ...COMMON_OPTS, from: { type: "string" }, sig: { type: "string" }, pr: { type: "string" } });
+  const key = config2(v).jira?.projectKey;
+  if (key === void 0 || isJiraChange(folderFor(v).changeId, key)) return 0;
+  const s2 = snapshotFrom(v);
+  if (s2 === null || s2.sig !== required2(v, "sig")) {
+    warn2("the ticket snapshot is unreadable; its Jira id was not checked");
+    return 0;
+  }
+  if (hasJiraId(`${s2.title}
+${s2.body}`, key)) return 0;
+  const again = typeof v["pr"] === "string" && v["pr"] !== "" ? "comment /factory on this pull request" : "remove the label factory from the issue and add it again";
+  process.stdout.write(`Factory stopped: this project needs a Jira id on every ticket, and this one has none. Add \`${key}-<number>\` to the text of the issue, then ${again}. The agent was not run.
+`);
+  return 0;
+}
 async function ticketChanged(argv) {
   const v = parse4(argv, { ...COMMON_OPTS, from: { type: "string" }, sig: { type: "string" }, planned: { type: "boolean" } });
   const folder = folderFor(v);
@@ -48763,6 +48678,7 @@ var SUBCOMMANDS = [
   "ticket build",
   "ticket snapshot",
   "ticket changed",
+  "ticket jira-id",
   "ticket guard",
   "ticket starter",
   "gate",
@@ -48780,7 +48696,6 @@ var SUBCOMMANDS = [
   "net report",
   "net line",
   "net own",
-  "client-ci read",
   "settings"
 ];
 
@@ -49197,7 +49112,7 @@ function validTarget(kind, rawHost, rawPort) {
   return { kind, host, port };
 }
 async function startProxy(o) {
-  const resolve12 = o.resolve ?? defaultResolve;
+  const resolve11 = o.resolve ?? defaultResolve;
   const dial = o.dial ?? defaultDial;
   const sockets = /* @__PURE__ */ new Set();
   const log = (phase, verdict, host, port) => {
@@ -49223,7 +49138,7 @@ async function startProxy(o) {
     }
     let ip;
     try {
-      const answers = await resolve12(target.host);
+      const answers = await resolve11(target.host);
       if (answers.length === 0 || answers.some(forbiddenAddress)) throw new Error("refused address");
       ip = answers[0];
     } catch {
@@ -49414,79 +49329,8 @@ function safeJson(s2) {
   }
 }
 
-// src/cli/client-ci.ts
-import { rmSync as rmSync9, writeFileSync as writeFileSync17 } from "node:fs";
-import { resolve as resolve11 } from "node:path";
-var MAX_COMMITS = 40;
-var BRANCH_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
-function serverHost() {
-  try {
-    return new URL(process.env["GITHUB_SERVER_URL"] ?? "https://github.com").hostname;
-  } catch {
-    return "github.com";
-  }
-}
-function gitIn(cwd) {
-  return async (args) => {
-    const { stdout, exitCode } = await spawnRunner("git", cwd === void 0 ? args : ["-C", cwd, ...args]);
-    if (exitCode !== 0) throw new Error(`git ${args[0]} failed (exit ${exitCode})`);
-    return stdout;
-  };
-}
-async function clientCiRead(argv, deps = {}) {
-  const outIdx = argv.findIndex((a) => a === "--out" || a.startsWith("--out="));
-  const outArg = outIdx < 0 ? void 0 : argv[outIdx].startsWith("--out=") ? argv[outIdx].slice(6) : argv[outIdx + 1];
-  if (outArg !== void 0 && outArg !== "") rmSync9(resolve11(outArg), { force: true });
-  const v = parse4(argv, { repo: { type: "string" }, branch: { type: "string" }, "default-branch": { type: "string" }, config: { type: "string" }, out: { type: "string" }, change: { type: "string" } });
-  const branch = required2(v, "branch");
-  const def = required2(v, "default-branch");
-  for (const [n, b] of [["--branch", branch], ["--default-branch", def]]) {
-    if (!BRANCH_RE.test(b) || b.includes("..") || b.endsWith("/")) throw new UsageError(`${n} is not a plain branch name`);
-  }
-  const m = /^factory\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/.exec(branch);
-  const changeId2 = typeof v["change"] === "string" ? v["change"] : m?.[1];
-  if (changeId2 === void 0 || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(changeId2)) throw new UsageError("--branch must be factory/<change id>, or give --change");
-  const cfg = config2(v);
-  if (cfg.clientCi === void 0) throw new UsageError("factory.yaml has no clientCi section");
-  const repo = required2(v, "repo");
-  const out = resolve11(required2(v, "out"));
-  let gh;
-  try {
-    gh = deps.gh ?? new GhCliClient(spawnRunner, repo);
-  } catch (e) {
-    throw new UsageError(e.message);
-  }
-  const git = gitIn(deps.cwd);
-  const rev = async (ref) => {
-    const s2 = (await git(["rev-parse", "--verify", "-q", `${ref}^{commit}`])).trim();
-    if (!/^[0-9a-f]{40,64}$/.test(s2)) throw new Error(`${ref} is not a commit`);
-    return s2;
-  };
-  try {
-    const tip = await rev(`refs/remotes/origin/${branch}`);
-    const defaultTip = await rev(`refs/remotes/origin/${def}`);
-    const own2 = (await git(["rev-list", "--topo-order", `--max-count=${MAX_COMMITS}`, tip, "--not", defaultTip])).split("\n").filter((l) => l !== "");
-    if (own2[0] !== tip) throw new Error("the branch has no commits of its own");
-    const tipSig = await codeSig(git, tip, changeId2);
-    const commits = [{ sha: tip, codeSig: tipSig }];
-    for (const sha3 of own2.slice(1)) {
-      const s2 = await codeSig(git, sha3, changeId2);
-      if (s2 !== tipSig) break;
-      commits.push({ sha: sha3, codeSig: s2 });
-    }
-    const checks = await readClientCi({ checks: cfg.clientCi.checks, commits, defaultTip, repo, gh, host: serverHost() });
-    writeFileSync17(out, JSON.stringify({ tip, codeSig: tipSig, defaultTip, checks }, null, 2) + "\n");
-    return 0;
-  } catch (e) {
-    rmSync9(out, { force: true });
-    process.stderr.write(`client-ci read failed: ${e.message.split("\n")[0].slice(0, 300)}
-`);
-    throw new Blocked("client-ci read failed", [`client-ci read failed: nothing was written and no check counts as passed`]);
-  }
-}
-
 // src/cli/settings.ts
-var import_yaml8 = __toESM(require_dist(), 1);
+var import_yaml9 = __toESM(require_dist(), 1);
 import { readFileSync as readFileSync37 } from "node:fs";
 
 // src/settings/catalog.ts
@@ -49586,10 +49430,7 @@ var SETTINGS = [
   ...list5("Your CI", [
     ["ci.enabled", "false", "The factory waits for your own CI checks after it verifies a change, and tries to fix a failing one.", R],
     ["ci.requiredChecks", "not set (the branch's required checks)", "The names of the checks that must pass.", { example: '["test"]' }],
-    ["ci.waitMinutes", "10", "How long one run waits for those checks (0 to 30).", { safe: true }],
-    ["clientCi.checks[].workflow", "not set", "A workflow file of yours that holds a check (read and validated, but the factory workflow does not use it yet).", { ...R, example: "pr.yml" }],
-    ["clientCi.checks[].job", "not set", "The job in that file that must pass (read and validated, but the factory workflow does not use it yet).", { ...R, example: "test" }],
-    ["clientCi.reenter", "not set", "Meant to start the factory again when your CI finishes (read and validated, but the factory workflow does not use it yet).", R]
+    ["ci.waitMinutes", "10", "How long one run waits for those checks (0 to 30).", { safe: true }]
   ]),
   ...list5("Jira", [
     ["jira.projectKey", "not set", "Specs, pull requests and tickets must carry a ticket id of this Jira project.", { ...R, example: "ABC" }],
@@ -49932,7 +49773,7 @@ async function settingsCmd(argv) {
   }
   let raw;
   try {
-    raw = (0, import_yaml8.parse)(text2);
+    raw = (0, import_yaml9.parse)(text2);
   } catch {
     parseConfig(text2, path2);
   }
@@ -50018,6 +49859,7 @@ var HANDLERS = {
   "ticket build": ticketBuild,
   "ticket snapshot": ticketSnapshot,
   "ticket changed": ticketChanged,
+  "ticket jira-id": ticketJiraId,
   "ticket guard": ticketGuard,
   "ticket starter": ticketStarter,
   gate: gateCmd,
@@ -50035,7 +49877,6 @@ var HANDLERS = {
   "net report": netReport,
   "net line": netLine,
   "net own": netOwn,
-  "client-ci read": (argv) => clientCiRead(argv),
   settings: settingsCmd
 };
 async function main(argv) {
