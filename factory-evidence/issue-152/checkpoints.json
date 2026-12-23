@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T11:01:00.848Z",
+    "advisorError": "no advisor tool available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: design, criteria and risks check out against the code. No spec change: the pnpm test wording was not adopted because this run allows npm run test:factory, and the factory does the formatting.",
+    "at": "2026-12-23T11:01:24.467Z"
+  }
+]
