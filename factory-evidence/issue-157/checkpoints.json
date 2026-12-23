@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: spec matches the ticket, acceptance criteria are testable, design and risks are sound. Optional boundary tests noted; not required by the ticket. No spec change.",
     "at": "2026-12-23T13:12:35.148Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T13:18:58.181Z",
+    "advisorError": "no advisor tool is available in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: all four criteria map to Task 1; test include globs, tsconfig, import path and project commands checked. No changes made to the plan. Review was by reading files only.",
+    "at": "2026-12-23T13:19:10.076Z"
   }
 ]
