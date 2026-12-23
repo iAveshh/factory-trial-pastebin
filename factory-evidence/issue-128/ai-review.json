@@ -1,7 +1,7 @@
 {
-  "round": 2,
-  "codeSig": "87496135a978504bdcc263b5a7eb1709efc5d2e9e2ec60b1d9d03fc30a91d445",
-  "at": "2026-12-22T22:51:37.213Z",
+  "round": 3,
+  "codeSig": "f4beb1ee9191d0a49b913c4d2ac83856783ec8037435b4834e81ef752a38ccde",
+  "at": "2026-12-23T05:12:30.549Z",
   "depth": "balanced",
   "restarts": 0,
   "findings": [],
@@ -22,16 +22,18 @@
       "file": "PR description",
       "title": "Is the acceptance script's added logging of agent debug lines and model-answer details to the Actions log expected?",
       "body": "The script is not part of this diff. The pull request description says base commits f52d0b7 and 81f6246 added this after the earlier answer, and asks the approver to confirm it. In app mode the script copies to the GitHub Actions log: lines of Claude Code's API debug log that match a filter (up to 60 per sample, each cut to 220 characters), and for each model answer its time, message id, stop reason, output and thinking token counts and thinking time. Only strings shaped like Anthropic or GitHub tokens are redacted. factory.yaml says the repository is public, so assume anyone who can read its Actions logs can read these, for as long as GitHub keeps them.\n\nOptions: (a) expected: keep it for this run and remove it with the rest of the script; (b) not expected: do not merge yet, remove the script and its calls in factory.yaml, delete the affected Actions logs and re-run.",
-      "status": "open",
+      "status": "fixed",
       "evidence": "scripts/factory-acceptance.mjs:568 `for (const line of wanted.slice(-60)) diagLine(`${tag} debug ${cut(line, 220)}`)`; :531-532 logs id, stop, out, thinking, thinkMs; :378 redaction pattern; factory.yaml:51 runs `factory-acceptance.mjs app`.",
-      "raisedRound": 2
+      "raisedRound": 2,
+      "closedRound": 3,
+      "closedBy": "fix"
     }
   ],
   "e2e": {
     "passed": 4,
     "failed": 0
   },
-  "green": false,
+  "green": true,
   "history": [
     {
       "round": 1,
@@ -58,13 +60,26 @@
         "low": 0,
         "decision": 2
       }
+    },
+    {
+      "round": 3,
+      "codeSig": "f4beb1ee9191d0a49b913c4d2ac83856783ec8037435b4834e81ef752a38ccde",
+      "at": "2026-12-23T05:12:30.549Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
     }
   ],
   "criteria": [
     {
       "criterion": 1,
       "verdict": "met",
-      "evidence": "Requires 200 {\"bytes\":3} for `a b`. Live POST with that body: 200, {\"bytes\":3}. Test \"counts an ASCII body\"; byteCount.spec.ts passed 7/7."
+      "evidence": "Requires 200 {\"bytes\":3} for `a b`. Live POST /api/byte-count with that body: 200, {\"bytes\":3}. Test \"counts an ASCII body\"; byteCount.spec.ts passed 7/7."
     },
     {
       "criterion": 2,
@@ -74,12 +89,12 @@
     {
       "criterion": 3,
       "verdict": "met",
-      "evidence": "Requires 200 {\"bytes\":0} for an empty body. Live POST with an empty data file: 200, {\"bytes\":0}. Test at byteCount.spec.ts:29 passed."
+      "evidence": "Requires 200 {\"bytes\":0} for an empty body. Live POST with an empty data file: 200, {\"bytes\":0}. Test \"counts an empty or missing body as 0\" passed."
     },
     {
       "criterion": 4,
       "verdict": "met",
-      "evidence": "Requires 1048576 bytes accepted. worker/index.ts:68 refuses only `total > 1048576`; test \"accepts a body of exactly 1 MiB\" passed in the trusted run. Live: a 306-byte multipart body counted; the boundary size was not sent live."
+      "evidence": "Requires 1048576 bytes accepted. worker/index.ts:68 refuses only `total > 1048576`; test \"accepts a body of exactly 1 MiB\" (byteCount.spec.ts:34) passed in the trusted run. This size was not sent live."
     },
     {
       "criterion": 5,
@@ -96,11 +111,5 @@
       "verdict": "met",
       "evidence": "byteCount.spec.ts covers criteria 1 to 6; test-output.txt: 41 files, 345 tests passed including byteCount.spec.ts (7); test-result.json exitCode 0 for npm run test:factory && npm run check:factory."
     }
-  ],
-  "secondLook": {
-    "state": "skipped",
-    "checked": 0,
-    "confirmed": 0,
-    "rejected": 0
-  }
+  ]
 }
