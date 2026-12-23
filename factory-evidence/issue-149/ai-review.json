@@ -1,0 +1,51 @@
+{
+  "round": 1,
+  "codeSig": "c465e0ac889785d58a4be62cfacc2c204bd07488ccf963687fcd53404b871092",
+  "at": "2026-12-23T07:57:25.231Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 1,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "c465e0ac889785d58a4be62cfacc2c204bd07488ccf963687fcd53404b871092",
+      "at": "2026-12-23T07:57:25.231Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "shared/truncate.ts:3 gives slice(0,3) + '...' = 'abc...' for ('abcdef',3); truncate.spec.ts:4-6 asserts it and passed in the trusted test-output.txt. Not reachable through the app (no caller)."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "shared/truncate.ts:3 returns text when length &lt;= max (3 &lt;= 3), so 'abc'; truncate.spec.ts:8-10 asserts it and passed in the trusted test-output.txt. Not reachable through the app."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "shared/truncate.ts:3 returns '' for ('',0) as 0 &lt;= 0; truncate.spec.ts:12-14 asserts it and passed in the trusted test-output.txt. Not reachable through the app."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "truncate.spec.ts has one test for each of criteria 1-3; trusted test-output.txt shows shared/test/truncate.spec.ts (3 tests) passed, 349/349 overall, npm run test:factory exit 0."
+    }
+  ]
+}
