@@ -12,3 +12,7 @@ test("truncateForLog keeps a string of length max", () => {
 test("truncateForLog keeps an empty string with max 0", () => {
   expect(truncateForLog("", 0)).toStrictEqual("")
 })
+
+test("truncateForLog stays a small function", () => {
+  expect(truncateForLog.toString().length).toBeLessThan(200)
+})
