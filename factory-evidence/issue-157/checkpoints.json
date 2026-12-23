@@ -39,9 +39,22 @@
     "at": "2026-12-23T13:25:46.262Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T13:35:55.055Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the two new files meet all four criteria; 350 tests and check:factory passed in this run; review and security review have no blocking findings. Security review was manual.",
+    "at": "2026-12-23T13:36:22.150Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: evidence complete; nothing calls the helper, no config, data or dependency change, reversible by revert. Note: the ticket says it will be closed without a merge.",
-    "at": "2026-12-23T13:25:52.686Z"
+    "summary": "APPROVE: deploy command is a dry-run build, nothing calls the helper, reversible by revert. Stored test output and AI review may predate the JSDoc commit; the current code passed 350 tests in this run.",
+    "at": "2026-12-23T13:36:24.294Z"
   }
 ]
