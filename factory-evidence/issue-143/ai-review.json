@@ -1,0 +1,84 @@
+{
+  "round": 2,
+  "codeSig": "a1e875de737dcc9756b72d7412c6e0ff33acb011c45cba0d09e0701ea62cfe1b",
+  "at": "2026-12-23T07:31:49.423Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 3,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "7faac8da88d916fcd7b6213ef250020c84048fbb67cf7744c25cd4b1a36a80ca",
+      "at": "2026-12-23T07:20:33.612Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "a1e875de737dcc9756b72d7412c6e0ff33acb011c45cba0d09e0701ea62cfe1b",
+      "at": "2026-12-23T07:31:49.423Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "Requires 200 and the SHA-256 of abc. Running app: POST /api/checksum with body abc gave 200, application/json, no-store, {\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}, as required."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "Requires 200 and the SHA-256 of zero bytes. Running app: POST /api/checksum with an empty data file, and with no body, both gave 200 and sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "Requires 413 for 1048577 bytes. handleChecksum.ts:18-21 throws WorkerError(413) when size > 1048576. Test 'refuses a body of 1048577 bytes with 413' sends that size; checksum.spec.ts passed 8 of 8 in test-output.txt. Not sent to the running app (no file that large was made)."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Requires 200 for exactly 1048576 bytes. handleChecksum.ts:18 uses >, so the limit is accepted. Test 'accepts a body of exactly 1048576 bytes' checks 200 and the hash of a varying pattern; the file passed 8 of 8. Exact size not sent to the running app."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "Requires 404 and no checksum for GET. Running app: GET /api/checksum gave 404 'Error 404: paste of name 'api' not found'. The route at worker/index.ts:92 matches POST only."
+    },
+    {
+      "criterion": 6,
+      "verdict": "met",
+      "evidence": "Requires 413 for a streamed oversize body without Content-Length. handleChecksum.ts:14-23 counts bytes per chunk and never reads that header. Test 'stops reading a streamed body without Content-Length at the limit' asserts null header, 413 and early stop; passed. Not sent to the app (no streaming)."
+    },
+    {
+      "criterion": 7,
+      "verdict": "met",
+      "evidence": "Requires the SHA-256 of the exact bytes. handleChecksum.ts:26-36 digests the raw chunks with no decoding. Test 'hashes bytes that are not valid UTF-8 as they are' posts ff fe 00 80 c3 28 and compares digests; the file passed 8 of 8. Binary bytes not sent to the running app."
+    },
+    {
+      "criterion": 8,
+      "verdict": "met",
+      "evidence": "Requires tests for criteria 1 to 7 passing in npm run test:factory. worker/test/checksum.spec.ts has a test for each; test-output.txt shows it with 8 tests passed, 346 of 346 overall, exit 0."
+    }
+  ]
+}

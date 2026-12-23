@@ -6,6 +6,7 @@ import { handleOptions, corsWrapResponse } from "./handlers/handleCors.js"
 import { handlePostOrPut } from "./handlers/handleWrite.js"
 import { handleGet } from "./handlers/handleRead.js"
 import { handleDelete } from "./handlers/handleDelete.js"
+import { handleChecksum } from "./handlers/handleChecksum.js"
 import { cleanExpiredInR2 } from "./storage/storage.js"
 import { handleLiveSocket } from "./live.js"
 import { LIVE_WS_PATH_PREFIX } from "../shared/live.js"
@@ -87,6 +88,9 @@ async function handleNormalRequest(request: Request, env: Env, ctx: ExecutionCon
       status: 200,
       headers: JSON_NO_STORE_HEADERS,
     })
+  }
+  if (request.method === "POST" && new URL(request.url).pathname === "/api/checksum") {
+    return await handleChecksum(request)
   }
   if (request.method === "POST") {
     return await handlePostOrPut(request, env, ctx, false)
