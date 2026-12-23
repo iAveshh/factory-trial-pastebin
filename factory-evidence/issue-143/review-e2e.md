@@ -1,16 +1,12 @@
-# End to end checks
+# End to end checks, issue-143 (running app at the factory's ready address)
 
-App: http://localhost:8787, through `review http`. No screenshots: the change has no page.
+- AC1: pass. `POST /api/checksum` with `abc`: 200, the expected SHA-256 as no-store JSON with the CORS header.
+- AC2: pass. Empty data file, and no body: 200, the SHA-256 of zero bytes.
+- AC3: not exercised on the app (no body file over 1 MiB was made). Covered by the factory's test run.
+- AC4: not exercised on the app at the exact size. Covered by the factory's test run.
+- AC5: pass. `GET /api/checksum`: 404, no checksum. `review-e2e-1.png` shows the same page in the browser.
+- AC6: not exercised on the app (the review command cannot stream a body). Covered by the factory's test run.
+- AC7: not exercised on the app (no non-UTF-8 body could be made). Covered by the factory's test run.
+- AC8: not an app check. `test-output.txt` shows `checksum.spec.ts` 8 of 8 passed.
 
-1. Pass. `POST /api/checksum` with `abc`: 200 and the expected JSON. The same body with `Content-Type: multipart/form-data` gave the same hash.
-2. Pass. Empty data file, and no body at all: both 200 with the SHA-256 of zero bytes.
-3. Not exercised on the app: a body over 1 MiB could not be made with the review tools (forms are capped at 1 MiB). Covered by the trusted test run.
-4. Not exercised at the exact size. A form body of about 130 KB gave 200; its hash was not compared, because the form boundary is random. The exact size is covered by the trusted test run.
-5. Pass. `GET /api/checksum`: 404, `Error 404: paste of name 'api' not found`, no checksum.
-6. Not exercised on the app: `review http` cannot stream a body without `Content-Length`. Covered by the trusted test run.
-7. Not exercised on the app: a file with invalid UTF-8 could not be made with the review tools. Covered by the trusted test run.
-8. Not an app check. The trusted test output shows `worker/test/checksum.spec.ts` with 8 tests passed, 346 of 346 overall.
-
-Extra: `POST /api/checksum/` (trailing slash) gave 400 from the upload branch, as the spec assumes. The app log shows only the dev server's request lines, with no body content.
-
-Counts: 3 criteria passed on the app (1, 2, 5), 0 failed.
+Also checked: `POST /api/checksum/` with `abc` gives 400 from the upload branch (exact path only, as the spec says), and a multipart body posted to `/api/checksum` gives 200 with a checksum.
