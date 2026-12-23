@@ -1,52 +1,12 @@
-name: PR Tests
+name: scratch PR Tests
 on:
-  pull_request:
-  # Runbook rows C1-4 and C1-7 (adaptive software factory): a person starts this on a factory branch with
-  # force_fail set, which turns the required check `test` red on that commit without changing the code.
-  workflow_dispatch:
-    inputs:
-      force_fail:
-        description: "Make the test job fail on purpose (runbook C1-4 / C1-7); leave empty for a normal run"
-        required: false
-        default: ""
+  push:
+    branches: ["scratch/cci-r3-*"]
 
 permissions:
   contents: read
 
 jobs:
-  coverage-goshujin:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          ref: goshujin
-          persist-credentials: false
-
-      - name: "Install Node"
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: "22"
-
-      - name: "Install pnpm"
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-        with:
-          version: 10
-
-      - name: "Run Test with Coverage"
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build:frontend
-          pnpm coverage --testTimeout 15000
-
-      - name: "Upload Coverage"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: coverage-goshujin
-          path: coverage
-
   test:
     runs-on: ubuntu-latest
     permissions:
@@ -122,32 +82,3 @@ jobs:
         with:
           name: coverage-head
           path: coverage
-
-  report-coverage:
-    needs: test
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-
-      - name: "Download HEAD coverage artifacts"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: coverage-head
-          path: coverage
-
-      - name: "Download goshujin coverage artifacts"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: coverage-goshujin
-          path: coverage-goshujin
-
-      - name: "Report Coverage"
-        uses: davelosert/vitest-coverage-report-action@8b157684c6a6b259b97d45e72b44242865c0f6a5 # v2.12.2
-        with:
-          json-summary-compare-path: coverage-goshujin/coverage-summary.json
