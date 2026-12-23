@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T13:12:17.370Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec matches the ticket, acceptance criteria are testable, design and risks are sound. Optional boundary tests noted; not required by the ticket. No spec change.",
+    "at": "2026-12-23T13:12:35.148Z"
+  }
+]
