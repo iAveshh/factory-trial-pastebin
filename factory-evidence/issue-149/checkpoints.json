@@ -24,5 +24,24 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: plan covers all four acceptance criteria; paths, imports, test style, lint and typecheck setup checked by reading files. No changes made to the plan.",
     "at": "2026-12-23T07:50:04.771Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T07:55:31.319Z",
+    "advisorError": "no advisor tool is available in this run"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: code matches spec AC1 to AC4, no caller, recorded tests and check pass, review and security have no findings. The security-review skill was denied, so the security review was manual, as pr.md states.",
+    "at": "2026-12-23T07:55:58.792Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: verified evidence is complete; no data, config or dependency change, nothing irreversible; rollback is reverting the two new files. The client's CI result is still pending in the ci stage.",
+    "at": "2026-12-23T07:56:00.820Z"
   }
 ]
