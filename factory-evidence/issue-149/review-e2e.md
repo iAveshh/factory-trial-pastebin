@@ -1,9 +1,19 @@
 # End to end (issue-149)
 
-The helper has no caller, so no acceptance criterion can be exercised through the app. One request, `GET /`, was sent with `review http` as a smoke check for the whole change: 200 with the index page. No screenshot was taken.
+`truncateForLog` has no caller (a non-goal of the spec), so no request or page can run it. The requests below only show that the app still starts and serves pages. They do not prove any criterion.
 
-- AC1: not exercised through the app; checked from code and the trusted test run.
-- AC2: not exercised through the app; checked from code and the trusted test run.
-- AC3: not exercised through the app; checked from code and the trusted test run.
-- AC4: not an app behaviour; checked in test-output.txt.
-- Smoke check, `GET /`: pass.
+## App smoke check: pass
+
+- `GET /`: 200
+- `HEAD /`: 200
+- `GET /doc/api`: 200
+- Screenshot of `/`: the page renders (`review-e2e-1.png`)
+
+## Criteria
+
+Not exercised end to end. Each was checked against the code and the factory's trusted test run (`test-output.txt`, exit 0).
+
+1. `("abcdef", 3)` -> `"abc..."`: met by test "truncateForLog shortens a string longer than max".
+2. `("abc", 3)` -> `"abc"`: met by test "truncateForLog keeps a string of length max".
+3. `("", 0)` -> `""`: met by test "truncateForLog keeps an empty string with max 0".
+4. Tests cover 1 to 3 and pass in `npm run test:factory`: met (350 tests in 42 files passed).
