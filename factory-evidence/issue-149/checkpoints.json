@@ -39,9 +39,22 @@
     "at": "2026-12-23T07:55:58.792Z"
   },
   {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-23T08:24:14.095Z",
+    "advisorError": "no advisor tool in this harness run"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "CONCERNS, not blocking: at head e2d94c2 code meets the spec, tests (350) and check passed in this run. The added fourth test asserts the source text length, is brittle and not in the spec; left as an open low finding for a person. Security review was manual only.",
+    "at": "2026-12-23T08:24:41.346Z"
+  },
+  {
     "id": "pre-deploy",
     "source": "reviewer-subagent",
-    "summary": "APPROVE: verified evidence is complete; no data, config or dependency change, nothing irreversible; rollback is reverting the two new files. The client's CI result is still pending in the ci stage.",
-    "at": "2026-12-23T07:56:00.820Z"
+    "summary": "CONCERNS, no STOP: no runtime change as nothing calls the helper, rollback is a revert, nothing irreversible. Recorded test output predates commit e2d94c2 until the workflow reruns it; tests (350) and check passed in this run. Open low finding on the fourth test. The ticket says it is to be closed without a merge.",
+    "at": "2026-12-23T08:24:45.421Z"
   }
 ]

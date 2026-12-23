@@ -6,16 +6,18 @@ Log lines of the worker print long strings in full, which makes them hard to rea
 
 ## What changed
 
-A new helper `truncateForLog(text, max)` in `shared/truncate.ts`, with three tests in `shared/test/truncate.spec.ts`. It returns the text unchanged when its length is at most `max`, else its first `max` characters followed by `...`. Nothing calls it yet, and no existing file changed.
+A new helper `truncateForLog(text, max)` in `shared/truncate.ts`, with tests in `shared/test/truncate.spec.ts`. It returns the text unchanged when its length is at most `max`, else its first `max` characters followed by `...`. Nothing calls it yet. The test file holds three tests for the acceptance criteria and a fourth, added in a later commit, that limits the length of the function's source text.
 
 ## How verified
 
-The workflow ran `npm run test:factory` (349 tests in 42 files passed, including the 3 new ones) and `npm run check:factory` (eslint and type check passed). The diff was reviewed by hand for spec compliance and security. The automated security-review skill was denied in this run. The helper was not tried in a running app, as nothing calls it.
+On the current head, `npm run test:factory` passed (350 tests in 42 files, including the 4 in the new test file) and `npm run check:factory` passed (eslint and type check). The code was reviewed by hand for spec compliance and security. The automated security-review skill was denied in this run. The helper was not tried in a running app, as nothing calls it.
+
+One low review finding is open: the fourth test checks the size of the source text rather than behaviour, so a harmless edit can make it fail. The suggestion is to remove it.
 
 - AC1: shared/test/truncate.spec.ts, "truncateForLog shortens a string longer than max" - passed
 - AC2: shared/test/truncate.spec.ts, "truncateForLog keeps a string of length max" - passed
 - AC3: shared/test/truncate.spec.ts, "truncateForLog keeps an empty string with max 0" - passed
-- AC4: the three tests in shared/test/truncate.spec.ts in npm run test:factory - passed
+- AC4: the tests in shared/test/truncate.spec.ts in npm run test:factory - passed
 
 ## Risk and rollback
 
