@@ -20,7 +20,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "coverage": "vitest run --coverage",
-    "test:factory": "vite build frontend --outDir ../dist/frontend --emptyOutDir && vitest run --testTimeout 15000",
+    "test:factory": "node scripts/factory-acceptance.mjs tests && vite build frontend --outDir ../dist/frontend --emptyOutDir && vitest run --testTimeout 15000",
     "check:factory": "eslint . && tsc --noEmit"
   },
   "author": "SharzyL <me@sharzy.in>",

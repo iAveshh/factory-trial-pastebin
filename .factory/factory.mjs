@@ -30942,9 +30942,9 @@ function parseSnapshot(text2) {
   if (typeof title !== "string" || typeof body !== "string" || typeof author !== "string" || typeof updatedAt2 !== "string" || typeof sig !== "string") return null;
   let p = null;
   if (parent !== void 0) {
-    const q = parent;
-    if (q === null || typeof q !== "object" || typeof q["number"] !== "number" || !Number.isSafeInteger(q["number"]) || q["number"] <= 0 || typeof q["title"] !== "string" || typeof q["body"] !== "string") return null;
-    p = { number: q["number"], title: q["title"], body: q["body"] };
+    const q2 = parent;
+    if (q2 === null || typeof q2 !== "object" || typeof q2["number"] !== "number" || !Number.isSafeInteger(q2["number"]) || q2["number"] <= 0 || typeof q2["title"] !== "string" || typeof q2["body"] !== "string") return null;
+    p = { number: q2["number"], title: q2["title"], body: q2["body"] };
   }
   if (Number.isNaN(Date.parse(updatedAt2)) || sig !== ticketSig(title, body, p)) return null;
   return { number: number4, title, body, author, updatedAt: updatedAt2, sig, ...p === null ? {} : { parent: p }, ...key === void 0 ? {} : { key }, ...startedBy === void 0 ? {} : { startedBy } };
@@ -31717,8 +31717,8 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
   /** UNVERIFIED(cc-graphql-slurp): that `--slurp` returns the GraphQL pages as an array, as it does for REST. */
   async listReviewThreads(pr) {
     const [owner, name] = this.repo.split("/");
-    const q = "query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }";
-    const out = await this.gh(["api", "graphql", "--paginate", "--slurp", "-f", `query=${q}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${pr}`]);
+    const q2 = "query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }";
+    const out = await this.gh(["api", "graphql", "--paginate", "--slurp", "-f", `query=${q2}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${pr}`]);
     const threads = [];
     for (const page of JSON.parse(out)) {
       const nodes = page?.data?.repository?.pullRequest?.reviewThreads?.nodes;
@@ -31733,8 +31733,8 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
   /** One GraphQL query about issue `n` of this repository (no pagination); its `repository.issue` object. */
   async issueGraph(n, fields) {
     const [owner, name] = this.repo.split("/");
-    const q = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { ${fields} } } }`;
-    const out = JSON.parse(await this.gh(["api", "graphql", "-f", `query=${q}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${n}`]));
+    const q2 = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { ${fields} } } }`;
+    const out = JSON.parse(await this.gh(["api", "graphql", "-f", `query=${q2}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${n}`]));
     const issue2 = out?.data?.repository?.issue;
     if (out?.errors !== void 0 || issue2 === null || typeof issue2 !== "object") throw new Error(`unexpected answer for the relations of issue ${n}`);
     return issue2;
@@ -31936,7 +31936,10 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
       rules: rules === "unreadable" ? rules : rules.some((r) => r["dismiss_stale_reviews_on_push"] === true || r["require_last_push_approval"] === true) ? "yes" : "no"
     };
   }
-  /** Whether a pull request with an approval, and one of a code owner, is required: from the same two sources. */
+  /**
+   * Whether a pull request is required at all, with an approval, and with one of a code owner: from the same two sources.
+   * A rule with 0 approvals requires a pull request too.
+   */
   async approvalRules(branch) {
     const { classic, rules } = await this.protection(branch);
     const either = (inClassic, inRule) => {
@@ -31945,9 +31948,17 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
     };
     const approvals = (v) => typeof v === "number" && v > 0;
     return {
+      pullRequest: either(() => true, () => true),
       required: either((c) => approvals(c.required_approving_review_count), (r) => approvals(r["required_approving_review_count"])),
       codeOwners: either((c) => c.require_code_owner_reviews === true, (r) => r["require_code_owner_review"] === true)
     };
+  }
+  /** Like `approvalRules().pullRequest`; 'plan': GitHub's plan offers no branch rules for this repository. */
+  async pullRequestRequired(branch) {
+    const { pullRequest } = await this.approvalRules(branch);
+    if (pullRequest !== "unreadable") return pullRequest;
+    const { stdout, exitCode } = await this.run("gh", ["api", `repos/${this.repo}/rules/branches/${branch}`]);
+    return exitCode !== 0 && /upgrade to github/i.test(stdout) ? "plan" : "unreadable";
   }
   /** The id of folder `name` of `dir` ('' for the top) at `ref` (none: the default branch); '' when it is not there. */
   async folderId(dir, name, ref) {
@@ -32023,9 +32034,10 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
     const { stdout, exitCode } = await this.run("gh", ["api", `repos/${this.repo}`]);
     if (exitCode !== 0) return null;
     try {
-      return { organisation: JSON.parse(stdout)?.owner?.type === "Organization" };
+      const o = JSON.parse(stdout);
+      return { organisation: o?.owner?.type === "Organization", admin: o?.permissions?.admin === true };
     } catch {
-      return { organisation: false };
+      return { organisation: false, admin: false };
     }
   }
   async defaultBranch() {
@@ -32052,13 +32064,18 @@ ${scrubSecrets(stdout).slice(0, 500)}`);
   environmentSecretNames(environment) {
     return this.secretNames(`environments/${encodeURIComponent(environment)}/secrets`);
   }
-  /** `missing` only on a 404; `ok` only when GitHub answered with an object. */
+  /**
+   * `missing` only on a 404; `ok` only when GitHub answered with an object. 'other-case': GitHub's label differs in case,
+   * and the factory compares names exactly.
+   */
   async labelState(name) {
     const { stdout, exitCode } = await this.run("gh", ["api", `repos/${this.repo}/labels/${encodeURIComponent(name)}`]);
     if (exitCode !== 0) return isNotFound(stdout) ? "missing" : "unreadable";
     try {
       const label = JSON.parse(stdout);
-      return typeof label === "object" && label !== null ? "ok" : "unreadable";
+      if (typeof label !== "object" || label === null) return "unreadable";
+      const found = label.name;
+      return typeof found === "string" && found !== name && found.toLowerCase() === name.toLowerCase() ? "other-case" : "ok";
     } catch {
       return "unreadable";
     }
@@ -34623,7 +34640,7 @@ async function nextStageCmd(argv) {
 }
 
 // src/version.ts
-var FACTORY_VERSION = "1.2.0";
+var FACTORY_VERSION = "1.3.0";
 
 // src/install/remembered.ts
 var BEGIN_HASH = "# BEGIN adaptive-factory";
@@ -35125,45 +35142,87 @@ function installLeftovers(root, command) {
   if (command === "cargo fetch") return commit("Cargo.lock");
   return [];
 }
-function stackBlock(found) {
-  const note = found === null ? "" : `  # found from ${oneLine4(found.from)}; check it`;
-  const unset = found === null || found.testCommand === TEST_COMMAND_UNSET;
-  const optional2 = (key, value) => value === void 0 ? "" : `  ${key}: ${value}${note}
+var q = (s2) => JSON.stringify(s2);
+var MAX_ANSWER = 4e3;
+var validEnvironment = (name) => name.trim() !== "" && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(name) && !name.includes("${{");
+function checkAnswers(answers) {
+  const { stack, deploy, reviewers, highRisk } = answers;
+  const values = [
+    ["stack.testCommand", stack?.testCommand],
+    ["stack.installCommand", stack?.installCommand],
+    ["stack.buildCommand", stack?.buildCommand],
+    ["deploy.command", deploy?.command],
+    ["deploy.environment", deploy?.environment],
+    ...(deploy?.secrets ?? []).map((v) => ["deploy.secrets", v]),
+    ...reviewers.map((v) => ["reviewers", v]),
+    ...highRisk.map((v) => ["tiers.rules", v])
+  ];
+  for (const [name, value] of values) {
+    if (value !== void 0 && value.length > MAX_ANSWER) throw new Error(`cannot write factory.yaml: ${name} must be at most ${MAX_ANSWER} characters`);
+    if (value !== void 0 && (value.trim() === "" || new RegExp("[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ufeff]|\\p{Cs}", "u").test(value))) {
+      throw new Error(`cannot write factory.yaml: ${name} must be one line of text, not empty and with no control character`);
+    }
+  }
+  if (deploy !== null && !validEnvironment(deploy.environment)) throw new Error("cannot write factory.yaml: deploy.environment takes a name of one line, without ${{");
+}
+function stackBlock(found, answered) {
+  const commands = answered ?? found;
+  const note = found === null || answered !== void 0 ? "" : `  # found from ${oneLine4(found.from)}; check it`;
+  const unset = commands === null || commands.testCommand === TEST_COMMAND_UNSET;
+  const value = (v) => answered === void 0 ? v : q(v);
+  const optional2 = (key, v) => v === void 0 ? "" : `  ${key}: ${value(v)}${note}
 `;
   const tools = Object.entries(found?.tools ?? {}).map(([k, v]) => `    ${k}: ${JSON.stringify(v)}
 `).join("");
   return `stack:
   language: ${found?.language ?? "other"}   # the project's primary language
-  testCommand: ${unset ? `${TEST_COMMAND_UNSET}  # TODO: the command that runs the full test suite` : `${found.testCommand}${note}`}
+  testCommand: ${unset ? `${TEST_COMMAND_UNSET}  # TODO: the command that runs the full test suite` : `${value(commands.testCommand)}${note}`}
   # formatCommand: <your command>   # optional: the factory formats the agent's changes with it
-${found?.buildCommand === void 0 ? "  # buildCommand: <your command>   # TODO: optional build command\n" : optional2("buildCommand", found.buildCommand)}  # Dependency install, run by the workflow's trusted deps step with NO secrets (install scripts run repo code).
-${optional2("installCommand", found?.installCommand)}${tools === "" ? "" : `  tools:
+${commands?.buildCommand === void 0 ? `  # buildCommand: <your command>   # ${answered === void 0 ? "TODO: " : ""}optional build command
+` : optional2("buildCommand", commands.buildCommand)}  # Dependency install, run by the workflow's trusted deps step with NO secrets (install scripts run repo code).
+${optional2("installCommand", commands?.installCommand)}${tools === "" ? "" : `  tools:
 ${tools}`}`;
 }
-function scaffold(client4, harness2, auth, model, branch, entries, stack) {
-  const q = (s2) => JSON.stringify(s2);
-  const tp = (0, import_yaml5.stringify)(entries.map((e) => ({ name: e.name, version: e.version, license: e.license, reviewedAt: e.reviewedAt, source: e.source })), { lineWidth: 0 }).trimEnd().split("\n").map((l) => `  ${l}`).join("\n");
-  return `# factory.yaml: generated by \`factory install\`. Resolve every TODO before the first run.
-# This file is protected: the workflow always reads it from the default branch, never from a PR.
-client: ${q(client4)}
-# The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
-agents:
-  - harness: ${harness2}
-    auth: ${auth}
-${harness2 === "copilot" ? `    # TODO: pin the Copilot CLI version you tested (exact semver). validate-config fails until you do; then re-run \`factory install\` to refresh the workflow.
-    version: "TODO-pin-the-version"
-` : ""}${model === void 0 ? "# model: <model id>   # optional: the model every agent uses; unset, each agent program picks its own" : `model: ${q(model)}   # the model every agent uses`}
-${stackBlock(stack)}codeHost:
-  kind: github
-  defaultBranch: ${q(branch)}
+var NO_DEPLOY = `# The factory does not deploy this project: no gate below lists deploy, so nothing here runs.
 deploy:
+  adapter: command
+  command: 'echo "TODO: set the deploy command" && exit 1'
+  timeoutSeconds: 600
+  environment: staging
+gates:
+  medium: ["spec", "plan"]
+  high: ["spec", "plan"]
+`;
+var APPROVALS = {
+  environment: "The GitHub environment of the deploy job; its required reviewers approve each deploy.",
+  label: "The GitHub environment of the deploy job; a person approves each deploy with the label factory:deploy-approved (weaker)."
+};
+function deployBlock(answers) {
+  if (answers === void 0) {
+    return `deploy:
   adapter: command
   # TODO: replace with the real deploy command. This placeholder fails on purpose so an unconfigured deploy is loud.
   command: 'echo "TODO: set the deploy command" && exit 1'
   timeoutSeconds: 600
   # TODO: must match a protected GitHub environment with required reviewers (see docs/onboarding.md).
   environment: staging
-# TODO: GitHub logins of the human reviewers requested for high-tier changes. validate-config fails while this is
+`;
+  }
+  const d = answers.deploy;
+  if (d === null) return NO_DEPLOY;
+  return `deploy:
+  adapter: command
+  command: ${q(d.command)}
+  timeoutSeconds: 600
+  # ${APPROVALS[d.approval]}
+  environment: ${q(d.environment)}
+  approval: ${d.approval}
+${d.secrets.length === 0 ? "" : `  secrets: [${d.secrets.map(q).join(", ")}]
+`}`;
+}
+function reviewBlock(answers) {
+  if (answers === void 0) {
+    return `# TODO: GitHub logins of the human reviewers requested for high-tier changes. validate-config fails while this is
 # empty and a high tier is configured (the example rule below).
 reviewers: []
 tiers:
@@ -35173,7 +35232,38 @@ tiers:
     - tier: high
       paths:
         - "src/payments/**"
-advisor:
+`;
+  }
+  const { reviewers, highRisk } = answers;
+  const rule = (paths) => ["rules:", "  - tier: high", "    paths:", ...paths.map((p) => `      - ${q(p)}`)];
+  const commented = (why, paths) => [`# ${why}`, ...rule(paths).map((l) => `# ${l}`)];
+  const rules = highRisk.length === 0 ? commented("No high-risk path is set. An example:", ["src/payments/**"]) : reviewers.length === 0 ? commented("No high-risk rule: a high-risk change needs a reviewer. With one in reviewers, use:", highRisk) : rule(highRisk);
+  return `# GitHub logins of the human reviewers of high-tier changes.
+reviewers: [${reviewers.map(q).join(", ")}]
+tiers:
+  default: medium
+${rules.map((l) => `  ${l}
+`).join("")}`;
+}
+function scaffold(client4, harness2, auth, model, branch, entries, stack, answers) {
+  const tp = (0, import_yaml5.stringify)(entries.map((e) => ({ name: e.name, version: e.version, license: e.license, reviewedAt: e.reviewedAt, source: e.source })), { lineWidth: 0 }).trimEnd().split("\n").map((l) => `  ${l}`).join("\n");
+  const agents = answers?.runs === "local" ? `# No CI agent: members run the agent stages on their own computers (factory run).
+agents: []
+localHarnesses: [${harness2}]` : `# The agent and how it signs in (docs/onboarding.md). The workflow refuses to start while its secret is empty.
+agents:
+  - harness: ${harness2}
+    auth: ${auth}${harness2 === "copilot" ? `
+    # TODO: pin the Copilot CLI version you tested (exact semver). validate-config fails until you do; then re-run \`factory install\` to refresh the workflow.
+    version: "TODO-pin-the-version"` : ""}`;
+  return `# factory.yaml: ${answers === void 0 ? "generated by `factory install`. Resolve every TODO before the first run." : "written from your answers (`factory setup`)."}
+# This file is protected: the workflow always reads it from the default branch, never from a PR.
+client: ${q(client4)}
+${agents}
+${model === void 0 ? "# model: <model id>   # optional: the model every agent uses; unset, each agent program picks its own" : `model: ${q(model)}   # the model every agent uses`}
+${stackBlock(stack, answers?.stack)}codeHost:
+  kind: github
+  defaultBranch: ${q(branch)}
+${deployBlock(answers)}${reviewBlock(answers)}advisor:
   enabled: true
 ${REVIEWER_HARNESSES.includes(harness2) ? '# The AI reviewer reviews each change after verify (docs/workflow.md, "AI review"); more agent runs per change. false turns it off.' : `# The AI reviewer (docs/workflow.md, "AI review") needs ${REVIEWER_HARNESSES.join(" or ")}; ${harness2} cannot run it, so it is off.`}
 aiReview:
@@ -35286,6 +35376,12 @@ function installFactory(opts) {
   const prevFiles = isObj2(prev.files) ? prev.files : {};
   const cfgAbs = safePath(root, "factory.yaml");
   const cfgExisting = readExisting(cfgAbs, "factory.yaml");
+  const answers = opts.answers;
+  if (answers !== void 0) {
+    if (cfgExisting !== void 0) throw new Error("factory.yaml exists already: answers are for a first install only; change it with `factory settings set`");
+    if (opts.auth !== void 0) throw new Error("--auth and the answers both say how the agent signs in: give one");
+    checkAnswers(answers);
+  }
   const existingConfig = cfgExisting === void 0 ? void 0 : loadConfig(cfgAbs);
   let harness2 = opts.harness;
   if (harness2 === void 0 && existingConfig !== void 0) {
@@ -35313,21 +35409,28 @@ ${check2.problems.map((p) => `  - ${p}`).join("\n")}`);
   const ops = [];
   let config3;
   if (cfgExisting === void 0) {
-    const auth = opts.auth ?? DEFAULT_AUTH[harness2];
+    const auth = answers?.runs === "licence" ? harness2 === "copilot" ? "copilot-licence" : "claude-licence" : answers?.runs === "key" ? "anthropic-key" : opts.auth ?? DEFAULT_AUTH[harness2];
     if (auth === "openai-compatible") {
       throw new Error("auth openai-compatible needs baseUrl, secret and model: write the agents entry in factory.yaml by hand (docs/onboarding.md), then re-run the install");
     }
     const stack = detectStack(root);
-    const text2 = scaffold(client4, harness2, auth, opts.model, branch, shipped, stack);
-    result.warnings.push(...stackWarnings(stack), ...installLeftovers(root, stack?.installCommand));
+    const text2 = scaffold(client4, harness2, auth, opts.model, branch, shipped, stack, answers);
+    result.warnings.push(...answers?.stack === void 0 ? stackWarnings(stack) : [], ...installLeftovers(root, (answers?.stack ?? stack)?.installCommand));
+    if (answers !== void 0 && answers.highRisk.length > 0 && answers.reviewers.length === 0) {
+      result.warnings.push("factory.yaml: no high-risk rule was written, only a comment: a high-risk change needs a reviewer");
+    }
+    if (answers?.deploy?.approval === "environment" && answers.reviewers.length === 0) {
+      result.warnings.push("factory.yaml: deploy.approval is environment and reviewers is empty, so nobody can approve a deploy: name a reviewer");
+    }
     if (found === void 0) result.warnings.push("factory.yaml: could not find the default branch, wrote 'main'; check codeHost.defaultBranch or re-run with --default-branch");
     const parsed = (0, import_yaml5.parse)(text2);
-    if (harness2 === "copilot") {
+    if (harness2 === "copilot" && parsed.agents.length > 0) {
       parsed.agents[0]["version"] = UNPINNED_VERSION;
       result.warnings.push("factory.yaml: agents[0].version is a placeholder; validate-config fails until you pin the Copilot CLI version you tested, then re-run the install (the generated workflow installs @github/copilot@0.0.0 until then and fails)");
     }
     const checked = factoryConfigSchema.safeParse(parsed);
     if (!checked.success) {
+      if (answers !== void 0) throw new Error(`cannot write factory.yaml: ${checked.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
       throw new Error(`cannot scaffold factory.yaml for --auth ${auth}:
 ${checked.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n")}`);
     }
@@ -36838,11 +36941,11 @@ function runFolders(p) {
 }
 function otherRun(p, byPid, own2) {
   const seen = /* @__PURE__ */ new Set();
-  for (let q = p; q !== void 0 && !seen.has(q.pid); ) {
-    seen.add(q.pid);
-    if (runFolders(q).some((f) => f !== own2)) return true;
-    const parent = byPid.get(q.ppid);
-    q = parent !== void 0 && parent.created <= q.created ? parent : void 0;
+  for (let q2 = p; q2 !== void 0 && !seen.has(q2.pid); ) {
+    seen.add(q2.pid);
+    if (runFolders(q2).some((f) => f !== own2)) return true;
+    const parent = byPid.get(q2.ppid);
+    q2 = parent !== void 0 && parent.created <= q2.created ? parent : void 0;
   }
   return false;
 }
@@ -44708,8 +44811,8 @@ async function postReview(gh, pr, rec, replies2, o = {}) {
       if (p.comments.length === 0 || !unprocessable(e)) throw e;
       process.stderr.write(`review post: GitHub refused the inline comments (${e.message.split("\n", 1)[0]}); posting them in the review body
 `);
-      const q = reviewPayload(rec, c, visible, false, o.decisions, o.note);
-      log.review(await gh.createReview(pr, { commitId: c, ...q }), q.body, []);
+      const q2 = reviewPayload(rec, c, visible, false, o.decisions, o.note);
+      log.review(await gh.createReview(pr, { commitId: c, ...q2 }), q2.body, []);
       fellBack = true;
     }
     posted2 = true;
@@ -44920,7 +45023,7 @@ async function readDismissals(gh, pr, rec, secrets = []) {
   const comments = (await gh.issueComments(pr)).filter((c) => c.id !== void 0 && c.id > mark && c.body.startsWith(COMMAND)).sort((a, b) => a.id - b.id);
   let cur = rec;
   let last;
-  let counted = 0;
+  let counted2 = 0;
   const outcomes = [];
   const roles = /* @__PURE__ */ new Map();
   for (const c of comments) {
@@ -44932,13 +45035,13 @@ async function readDismissals(gh, pr, rec, secrets = []) {
       out("ignored");
       continue;
     }
-    if (counted >= DISMISS_MAX_PER_READ) break;
-    counted++;
+    if (counted2 >= DISMISS_MAX_PER_READ) break;
+    counted2++;
     if (!roles.has(c.login)) {
       try {
         roles.set(c.login, await gh.permissionStrict(c.login));
       } catch {
-        counted--;
+        counted2--;
         break;
       }
     }
@@ -47980,11 +48083,11 @@ The factory could not request a review from ${who.join(", ")}: ask by hand.`;
       const key = `<!-- factory:${g.kind} ${g.at ?? "unknown"} -->`;
       if (has(key)) return "skipped";
       if (doc === "spec" && valid(g.requesters).length > 0) await gh.addAssignees(g.pr, valid(g.requesters)).catch(() => warn4("could not assign the pull request to the requester"));
-      const q = g.doc === void 0 ? "" : openQuestions(g.doc, doc, g.secrets);
+      const q2 = g.doc === void 0 ? "" : openQuestions(g.doc, doc, g.secrets);
       return post(`${key}
-${doc === "spec" ? "Spec" : "Plan"} drafted (tier ${g.tier ?? "unknown"}). A person with write access approves it by adding the label factory:${doc}-approved. Approve with the label, not with a pull request review: a review does not move the factory. To have it redrafted instead, comment \`/factory revise\` with what to change.${q === "" ? "" : `
+${doc === "spec" ? "Spec" : "Plan"} drafted (tier ${g.tier ?? "unknown"}). A person with write access approves it by adding the label factory:${doc}-approved. Approve with the label, not with a pull request review: a review does not move the factory. To have it redrafted instead, comment \`/factory revise\` with what to change.${q2 === "" ? "" : `
 
-${q}`}`);
+${q2}`}`);
     }
     case "review-ready": {
       const key = reviewKey(g.code ?? "unknown");
@@ -49636,8 +49739,8 @@ var PASSWORDS = [
   [new RegExp(String.raw`([^\s:/@'"=]*):${REFERENCE}[^\s/'"]+@(?=[\w.[-])`, "g"), "$1:***@"],
   // https://token@host
   [new RegExp(String.raw`(https?://)${REFERENCE}[^\s/:?#'"]+@(?=[\w.[-])`, "g"), "$1***@"],
-  // -u user:password, --user user:password
-  [/((?:^|\s)(?:-u|--user)(?:\s+|=)?["']?[^\s:'"]+:)(?!\$)[^\s'"]+/g, "$1***"],
+  // -u user:password, --user user:password; not two numbers, which are docker's user and group.
+  [/((?:^|\s)(?:-u|--user)(?:\s+|=)?["']?(?!\d+:\d+["']?(?:\s|$))[^\s:'"]+:)(?!\$)[^\s'"]+/g, "$1***"],
   // token=, password=, secret=, *_KEY=
   [new RegExp(String.raw`((?:token|password|passwd|secret|key)[\w-]*=)${WRITTEN}`, "gi"), "$1***"],
   // --token value, --password value, --secret value, --api-key value
@@ -49649,7 +49752,8 @@ var PASSWORDS = [
 ];
 var masked = (s2) => PASSWORDS.reduce((out, [re, to]) => out.replace(re, to), s2);
 var shownProblem = (s2) => scrubSecrets(masked(plain2(s2)));
-var deployPlaceholder = (cfg) => /TODO: set the deploy command/.test(cfg.deploy.command);
+var scaffoldDeploy = (cfg) => /TODO: set the deploy command/.test(cfg.deploy.command);
+var deployPlaceholder = (cfg) => scaffoldDeploy(cfg) && Object.values(cfg.gates).some((g) => g.includes("deploy"));
 var cut4 = (s2, max) => s2.length > max ? `${s2.slice(0, max - 3)}...` : s2;
 function shown(v) {
   return cut4(scrubSecrets(JSON.stringify(clean3(v, (s2) => masked(plain2(s2)), plain2)) ?? "null"), MAX_VALUE);
@@ -49696,11 +49800,17 @@ function byEntry(lines) {
   }
   return out;
 }
+function counted(lines) {
+  const own2 = (l) => /^ {2}thirdParty\[(\d+)\]/.exec(l)?.[1];
+  const count = new Set(lines.map(own2).filter((n) => n !== void 0)).size;
+  if (count === 0) return lines;
+  return [...lines.filter((l) => own2(l) === void 0), `  thirdParty: ${count} ${count === 1 ? "entry" : "entries"} (--all shows them)`];
+}
 function settingLines(raw, all2) {
   const seen = /* @__PURE__ */ new Set();
   return SETTING_GROUPS.flatMap((group) => {
     const lines = SETTINGS.filter((s2) => s2.group === group).flatMap((s2) => linesOf(raw, s2, all2)).filter((l) => !seen.has(l) && seen.add(l) !== void 0);
-    return lines.length === 0 ? [] : [group, ...byEntry(lines), ""];
+    return lines.length === 0 ? [] : [group, ...all2 ? byEntry(lines) : counted(byEntry(lines)), ""];
   });
 }
 var UNCHECKED = "could not check (needs admin access)";
@@ -49722,6 +49832,9 @@ function needs(cfg, repo, organisation) {
   const secret = (name, env, signIn) => {
     out.push({
       ...signIn === void 0 ? {} : { signIn },
+      kind: "secret",
+      name,
+      ...env === void 0 ? {} : { environment: cfg.deploy.environment },
       what: `secret ${name}`,
       how: `gh secret set ${name}${env === void 0 ? "" : ` --env ${shellArg(env)}`} --repo ${repo}`,
       check: (gh) => findSecret(gh, organisation, name, env === void 0 ? void 0 : cfg.deploy.environment)
@@ -49729,10 +49842,17 @@ function needs(cfg, repo, organisation) {
   };
   const label = (name, optional2) => {
     out.push({
+      kind: "label",
+      name,
       what: `label ${name}`,
       how: `gh label create ${name} --repo ${repo}`,
       ...optional2 === void 0 ? {} : { optional: optional2 },
-      check: async (gh) => ({ status: state(await gh.labelState(name)) })
+      check: async (gh) => {
+        const s2 = await gh.labelState(name);
+        if (s2 !== "other-case") return { status: state(s2) };
+        const at = `https://github.com/${repo}/labels`;
+        return { status: "missing", note: ` (there is one in another case, which the factory does not accept: rename it at ${at})`, how: `rename it to ${name} at ${at}` };
+      }
     });
   };
   const agent = hasCiAgent(cfg) ? agentSecretName(cfg.agents[0]) : null;
@@ -49751,6 +49871,9 @@ function needs(cfg, repo, organisation) {
   if (inGates("deploy")) {
     const reviewed = cfg.deploy.approval === "environment";
     out.push({
+      kind: "environment",
+      name: cfg.deploy.environment,
+      reviewed,
       what: `environment ${environment}`,
       how: `create it ${reviewed ? "with required reviewers " : ""}at https://github.com/${repo}/settings/environments`,
       // With the label approval GitHub creates the environment by itself on the first deploy.
@@ -49764,6 +49887,8 @@ function needs(cfg, repo, organisation) {
   }
   if (hasCiAgent(cfg)) {
     out.push({
+      kind: "actions",
+      name: "",
       what: '"Allow GitHub Actions to create and approve pull requests"',
       how: `turn it on at https://github.com/${repo}/settings/actions`,
       check: async (gh) => {
@@ -49782,10 +49907,10 @@ async function needLines(list6, gh) {
       lines.push(`  ${n.optional ? "(optional) " : ""}${n.what}  ->  ${n.how}`);
       continue;
     }
-    const { status, note } = await n.check(gh);
+    const { status, note, how } = await n.check(gh);
     const optional2 = n.optional === true && status === "missing" ? " (optional)" : "";
     if (status === "missing" && optional2 === "") failed = true;
-    lines.push(`  ${status}${optional2}: ${n.what}${note ?? ""}${status === "ok" ? "" : `  ->  ${n.how}`}`);
+    lines.push(`  ${status}${optional2}: ${n.what}${note ?? ""}${status === "ok" ? "" : `  ->  ${how ?? n.how}`}`);
   }
   return { lines, failed };
 }
@@ -49821,7 +49946,9 @@ async function settingsCmd(argv) {
     if (!(e instanceof ConfigError)) throw e;
     problems = e.message.split("\n").slice(1).map((l) => l.replace(/^\s*-\s*/, ""));
   }
-  const out = [...settingLines(raw, v["all"] === true), "Needs your attention", ...problems.map((p) => `  invalid: ${shownProblem(p)}`)];
+  const unused = cfg !== void 0 && scaffoldDeploy(cfg) && !deployPlaceholder(cfg);
+  const lines = settingLines(raw, v["all"] === true).map((l) => unused && l.startsWith("  deploy.command: ") ? "  deploy.command: not used: no deploy" : l);
+  const out = [...lines, "Needs your attention", ...problems.map((p) => `  invalid: ${shownProblem(p)}`)];
   let failed = problems.length > 0;
   if (cfg === void 0) {
     out.push("  Fix these first: the secrets, labels and repository settings are listed once factory.yaml is valid.");
@@ -49835,8 +49962,10 @@ async function settingsCmd(argv) {
     } else {
       const r = await needLines(list6, gh);
       failed ||= r.failed;
+      const member = gh === void 0 && process.env["FACTORY_HANDED_MEMBER"] === "1";
+      if (member && r.lines.length > 0) out.push("  Not checked here, so these may be in place already; `factory check` looks on GitHub:");
       out.push(...r.lines);
-      if (gh === void 0) out.push("  To check these on GitHub: node .factory/factory.mjs settings --remote --repo " + (given ?? "<owner>/<repo>"));
+      if (gh === void 0 && !member) out.push("  To check these on GitHub: node .factory/factory.mjs settings --remote --repo " + (given ?? "<owner>/<repo>"));
     }
   }
   process.stdout.write(`${out.join("\n")}
