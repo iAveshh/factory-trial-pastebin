@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:04:26.803Z",
+    "advisorError": "No advisor tool is available in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: spec matches the ticket, design yields every expected value, test location is picked up by vitest. Two optional notes applied: tests also pin the assumed edge cases; risks now mention the line count in shared/markdown.ts.",
+    "at": "2026-12-24T06:04:42.359Z"
+  }
+]
