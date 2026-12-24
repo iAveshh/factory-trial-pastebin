@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: criteria cover the ticket and the split arithmetic holds; surrogate-pair limitation is an open question. Fixed one wording in Open questions that the secret scrubber had redacted.",
     "at": "2026-12-24T05:56:29.361Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:03:57.276Z",
+    "advisorError": "no advisor tool in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: the plan follows the spec design, tests cover criteria 1 to 5 and would catch likely breaks, no lint or type problem seen. No changes made.",
+    "at": "2026-12-24T06:04:10.881Z"
   }
 ]
