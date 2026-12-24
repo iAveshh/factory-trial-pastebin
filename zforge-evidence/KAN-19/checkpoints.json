@@ -1,0 +1,15 @@
+[
+  {
+    "id": "pre-design",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T05:56:10.262Z",
+    "advisorError": "no advisor tool available (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-design",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: criteria cover the ticket and the split arithmetic holds; surrogate-pair limitation is an open question. Fixed one wording in Open questions that the secret scrubber had redacted.",
+    "at": "2026-12-24T05:56:29.361Z"
+  }
+]
