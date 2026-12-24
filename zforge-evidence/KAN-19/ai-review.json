@@ -1,0 +1,80 @@
+{
+  "round": 2,
+  "codeSig": "427909f8d36819f96819fe88c7a71fcb66c0a8daf2f648229e2414b30c163d7c",
+  "at": "2026-12-24T06:14:15.519Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [
+    {
+      "id": "d-surrogate-pairs",
+      "severity": "decision",
+      "file": "PR description",
+      "title": "Should characters that take a surrogate pair, such as emoji, be kept whole?",
+      "body": "Open question in the spec (zforge-evidence/KAN-19/spec.md). The code counts UTF-16 code units, so a cut can split an emoji and leave a broken character in the output. Nothing calls the helper yet.\n\nOptions:\n(a) Keep it as built: the result is exactly `max` UTF-16 code units, and a cut can split an emoji.\n(b) Keep surrogate pairs whole: no broken characters, but the code and tests change, and the spec must say how long the result is when a pair does not fit (criterion 2 asks for exactly `max`).",
+      "status": "open",
+      "evidence": "shared/shortenMiddle.ts:1 \"Lengths are UTF-16 code units, so a cut can split a surrogate pair.\"; lines 10-11 cut with text.slice.",
+      "raisedRound": 1
+    }
+  ],
+  "e2e": {
+    "passed": 0,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "427909f8d36819f96819fe88c7a71fcb66c0a8daf2f648229e2414b30c163d7c",
+      "at": "2026-12-24T06:11:29.996Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    },
+    {
+      "round": 2,
+      "codeSig": "427909f8d36819f96819fe88c7a71fcb66c0a8daf2f648229e2414b30c163d7c",
+      "at": "2026-12-24T06:14:15.519Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 1
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "Requires unchanged text up to and at max. shared/shortenMiddle.ts:6-8 returns text when length &lt;= max; test \"returns a text of at most max characters unchanged\" (includes exact max) is in the passing suite."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "Requires exactly max: start, one …, end. shortenMiddle.ts:9-12 keeps max-1 units (ceil + floor of half) plus one U+2026 for whole max >= 3; test \"cuts a longer text in the middle to exactly max characters\" passed."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "Requires (\"abcdefgh\", 6) = \"abc…gh\". shortenMiddle.ts:10-11 takes ceil(5/2)=3 from the start and floor(5/2)=2 from the end; asserted in shortenMiddle.spec.ts:18, passed."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Requires RangeError for max below 3. shortenMiddle.ts:3-5 throws before the length check; test \"throws a RangeError for a max below 3, even for a short text\" passed."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "Requires unit tests in shared/test/ for criteria 1-4. shortenMiddle.spec.ts has one test for each; test-output.txt shows its 4 tests passed in the Shared project, 350/350 overall, exit 0."
+    }
+  ]
+}
