@@ -2,25 +2,25 @@ worker-configuration.d.ts
 frontend/github.css
 pnpm-lock.yaml
 
-# adaptive-factory: generated files and run records
-.factory/
+# zenith-forge: generated files and run records
+.zforge/
 .claude/
-factory-evidence/
+zforge-evidence/
 AGENTS.md
 
-# BEGIN adaptive-factory
-.factory/
-factory-evidence/
-factory.yaml
-.claude/skills/factory-build/SKILL.md
-.claude/skills/factory-checkpoint/SKILL.md
-.claude/skills/factory-deploy/SKILL.md
-.claude/skills/factory-intake/SKILL.md
-.claude/skills/factory-plan/SKILL.md
-.claude/skills/factory-review/SKILL.md
-.claude/skills/factory-second-look/SKILL.md
-.claude/skills/factory-verify/SKILL.md
+# BEGIN zforge
+.zforge/
+zforge-evidence/
+zforge.yaml
+.claude/skills/zforge-build/SKILL.md
+.claude/skills/zforge-checkpoint/SKILL.md
+.claude/skills/zforge-deploy/SKILL.md
+.claude/skills/zforge-intake/SKILL.md
+.claude/skills/zforge-plan/SKILL.md
+.claude/skills/zforge-review/SKILL.md
+.claude/skills/zforge-second-look/SKILL.md
+.claude/skills/zforge-verify/SKILL.md
 .claude/agents/reviewer.md
 .claude/settings.json
 AGENTS.md
-# END adaptive-factory
+# END zforge

@@ -16,7 +16,7 @@ export default defineConfig(
       },
     },
   },
-  globalIgnores([".factory/**", "dist/**", ".wrangler/**", "coverage/**", "scripts/**", "worker-configuration.d.ts"]),
+  globalIgnores([".zforge/**", "dist/**", ".wrangler/**", "coverage/**", "scripts/**", "worker-configuration.d.ts"]),
   {
     rules: {
       "no-unused-vars": "off",
