@@ -24,5 +24,31 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: plan covers all acceptance criteria and assumptions, implementation traced correct by reading, only allowed commands used. No changes made to the plan.",
     "at": "2026-12-24T06:08:13.684Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:14:39.094Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: criteria 1 to 4 traced through the code and covered by tests; test and check commands exit 0; no open review or security findings; nothing imports the helper yet.",
+    "at": "2026-12-24T06:14:52.460Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:14:59.134Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence is complete; the change adds a module nothing imports; the configured deploy builds without publishing; rollback is reverting the pull request.",
+    "at": "2026-12-24T06:15:23.396Z"
   }
 ]
