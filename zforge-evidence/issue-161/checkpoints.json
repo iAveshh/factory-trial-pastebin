@@ -11,5 +11,18 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: spec matches the ticket, design yields every expected value, test location is picked up by vitest. Two optional notes applied: tests also pin the assumed edge cases; risks now mention the line count in shared/markdown.ts.",
     "at": "2026-12-24T06:04:42.359Z"
+  },
+  {
+    "id": "post-plan",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:07:59.054Z",
+    "advisorError": "no advisor tool is available in this harness"
+  },
+  {
+    "id": "post-plan",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: plan covers all acceptance criteria and assumptions, implementation traced correct by reading, only allowed commands used. No changes made to the plan.",
+    "at": "2026-12-24T06:08:13.684Z"
   }
 ]
