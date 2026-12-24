@@ -1,0 +1,56 @@
+{
+  "round": 1,
+  "codeSig": "1b710e2eaadd5ec56101e94f36ead927e5bcdf06126c780a2c6cec441384d4ae",
+  "at": "2026-12-24T06:17:10.487Z",
+  "depth": "balanced",
+  "restarts": 0,
+  "findings": [],
+  "bodyOnly": [],
+  "e2e": {
+    "passed": 0,
+    "failed": 0
+  },
+  "green": true,
+  "history": [
+    {
+      "round": 1,
+      "codeSig": "1b710e2eaadd5ec56101e94f36ead927e5bcdf06126c780a2c6cec441384d4ae",
+      "at": "2026-12-24T06:17:10.487Z",
+      "open": [],
+      "serious": [],
+      "counts": {
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "decision": 0
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": 1,
+      "verdict": "met",
+      "evidence": "shared/countLines.ts:10 returns 0 for \"\"; countLines.spec.ts \"the empty string has no lines\" asserts it; the file's 5 tests passed in test-output.txt."
+    },
+    {
+      "criterion": 2,
+      "verdict": "met",
+      "evidence": "shared/countLines.ts:11-13 gives 1 for \"a\" (0 LF + 1) and for \"a\\n\" (1 LF, ends with LF); asserted at countLines.spec.ts:9-10, passed."
+    },
+    {
+      "criterion": 3,
+      "verdict": "met",
+      "evidence": "shared/countLines.ts:12-13 gives 2 for \"a\\nb\" and 3 for \"a\\n\\nb\"; asserted at countLines.spec.ts:14-15, passed."
+    },
+    {
+      "criterion": 4,
+      "verdict": "met",
+      "evidence": "Only LF is counted (shared/countLines.ts:12), so \"a\\r\\nb\\r\\n\" gives 2; asserted at countLines.spec.ts:19, passed."
+    },
+    {
+      "criterion": 5,
+      "verdict": "met",
+      "evidence": "shared/test/countLines.spec.ts:4-20 asserts every statement of criteria 1 to 4; test-output.txt shows the file with 5 tests passed, exit 0."
+    }
+  ]
+}
