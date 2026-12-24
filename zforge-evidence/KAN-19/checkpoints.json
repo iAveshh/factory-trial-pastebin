@@ -24,5 +24,31 @@
     "source": "reviewer-subagent",
     "summary": "APPROVE: the plan follows the spec design, tests cover criteria 1 to 5 and would catch likely breaks, no lint or type problem seen. No changes made.",
     "at": "2026-12-24T06:04:10.881Z"
+  },
+  {
+    "id": "pre-done",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:09:18.193Z",
+    "advisorError": "no advisor tool in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-done",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: criteria 1 to 5 met, tests, lint and type check pass, no security finding. Open known limits: non-integer or NaN max is undefined per spec, and a cut can split a surrogate pair.",
+    "at": "2026-12-24T06:09:36.980Z"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "advisor",
+    "summary": "",
+    "at": "2026-12-24T06:09:44.306Z",
+    "advisorError": "no advisor tool in this harness (advisor.enabled is false)"
+  },
+  {
+    "id": "pre-deploy",
+    "source": "reviewer-subagent",
+    "summary": "APPROVE: evidence complete and consistent; the deploy only builds in staging without publishing and the change adds an unused pure helper, so nothing irreversible. Known limits: surrogate pairs and non-integer or NaN max.",
+    "at": "2026-12-24T06:10:00.374Z"
   }
 ]
